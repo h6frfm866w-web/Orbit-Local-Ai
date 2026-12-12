@@ -21,7 +21,7 @@ By downloading, installing or using Nyvorra ("the software") you agree to the fo
    messages to Ollama's servers under Ollama's terms. Everything else runs on your computer.
 7. **Children.** Not for children under 13 without a parent or guardian. The picture maker has a safe-picture
    filter, but no filter is perfect.
-8. **Access levels.** Beta, Alpha, Admin- and Admin are test versions with features that are still being worked on
+8. **Access levels.** Beta and Alpha are test versions with features that are still being worked on
    and may change or be removed. Access codes are given at the owner's choice, can have an end date, and can be withdrawn at any time. Expiry is checked with your computer's clock.
 9. **Not affiliated.** Nyvorra is an independent project and is not made or endorsed by the companies whose
    models or tools it downloads.

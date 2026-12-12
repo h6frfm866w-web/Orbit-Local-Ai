@@ -51,8 +51,8 @@ CHATS = DATA / "chats"
 for _d in (DATA, IMAGES, GAMES, CHATS):
     _d.mkdir(parents=True, exist_ok=True)
 
-VERSION = "4.4.0"
-DISPLAY_VERSION = "1.2"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
+VERSION = "4.5.0"
+DISPLAY_VERSION = "1.3"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
 APP_NAME = "Nyvorra"         # the name people see. Some files keep the old "Orbit" name so older copies can still update
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
@@ -1637,7 +1637,7 @@ AGREE_REMOTE_PAGE = LOCKED_PAGE.replace("<h2>Nyvorra is locked</h2>", "<h2>One s
     "Open Nyvorra on the computer it's installed on and accept the terms there. Then reload this page.")
 
 
-# ---------------- Access levels: Nyvorra, Beta, Alpha, Admin-, Admin, Admin+ (see editions.py) ----------------
+# ---------------- Access levels: Nyvorra, Beta, Alpha (see editions.py) ----------------
 ACCESS_FEED = os.environ.get("ORBIT_ACCESS_FEED",
                              "https://raw.githubusercontent.com/h6frfm866w-web/Orbit-Local-Ai/main/access.json")
 MEMBERS_FILE = DATA / "members.json"
@@ -1666,10 +1666,10 @@ def code_level() -> tuple:
 
 def edition() -> str:
     if is_owner():
-        return "admin+"
+        return "alpha"
     lvl, _ = code_level()
     if lvl:
-        return lvl
+        return "alpha"          # old Admin codes count as Alpha
     return "beta" if (SETTINGS.get("beta_joined") and SETTINGS.get("edition", "beta") != "standard") else "standard"
 
 
@@ -1724,8 +1724,6 @@ async def guard(request: Request, call_next):
                             status_code=403)
     if is_local(request) or request.url.path in OPEN_PATHS:
         return await call_next(request)
-    if request.url.path == "/play" or request.url.path.startswith("/api/chess/room/"):
-        return await call_next(request)            # a friend's phone in a chess game: home Wi-Fi + that game's code
     if request.url.path.startswith("/api/remote/") and peer_token_ok(request):
         return await call_next(request)            # a computer this one was allowed to make songs/videos for
     key = request.query_params.get("key") or request.cookies.get("orbit_key") or request.headers.get("x-orbit-key")
@@ -1794,9 +1792,7 @@ async def api_owner_code(request: Request):
     if err:
         return err
     b = await request.json()
-    level = b.get("level", "alpha")
-    if level not in editions.CODE_LEVELS:
-        return JSONResponse({"ok": False, "message": "Pick Alpha, Admin- or Admin."}, status_code=400)
+    level = "alpha"
     cid = str(b.get("computer_id") or "").strip()
     if cid and len(re.sub(r"[^0-9a-fA-F]", "", cid)) != 12:
         return JSONResponse({"ok": False, "message": "A Computer ID looks like ABCD-1234-EF56."}, status_code=400)
@@ -4079,196 +4075,6 @@ async def api_hd_setup():
         HD.update(state="running", message="Starting", gb=0.0)
         threading.Thread(target=hd_setup_job, daemon=True).start()
     return hd_info()
-
-
-# --------------------------------------------------------------------------------------
-# Chess: the coach that thinks with this computer's AI, and a friend who joins by QR code
-# --------------------------------------------------------------------------------------
-CHESS_COACHES = {
-    "maelis": ("Maelis", "calm, patient and thoughtful; you explain the idea behind a move"),
-    "jaxo": ("Jaxo", "loud, hyped and fast; short punchy sentences"),
-    "dravik": ("Dravik", "strict and blunt; you don't sugar-coat anything"),
-    "pim": ("Pim", "friendly and simple; you are talking to a beginner and you encourage them"),
-}
-CHESS_SYSTEM = """You are {name}, a chess coach talking to your student during a game. Your style: {style}.
-You are given the facts about the student's last move. A chess engine already worked them out, and they are correct.
-Say them in your own voice.
-Rules:
-- 1 to 3 short sentences. Plain words. No lists, no emoji, no quotation marks.
-- Use only the facts you are given. Never add a move, a square or a piece that is not in the facts.
-- Chess moves are written inside double square brackets, like [[Nf3]]. Copy them exactly, brackets included.
-- Say the rating (for example Blunder, or Best move) in the first sentence.
-- Keep it family-friendly."""
-CHESS_ROOMS: dict[str, dict] = {}
-_chess_lock = threading.Lock()
-CHESS_SAN = re.compile(r"^(O-O(-O)?|[NBRQK]?[a-h]?[1-8]?x?[a-h][1-8](=[NBRQ])?)[+#]?$")
-
-
-@app.get("/api/chess/info")
-async def api_chess_info():
-    return {"ok": True, "name": APP_NAME, "version": VERSION}
-
-
-def chess_text_ok(text: str, facts: str) -> bool:
-    """The AI's wording is only used when it sticks to the engine's facts: same moves, no new squares."""
-    if not text or len(text) > 420:
-        return False
-    allowed = set(re.findall(r"\[\[(.+?)\]\]", facts))
-    if any(m not in allowed for m in re.findall(r"\[\[(.+?)\]\]", text)):
-        return False
-    plain = re.sub(r"\[\[.+?\]\]", " ", text)
-    if "[[" in plain or "]]" in plain:
-        return False
-    for sq in re.findall(r"(?<![A-Za-z0-9])[a-h][1-8](?![A-Za-z0-9])", plain):
-        if sq not in facts:
-            return False
-    if re.search(r"(?<![A-Za-z])(?:[NBRQK]x?[a-h][1-8]|O-O)", plain):      # a move written outside the brackets
-        return False
-    return True
-
-
-@app.post("/api/chess/coach")
-async def api_chess_coach(request: Request):
-    b = await request.json()
-    payload = {"model": pick_model("chat"), "stream": False, "keep_alive": "15m", "think": False,
-               "options": {"temperature": 0.7, "num_ctx": 2048, "num_predict": 110}}
-    try:
-        if not await run_in_threadpool(ollama_alive):
-            await run_in_threadpool(start_ollama, 30)
-        if b.get("warm"):                           # the game just started: get the model into memory
-            payload.update(messages=[{"role": "user", "content": "Say: ready"}])
-            payload["options"]["num_predict"] = 2
-            async with httpx.AsyncClient(timeout=90) as cl:
-                await cl.post(ollama_host() + "/api/chat", json=payload)
-            return {"ok": True}
-        facts = re.sub(r"\s+", " ", str(b.get("facts") or ""))[:900].strip()
-        if not facts:
-            return {"text": ""}
-        name, style = CHESS_COACHES.get(str(b.get("coach")), CHESS_COACHES["maelis"])
-        payload["messages"] = [{"role": "system", "content": CHESS_SYSTEM.format(name=name, style=style)},
-                               {"role": "user", "content": f"Rating: {str(b.get('label') or '')[:40]}\nFacts: {facts}"}]
-        async with httpx.AsyncClient(timeout=30) as cl:
-            r = await cl.post(ollama_host() + "/api/chat", json=payload)
-            if r.status_code == 400 and "think" in r.text:       # older models don't know "think"
-                payload.pop("think")
-                r = await cl.post(ollama_host() + "/api/chat", json=payload)
-            text = (r.json().get("message") or {}).get("content", "")
-    except Exception:
-        return {"text": ""}
-    text = re.sub(r"<think>.*?</think>", "", text, flags=re.S)
-    text = re.sub(r"\s+", " ", text).strip().strip('"').strip()
-    return {"text": text if chess_text_ok(text, facts) else ""}
-
-
-def _chess_room(rid: str, token: str) -> tuple[dict | None, str]:
-    r = CHESS_ROOMS.get(rid)
-    if not r or not token:
-        return None, ""
-    if secrets.compare_digest(str(token), r["host"]):
-        return r, "host"
-    if secrets.compare_digest(str(token), r["guest"]):
-        return r, "guest"
-    return None, ""
-
-
-def _chess_view(r: dict, role: str) -> dict:
-    mine = r["host_color"] if role == "host" else ("b" if r["host_color"] == "w" else "w")
-    return {"id": r["id"], "moves": r["moves"], "you": mine, "joined": r["joined"], "over": r["over"]}
-
-
-@app.post("/api/chess/room")
-async def api_chess_room_new(request: Request):
-    """Starts a game for a friend to join. Only from inside the app; the friend gets a code for this one game."""
-    try:
-        b = await request.json()
-    except Exception:
-        b = {}
-    color = b.get("color") if b.get("color") in ("w", "b") else secrets.choice(["w", "b"])
-    with _chess_lock:
-        now = time.time()
-        for k in [k for k, v in CHESS_ROOMS.items() if now - v["made"] > 12 * 3600]:
-            CHESS_ROOMS.pop(k, None)
-        while len(CHESS_ROOMS) >= 30:
-            CHESS_ROOMS.pop(min(CHESS_ROOMS, key=lambda k: CHESS_ROOMS[k]["made"]), None)
-        rid = secrets.token_hex(4)
-        r = {"id": rid, "host": secrets.token_urlsafe(18), "guest": secrets.token_urlsafe(18), "host_color": color,
-             "moves": [], "joined": False, "over": None, "made": now}
-        CHESS_ROOMS[rid] = r
-    return {"id": rid, "token": r["host"], "color": color, "join": chess_join_url(r)}
-
-
-def chess_join_url(r: dict) -> str:
-    return f"http://{lan_ip()}:{PORT}/play?room={r['id']}&t={r['guest']}"
-
-
-@app.get("/api/chess/qr.svg")
-async def api_chess_qr(room: str = "", t: str = ""):
-    import io
-    import segno
-    r, role = _chess_room(room, t)
-    if role != "host":
-        return Response(status_code=404)
-    buf = io.BytesIO()
-    segno.make(chess_join_url(r), error="m").save(buf, kind="svg", scale=8, border=2, dark="#000000", light="#ffffff")
-    return Response(buf.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
-
-
-@app.get("/play")
-async def chess_play(request: Request):
-    """The chess page for a friend who scanned the code: just the game, nothing else of the app."""
-    if not _lan_request(request):
-        return Response(status_code=403)
-    p = UI / "chess.html"
-    return FileResponse(p, headers={"Cache-Control": "no-store"}) if p.exists() else Response(status_code=404)
-
-
-@app.get("/api/chess/room/{rid}")
-async def api_chess_room_get(rid: str, request: Request, t: str = ""):
-    if not _lan_request(request):
-        return JSONResponse({"error": "Only on the home Wi-Fi."}, status_code=403)
-    r, role = _chess_room(rid, t)
-    if not r:
-        return JSONResponse({"error": "This game has ended."}, status_code=404)
-    if role == "guest":
-        r["joined"] = True
-    return _chess_view(r, role)
-
-
-@app.post("/api/chess/room/{rid}/move")
-async def api_chess_room_move(rid: str, request: Request, t: str = ""):
-    if not _lan_request(request):
-        return JSONResponse({"error": "Only on the home Wi-Fi."}, status_code=403)
-    r, role = _chess_room(rid, t)
-    if not r:
-        return JSONResponse({"error": "This game has ended."}, status_code=404)
-    try:
-        b = await request.json()
-        san, ply = str(b.get("san") or ""), int(b.get("ply"))
-    except Exception:
-        return JSONResponse({"error": "That isn't a chess move."}, status_code=400)
-    if not CHESS_SAN.match(san):
-        return JSONResponse({"error": "That isn't a chess move."}, status_code=400)
-    with _chess_lock:
-        view = _chess_view(r, role)
-        if ply == len(r["moves"]) - 1 and r["moves"][ply] == san:
-            return view                                   # sent twice (a retry): already here
-        turn = "w" if len(r["moves"]) % 2 == 0 else "b"
-        if r["over"] or turn != view["you"] or ply != len(r["moves"]) or len(r["moves"]) > 1200:
-            return JSONResponse(dict(view, error="It isn't your move."), status_code=409)
-        r["moves"].append(san)
-    return _chess_view(r, role)
-
-
-@app.post("/api/chess/room/{rid}/over")
-async def api_chess_room_over(rid: str, request: Request, t: str = ""):
-    if not _lan_request(request):
-        return JSONResponse({"error": "Only on the home Wi-Fi."}, status_code=403)
-    r, role = _chess_room(rid, t)
-    if not r:
-        return JSONResponse({"error": "This game has ended."}, status_code=404)
-    if not r["over"]:
-        r["over"] = {"reason": "resign", "by": role}
-    return _chess_view(r, role)
 
 
 # --------------------------------------------------------------------------------------
