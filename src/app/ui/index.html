@@ -627,6 +627,10 @@ body .modal.page.studio{grid-template-columns:1fr !important}
 .st-log .md{font-size:13.5px}
 .st-you{color:var(--soft)}
 @media (max-width:900px){.st-main{grid-template-columns:1fr}.st-files{flex-direction:row;flex-wrap:wrap;max-height:90px}}
+.mo-box{margin-top:10px;display:grid;gap:8px}
+.mo-cv{width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:#000;border:1px solid var(--line)}
+.mo-ctl{margin:0}.mo-seek{flex:1;min-width:120px}.mo-time{min-width:44px;color:var(--muted);font-variant-numeric:tabular-nums}
+.st-err{color:var(--bad);font:12.5px/1.45 var(--mono);white-space:pre-wrap}
 </style>
 </head>
 <body>
@@ -722,6 +726,7 @@ body .modal.page.studio{grid-template-columns:1fr !important}
               <button type="button" class="chip search-tog nx-only" id="sourcesBtn" data-i="link" aria-pressed="false" title="Let the AI read your sources" hidden><span class="lbl">Sources</span></button>
               <button type="button" class="chip search-tog nx-only" id="styleBtn" data-i="edit" title="Pick a style: how answers sound" hidden><span class="lbl">Style</span></button>
               <button type="button" class="chip search-tog nx-only" id="atBtn" title="Ask with your Cyclone fan and temperature readings" hidden><b style="font-weight:700">@</b><span class="lbl">Cyclone</span></button>
+              <button type="button" class="chip search-tog" id="motionBtn" data-i="play" title="Video length and shape" hidden><span class="lbl">8s · Wide</span></button>
               <input type="file" id="photoIn" accept="image/*" capture="environment" hidden>
               <div class="modes" id="modes" role="tablist" aria-label="Mode"></div>
               <button type="submit" class="send" id="sendBtn" aria-label="Send" disabled></button>
@@ -828,6 +833,8 @@ const MODES = {
     'Explain black holes like I\'m 12', 'Give me 5 YouTube Shorts ideas about tech', 'Quiz me on the solar system', 'Name ideas for a gaming channel'] },
   web:    { label:'Web',     icon:'globe',   ph:'Ask anything: every answer searches the web', sugg:[
     'What are the biggest tech news stories today?', 'Compare the newest graphics cards under $400', 'What games came out this week?', 'Latest news about space launches'] },
+  motion: { label:'Motion',  icon:'play',    ph:'Describe a video made of shapes and text, like an intro for my channel', sugg:[
+    'An intro for my gaming channel called Volt Bench', 'Explain how a rocket gets to space in 4 scenes', 'A countdown from 5 with fireworks at the end', 'A logo reveal for Nyvorra with glowing rings'] },
   photo:  { label:'Photo',   icon:'image',   ph:'Take or add a photo, then ask about it (or just send)', sugg:[
     'What is this?', 'What plant is this and how do I care for it?', 'What part is this and what does it do?', 'Read the text in this photo'] },
   code:   { label:'Code',    icon:'code',    ph:'Describe the code you need', sugg:[
@@ -1186,6 +1193,7 @@ function fillAssistant(w, m, i, streaming){
   if (!streaming && typeof nxModelTag === 'function') h += nxModelTag(m);
   h += errHtml(m, 'retry');
   const bodyEl = w.querySelector('.a-body'); bodyEl.innerHTML = h;
+  if (m.motion && !streaming && typeof nxMotionMount === 'function') nxMotionMount(bodyEl, m, i);
   if (streaming) bodyEl.querySelectorAll('pre.clip').forEach(p => { p.scrollTop = p.scrollHeight; });
   const extra = w.querySelector('.a-extra'), acts = w.querySelector('.a-actions');
   if (streaming){ extra.innerHTML = ''; acts.innerHTML = ''; return; }
@@ -1394,8 +1402,8 @@ function buildModes(){
   const sTip = { auto: 'Nyvorra picks the look from your idea', real: 'Looks like a photo', anime: 'Anime drawing: clean lines and bright colors', cartoon: 'Cute 3D cartoon' };
   if (!STYLES[S.img.style]) S.img.style = 'auto';
   $('#styleSeg').innerHTML = Object.entries(STYLES).map(([k, v]) => `<button type="button" data-style="${k}" title="${sTip[k]}">${v}</button>`).join('');
-  const qTip = { fast: 'Quickest', normal: 'Good balance', best: 'Bigger and sharper: adds a detail pass, takes about twice as long' };
-  $('#qualSeg').innerHTML = ['fast', 'normal', 'best'].map(q => `<button type="button" data-q="${q}" title="${qTip[q]}">${q[0].toUpperCase() + q.slice(1)}</button>`).join('');
+  const qTip = { fast: 'Quickest', normal: 'Good balance', best: 'Bigger and sharper: adds a detail pass, takes about twice as long', ultra: 'Alpha: the most detail. More steps, a bigger detail pass and sharpening. Slowest.' };
+  $('#qualSeg').innerHTML = ['fast', 'normal', 'best', 'ultra'].map(q => `<button type="button" data-q="${q}" title="${qTip[q]}"${q === 'ultra' ? ' hidden' : ''}>${q[0].toUpperCase() + q.slice(1)}</button>`).join('');
   $('#countSeg').innerHTML = COUNTS.map(n => `<button type="button" data-n="${n}" title="${n === 1 ? 'One picture' : n + ' versions of your idea, one after another'}">${n}</button>`).join('');
   const vshapes = { square:[11, 11], wide:[14, 8], tall:[8, 13] };
   $('#vidShapeSeg').innerHTML = Object.entries(vshapes).map(([k, [w, h]]) => `<button type="button" data-vs="${k}"><i class="shape" style="width:${w}px;height:${h}px"></i>${k[0].toUpperCase() + k.slice(1)}</button>`).join('');
@@ -1569,8 +1577,10 @@ async function send(textOverride){
   if (S.mode === 'photo' && !S.attach.length){ if (text) input.value = text; $('#photoIn').click(); return; }
   if (S.mode === 'photo' && !text) text = 'What is this? Tell me what it is and anything useful to know about it.';
   if (!text && !S.attach.length && S.mode !== 'music') return;
+  if (S.mode === 'motion' && !(S.info && S.info.features)) return toast('Motion is part of Nyvorra Alpha.');
   if (!textOverride){ input.value = ''; autoGrow(); }
   if (S.mode === 'music') return makeSong(text);
+  if (S.mode === 'motion') return nxMakeMotion(text);
   if (S.mode === 'imagine' && S.imgKind === 'video') return makeVideo(text);
   if (S.mode === 'imagine'){
     if (S.info && S.info.image && !S.info.image.installed){ input.value = text; autoGrow(); return setupPictures(); }
@@ -3291,7 +3301,7 @@ async function init(){
 init();
 
 /* ============================== v1.7: Alpha and Admin features ============================== */
-var NX = { x: null, preset: store.get('nxPreset', 'none'), style: store.get('nxStyle', 'normal'), sources: !!store.get('nxSources', false), loading: false };
+var NX = { x: null, moSec: store.get('nxMoSec', 8), moAspect: store.get('nxMoAspect', '16:9'), preset: store.get('nxPreset', 'none'), style: store.get('nxStyle', 'normal'), sources: !!store.get('nxSources', false), loading: false };
 const nxF = () => !!(S.info && S.info.features), nxA = () => !!(S.info && S.info.admin);
 async function nxLoad(){
   if (!nxF()){ NX.x = null; return; }
@@ -3308,8 +3318,10 @@ function nxApply(){
   document.body.classList.toggle('nx', f); document.body.classList.toggle('nx-admin', a);
   nxTheme();
   document.querySelectorAll('.nx-only').forEach(x => x.hidden = !f);
-  document.querySelectorAll('#modes [data-mode="web"],#modes [data-mode="photo"]').forEach(x => x.hidden = !f);
-  if (!f && (S.mode === 'web' || S.mode === 'photo')){ try{ setMode('chat'); }catch(e){} }
+  document.querySelectorAll('#modes [data-mode="web"],#modes [data-mode="photo"],#modes [data-mode="motion"],#qualSeg [data-q="ultra"]').forEach(x => x.hidden = !f);
+  if (!f && (S.mode === 'web' || S.mode === 'photo' || S.mode === 'motion')){ try{ setMode('chat'); }catch(e){} }
+  $('#motionBtn').hidden = !(f && S.mode === 'motion');
+  if (!nxApply.hooked && typeof setMode === 'function'){ nxApply.hooked = true; const sm = setMode; window.setMode = setMode = function(){ const r = sm.apply(this, arguments); nxSyncChips(); return r; }; }
   $('#openWebWin').hidden = !a; $('#openStudio').hidden = !f; $('#openHelper').hidden = !(S.info && S.info.admin_plus);
   if (f && !NX.x && !NX.loading){ NX.loading = true; nxLoad().finally(() => { NX.loading = false; }); }
   nxSyncChips();
@@ -3322,6 +3334,7 @@ function nxStylePick(){
     pop => pop.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { NX.style = b.dataset.s; store.set('nxStyle', NX.style); nxSyncChips(); pop.remove(); toast(`Style: ${b.querySelector('b').textContent}`); }));
 }
 function nxSyncChips(){
+  const mb = $('#motionBtn'); if (mb){ mb.querySelector('.lbl').textContent = `${NX.moSec || 8}s · ${{ '16:9': 'Wide', '9:16': 'Tall', '1:1': 'Square' }[NX.moAspect || '16:9']}`; mb.hidden = !(nxF() && S.mode === 'motion'); }
   const yb = $('#styleBtn'); if (yb){ yb.querySelector('.lbl').textContent = nxStyleName(); yb.setAttribute('aria-pressed', NX.style !== 'normal'); }
   const pb = $('#presetBtn'); if (pb){ pb.querySelector('.lbl').textContent = nxPresetName(); pb.setAttribute('aria-pressed', NX.preset !== 'none'); }
   const sb = $('#sourcesBtn'); if (sb){ const n = ((NX.x && NX.x.sources) || []).filter(s => s.on !== false).length; sb.querySelector('.lbl').textContent = `Sources${n ? ' ' + n : ''}`; sb.setAttribute('aria-pressed', NX.sources); }
@@ -3471,7 +3484,17 @@ async function nxStudio(){
     q('#stFiles').querySelectorAll('[data-f]').forEach(b => b.onclick = () => openFile(b.dataset.f));
   };
   const openFile = f => { ST.cur = f; q('#stName').textContent = f || ''; q('#stCode').value = f ? ST.files[f] : ''; drawFiles(); };
+  ST.errs = [];
+  const errBox = () => { let b = q('#stErrs'); if (!b){ b = log('', 'st-errs'); b.id = 'stErrs'; } return b; };
+  const showErr = () => { const b = errBox(); b.innerHTML = `<div class="st-err">Preview errors:\n${ST.errs.map(e => '• ' + esc(e)).join('\n')}</div><button class="chip sm" id="stFixErr">${I.sparkles}Fix with AI</button>`;
+    b.querySelector('#stFixErr').onclick = () => ask(errText(), false); q('#stLog').scrollTop = 1e9; };
+  const errText = () => 'The preview shows these errors:\n' + ST.errs.map(e => '- ' + e).join('\n') + '\nFix them, and check the rest of the code for the same kind of mistake.';
+  if (ST.onMsg) removeEventListener('message', ST.onMsg);
+  ST.onMsg = ev => { const fr = q('#stFrame'); if (!fr || ev.source !== fr.contentWindow || !ev.data || !ev.data.nyvStudio) return;
+    if (ev.data.error && ST.errs.length < 8 && !ST.errs.includes(ev.data.error)){ ST.errs.push(ev.data.error); showErr(); } };
+  addEventListener('message', ST.onMsg);
   const run = () => {
+    ST.errs = []; const eb = q('#stErrs'); if (eb) eb.remove();
     if (ST.kind === 'python'){ q('#stFrame').srcdoc = `<body style="font:15px system-ui;padding:20px;color:#333">Python apps run on your computer, not in the preview.<br><br>Press <b>Download zip</b>, unzip it, then run <b>main.py</b> with Python. Nyvorra checks Python files for errors every time the AI changes them.</body>`; return; }
     q('#stFrame').removeAttribute('srcdoc'); q('#stFrame').src = ST.preview + 'index.html?t=' + Date.now();
   };
@@ -3505,21 +3528,26 @@ async function nxStudio(){
     if (e.key === 'Tab'){ e.preventDefault(); const t = e.target, a = t.selectionStart; t.setRangeText('  ', a, t.selectionEnd, 'end'); }
     if ((e.ctrlKey || e.metaKey) && e.key === 's'){ e.preventDefault(); save(); }
   };
-  q('#stGo').onclick = async () => {
-    const ask = q('#stAsk').value.trim(); if (!ask || ST.busy) return; if (ST.cur) await save(true);
-    ST.busy = true; q('#stGo').disabled = true; q('#stAsk').value = '';
-    log(`<b>You:</b> ${esc(ask)}`, 'st-you'); const out = log('<i>Thinking…</i>', 'st-ai-msg'); let txt = '';
+  q('#stGo').onclick = () => { const a = q('#stAsk').value.trim(); if (a){ q('#stAsk').value = ''; ask(a, false); } };
+  const ask = async (req, auto) => {
+    if (!req || ST.busy) return; if (ST.cur) await save(true);
+    ST.busy = true; q('#stGo').disabled = true;
+    log(auto ? '<b>Nyvorra:</b> the preview showed errors, so the AI is fixing them' : `<b>You:</b> ${esc(req)}`, 'st-you'); const out = log('<i>Thinking…</i>', 'st-ai-msg'); let txt = ''; let applied = false;
     try{
-      const res = await fetch(`/api/x/studio/${ST.pid}/ai`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ request: ask, choice: currentChoice(), style: NX.style }) });
+      const res = await fetch(`/api/x/studio/${ST.pid}/ai`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ request: req, choice: currentChoice(), style: NX.style }) });
       await readEvents(res, d => {
         if (d.error){ out.innerHTML = `<span class="nx-bad">${esc(d.error)}</span>`; }
         if (d.model) log(`<small class="help">Building with ${esc(d.model)}${d.real && nxA() ? ' · ' + esc(d.real) + ' · ' + esc(d.company || '') : ''}</small>`);
         if (d.t){ txt += d.t; const shown = txt.replace(/=== FILE: *(.+?) *===[\s\S]*?(=== END ===|$)/g, (m0, f) => `📄 ${f}`); out.innerHTML = md(shown); q('#stLog').scrollTop = 1e9; }
         if (d.applied){ ST.files = d.files; log(d.applied.length || d.deleted.length ? `<span class="nx-ok">Changed: ${d.applied.concat(d.deleted.map(x => x + ' (deleted)')).map(esc).join(', ')}</span>` : '<span class="nx-bad">The AI didn\'t send any files. Try asking again more simply.</span>');
-          openFile(d.applied[0] || ST.cur); run(); }
+          openFile(d.applied[0] || ST.cur); run(); applied = d.applied.length > 0; }
       });
     }catch(e){ out.innerHTML = `<span class="nx-bad">Lost the connection.</span>`; }
     ST.busy = false; q('#stGo').disabled = false;
+    if (applied && !auto && ST.kind !== 'python'){          // let the game run a moment; if it breaks, fix it once by itself
+      await sleep(2600);
+      if (ST.errs.length && document.body.contains(body)) ask(errText(), true);
+    }
   };
   q('#stAsk').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); q('#stGo').click(); } };
   list().catch(e => toast(e.message));
@@ -3554,6 +3582,143 @@ async function nxHelper(){
   draw();
 }
 
+/* ---------- Motion (Alpha and up): videos made of shapes, drawn and recorded in the browser ---------- */
+const MOTION_EASE = {
+  linear: t => t, in: t => t * t * t, out: t => 1 - Math.pow(1 - t, 3), inOut: t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+  back: t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); },
+  bounce: t => { const n = 7.5625, d = 2.75; if (t < 1 / d) return n * t * t; if (t < 2 / d) return n * (t -= 1.5 / d) * t + .75; if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + .9375; return n * (t -= 2.625 / d) * t + .984375; },
+  elastic: t => t === 0 || t === 1 ? t : Math.pow(2, -10 * t) * Math.sin((t * 10 - .75) * (2 * Math.PI) / 3) + 1,
+};
+function motionProp(it, prop, t, def){
+  const ks = it.keys.filter(k => k[prop] != null); if (!ks.length) return def;
+  if (t <= ks[0].t) return ks[0][prop];
+  for (let j = 0; j < ks.length - 1; j++){
+    const a = ks[j], b = ks[j + 1];
+    if (t <= b.t){ const f = (MOTION_EASE[it.ease] || MOTION_EASE.inOut)((t - a.t) / Math.max(0.001, b.t - a.t)); return a[prop] + (b[prop] - a[prop]) * f; }
+  }
+  return ks[ks.length - 1][prop];
+}
+function motionRand(n){ const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+function motionDraw(g, spec, t, W, H){
+  const k = W / 1000;
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, spec.bg[0]); bg.addColorStop(1, spec.bg[1]);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.shadowBlur = 0; g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  for (const [pi, p] of (spec.particles || []).entries()){
+    if (t < p.start || t > p.end) continue;
+    const age = t - p.start, fade = Math.min(1, age * 2, (p.end - t) * 2);
+    for (let n = 0; n < p.count; n++){
+      const r1 = motionRand(pi * 999 + n), r2 = motionRand(pi * 777 + n * 3), r3 = motionRand(pi * 555 + n * 7);
+      let x = r1 * 1000, y, size = 3 + r3 * 6, a = fade;
+      const hh = spec.height;
+      if (p.kind === 'snow'){ y = ((r2 * hh + age * (40 + r3 * 60)) % (hh + 20)) - 10; x += Math.sin(age + n) * 10; }
+      else if (p.kind === 'bubbles'){ y = hh - ((r2 * hh + age * (50 + r3 * 70)) % (hh + 20)); size *= 1.6; }
+      else if (p.kind === 'confetti'){ y = ((r2 * hh * 0.3 + age * (120 + r3 * 160)) % (hh + 20)) - 10; x += Math.sin(age * 3 + n) * 20; }
+      else if (p.kind === 'stars'){ y = r2 * hh; a *= 0.4 + 0.6 * Math.abs(Math.sin(age * 2 + n)); size *= 0.6; }
+      else { const ang = r2 * Math.PI * 2, d = ((age * (80 + r3 * 200)) % 600); x = 500 + Math.cos(ang) * d; y = hh / 2 + Math.sin(ang) * d; a *= 1 - d / 600; }
+      g.globalAlpha = Math.max(0, a); g.fillStyle = p.kind === 'confetti' ? `hsl(${(r3 * 360) | 0} 90% 60%)` : p.color;
+      g.beginPath();
+      if (p.kind === 'confetti') g.rect(x * k, y * k, size * k, size * 0.6 * k);
+      else if (p.kind === 'bubbles'){ g.arc(x * k, y * k, size * k, 0, 7); g.strokeStyle = p.color; g.lineWidth = 1.5 * k; g.stroke(); continue; }
+      else g.arc(x * k, y * k, size * 0.5 * k, 0, 7);
+      g.fill();
+    }
+  }
+  for (const it of spec.items){
+    if (t < it.start || t > it.end) continue;
+    const lt = t - it.start;
+    let x = motionProp(it, 'x', t, 500), y = motionProp(it, 'y', t, spec.height / 2), s = motionProp(it, 's', t, 1), r = motionProp(it, 'r', t, 0), a = motionProp(it, 'a', t, 1);
+    if (!it.keys.some(q => q.a != null)) a = Math.min(1, lt / 0.25, (it.end - t) / 0.25);
+    else if (it.end < spec.duration) a *= Math.min(1, (it.end - t) / 0.2);
+    r += it.spin * lt; s *= 1 + it.pulse * Math.sin(lt * 3.2); y += it.float * Math.sin(lt * 2.1);
+    if (a <= 0.003 || s <= 0) continue;
+    g.setTransform(k, 0, 0, k, 0, 0); g.translate(x, y); g.rotate(r * Math.PI / 180); g.scale(s, s);
+    g.globalAlpha = Math.max(0, Math.min(1, a));
+    g.shadowBlur = it.glow * k; g.shadowColor = it.color;
+    const sz = it.size;
+    let fill = it.color;
+    if (it.color2){ const gr = g.createLinearGradient(-sz, -sz, sz, sz); gr.addColorStop(0, it.color); gr.addColorStop(1, it.color2); fill = gr; }
+    g.fillStyle = fill; g.strokeStyle = it.stroke || it.color; g.lineWidth = Math.max(2, sz * 0.08);
+    g.beginPath();
+    const poly = (n, R, inner) => { for (let j = 0; j < n * (inner ? 2 : 1); j++){ const rr = inner && j % 2 ? inner : R, an = -Math.PI / 2 + j * Math.PI / (inner ? n : n / 2); j ? g.lineTo(Math.cos(an) * rr, Math.sin(an) * rr) : g.moveTo(Math.cos(an) * rr, Math.sin(an) * rr); } g.closePath(); };
+    switch (it.type){
+      case 'circle': g.arc(0, 0, sz, 0, Math.PI * 2); break;
+      case 'rect': g.roundRect(-it.w / 2, -it.h / 2, it.w, it.h, it.radius); break;
+      case 'triangle': poly(3, sz); break;
+      case 'polygon': poly(it.sides, sz); break;
+      case 'star': poly(5, sz, sz * 0.45); break;
+      case 'ring': g.arc(0, 0, sz, 0, Math.PI * 2); g.lineWidth = Math.max(3, sz * 0.16); g.strokeStyle = fill; g.stroke(); continue;
+      case 'line': g.roundRect(-it.w / 2, -Math.max(2, it.h / 10) / 2, it.w, Math.max(2, it.h / 10), 4); break;
+      case 'heart': g.moveTo(0, sz * 0.35); g.bezierCurveTo(-sz * 1.1, -sz * 0.45, -sz * 0.45, -sz * 1.15, 0, -sz * 0.5); g.bezierCurveTo(sz * 0.45, -sz * 1.15, sz * 1.1, -sz * 0.45, 0, sz * 0.35); break;
+      case 'text': {
+        const shown = it.typing ? it.text.slice(0, Math.floor(lt * 22)) : it.text;
+        g.font = `${it.font === 'black' ? 900 : it.font === 'normal' ? 400 : 700} ${sz}px system-ui, "Segoe UI", sans-serif`;
+        g.textAlign = it.align; g.textBaseline = 'middle'; g.fillText(shown, 0, 0);
+        if (it.stroke){ g.shadowBlur = 0; g.lineWidth = Math.max(1, sz / 18); g.strokeText(shown, 0, 0); }
+        continue;
+      }
+    }
+    g.fill(); if (it.stroke){ g.shadowBlur = 0; g.stroke(); }
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.shadowBlur = 0;
+}
+function nxMotionMount(bodyEl, m, i){
+  const spec = m.motion; if (!spec) return;
+  const W = 1280, H = Math.round(W * spec.height / 1000);
+  const box = document.createElement('div'); box.className = 'mo-box';
+  box.innerHTML = `<canvas width="${W}" height="${H}" class="mo-cv" style="aspect-ratio:${W}/${H}"></canvas>
+    <div class="nx-row mo-ctl"><button class="chip sm" data-mo="play">${I.play}Play</button><button class="chip sm" data-mo="restart">${I.refresh}Restart</button><input type="range" class="mo-seek" min="0" max="${spec.duration}" step="0.01" value="0"><small class="mo-time">0.0s</small><button class="btn primary" data-mo="save">${I.download}Save video</button></div>
+    <small class="help">${esc(spec.title)} · ${spec.duration}s · ${esc(spec.aspect || '16:9')}${m.fallback ? ' · the AI\'s design couldn\'t be used, so this is a simple version: try again or describe it differently' : ''}. To change it, just say what to change.</small>`;
+  bodyEl.appendChild(box);
+  const cv = box.querySelector('canvas'), g = cv.getContext('2d'), seek = box.querySelector('.mo-seek'), tl = box.querySelector('.mo-time');
+  let t = 0, playing = false, last = 0, raf = 0, rec = null;
+  const draw = () => { motionDraw(g, spec, t, W, H); seek.value = t; tl.textContent = t.toFixed(1) + 's'; };
+  const frame = now => { if (!playing) return; t += (now - last) / 1000; last = now;
+    if (t >= spec.duration){ t = spec.duration; draw(); playing = false; box.querySelector('[data-mo=play]').innerHTML = I.play + 'Play'; if (rec){ rec.stop(); } return; }
+    draw(); raf = requestAnimationFrame(frame); };
+  const play = () => { if (t >= spec.duration) t = 0; playing = true; last = performance.now(); box.querySelector('[data-mo=play]').innerHTML = I.stop + 'Pause'; raf = requestAnimationFrame(frame); };
+  const pause = () => { playing = false; cancelAnimationFrame(raf); box.querySelector('[data-mo=play]').innerHTML = I.play + 'Play'; };
+  box.querySelector('[data-mo=play]').onclick = () => playing ? pause() : play();
+  box.querySelector('[data-mo=restart]').onclick = () => { pause(); t = 0; draw(); play(); };
+  seek.oninput = () => { pause(); t = +seek.value; draw(); };
+  box.querySelector('[data-mo=save]').onclick = () => {
+    if (rec) return;
+    const types = ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+    const type = types.find(x => window.MediaRecorder && MediaRecorder.isTypeSupported(x));
+    if (!type) return toast('This browser can\'t record video. Try Edge or Chrome.');
+    const chunks = [], stream = cv.captureStream(30);
+    rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8_000_000 });
+    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    rec.onstop = () => { const blob = new Blob(chunks, { type: type.split(';')[0] }); const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = (spec.title || 'motion').replace(/[^\w -]+/g, '').trim().slice(0, 40) + (type.includes('mp4') ? '.mp4' : '.webm');
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000); rec = null;
+      box.querySelector('[data-mo=save]').disabled = false; box.querySelector('[data-mo=save]').innerHTML = I.download + 'Save video'; toast('Video saved to your Downloads'); };
+    box.querySelector('[data-mo=save]').disabled = true; box.querySelector('[data-mo=save]').textContent = 'Recording…';
+    pause(); t = 0; draw(); rec.start(250); play();
+  };
+  draw(); if (!m.played){ m.played = true; play(); }
+}
+async function nxMakeMotion(text){
+  const prevMsg = [...S.chat.messages].reverse().find(x => x.motion);
+  S.chat.messages.push({ role: 'user', content: text });
+  const m = { role: 'assistant', mode: 'motion', content: '', status: 'Designing the video' };
+  S.chat.messages.push(m); const i = S.chat.messages.length - 1;
+  S.follow = true; renderThread(); stickToBottom(true); setBusy(true); saveChat();
+  try{
+    const r = await api('/api/x/motion', { method: 'POST', body: { prompt: text, seconds: NX.moSec || 8, aspect: NX.moAspect || '16:9', choice: currentChoice(), prev: prevMsg ? prevMsg.motion : undefined } });
+    m.motion = r.spec; m.fallback = r.fallback; m.label = r.label; if (r.real){ m.real = r.real; m.company = r.company; }
+    m.content = `**${r.spec.title}**`;
+  }catch(e){ m.error = e.message || 'The video couldn\'t be made.'; }
+  delete m.status; setBusy(false); renderThread(); stickToBottom(true); saveChat();
+}
+function nxMotionPick(){
+  const secs = [5, 8, 12, 20, 30], shapes = { '16:9': 'Wide', '9:16': 'Tall (phone)', '1:1': 'Square' };
+  nxPop($('#motionBtn'), `<div class="pop-note">Length</div><div class="seg" style="margin:4px 8px 10px">${secs.map(s => `<button type="button" data-sec="${s}" class="${(NX.moSec || 8) === s ? 'on' : ''}">${s}s</button>`).join('')}</div>
+    <div class="pop-note">Shape</div>${Object.entries(shapes).map(([k, v]) => `<button class="it ${(NX.moAspect || '16:9') === k ? 'on' : ''}" data-asp="${k}"><b>${v}</b><small>${k}</small></button>`).join('')}`, pop => {
+    pop.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { NX.moSec = +b.dataset.sec; store.set('nxMoSec', NX.moSec); nxSyncChips(); pop.remove(); });
+    pop.querySelectorAll('[data-asp]').forEach(b => b.onclick = () => { NX.moAspect = b.dataset.asp; store.set('nxMoAspect', NX.moAspect); nxSyncChips(); pop.remove(); });
+  });
+}
+
 function nxInit(){
   $('#presetBtn').onclick = nxPresetPick;
   $('#sourcesBtn').onclick = () => { NX.sources = !NX.sources; store.set('nxSources', NX.sources); nxSyncChips(); toast(NX.sources ? 'The AI will read your sources' : 'Sources off'); };
@@ -3565,6 +3730,7 @@ function nxInit(){
   };
   $('#openWebWin').onclick = () => { closeSide(); nxWebWindow(); };
   $('#styleBtn').onclick = nxStylePick;
+  $('#motionBtn').onclick = nxMotionPick;
   $('#openStudio').onclick = () => { closeSide(); nxStudio(); };
   $('#openHelper').onclick = () => { closeSide(); nxHelper(); };
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', nxTheme);

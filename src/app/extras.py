@@ -372,20 +372,90 @@ def rewrite_page(html: str, base: str, viewer: str) -> str:
 # ------------------------------------------------------------------ Studio: multi-file projects the AI edits
 STUDIO_KINDS = {
     "webgame": ("Web game", {"index.html": """<!doctype html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>My game</title><link rel="stylesheet" href="style.css"></head>
-<body><canvas id="game"></canvas><script src="game.js"></script></body></html>
-""", "style.css": "html,body{margin:0;height:100%;background:#0b0d12;overflow:hidden}\ncanvas{display:block;width:100vw;height:100vh}\n",
-        "game.js": """const c = document.getElementById('game'), g = c.getContext('2d');
-function fit(){ c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; }
-addEventListener('resize', fit); fit();
-let t0 = performance.now();
-function loop(t){ const dt = Math.min(0.05, (t - t0) / 1000); t0 = t;
-  g.fillStyle = '#0b0d12'; g.fillRect(0, 0, c.width, c.height);
-  g.fillStyle = '#8b7bff'; g.font = `${40 * devicePixelRatio}px system-ui`; g.textAlign = 'center';
-  g.fillText('Ask the AI to build your game', c.width / 2, c.height / 2);
-  requestAnimationFrame(loop); }
-requestAnimationFrame(loop);
+<body><canvas id="game"></canvas><script src="engine.js"></script><script src="game.js"></script></body></html>
+""", "style.css": "html,body{margin:0;height:100%;background:#0b0d12;overflow:hidden;touch-action:none;user-select:none}\ncanvas{display:block;width:100vw;height:100vh}\n",
+        "engine.js": """// Small game engine: screen, input (keys, mouse, touch), sound, particles, helpers.
+const E = (() => {
+  const c = document.getElementById('game'), g = c.getContext('2d');
+  const W = 960, H = 540;                                   // game units; the screen scales to fit
+  let scale = 1, ox = 0, oy = 0;
+  function fit(){ const d = devicePixelRatio || 1; c.width = innerWidth * d; c.height = innerHeight * d;
+    scale = Math.min(c.width / W, c.height / H); ox = (c.width - W * scale) / 2; oy = (c.height - H * scale) / 2; }
+  addEventListener('resize', fit); fit();
+  const keys = {}, pressed = {};
+  addEventListener('keydown', e => { if (!keys[e.code]) pressed[e.code] = true; keys[e.code] = true; if (['Space','ArrowUp','ArrowDown'].includes(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { keys[e.code] = false; });
+  const pointer = { x: W / 2, y: H / 2, down: false, tapped: false };
+  function toGame(ev){ const r = c.getBoundingClientRect(), d = c.width / r.width; pointer.x = ((ev.clientX - r.left) * d - ox) / scale; pointer.y = ((ev.clientY - r.top) * d - oy) / scale; }
+  c.addEventListener('pointerdown', e => { toGame(e); pointer.down = true; pointer.tapped = true; });
+  addEventListener('pointermove', toGame); addEventListener('pointerup', () => { pointer.down = false; });
+  let ac = null;
+  function beep(freq = 440, time = 0.1, type = 'square', vol = 0.05){
+    try{ ac = ac || new AudioContext(); const o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.value = freq;
+      v.gain.setValueAtTime(vol, ac.currentTime); v.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + time);
+      o.connect(v).connect(ac.destination); o.start(); o.stop(ac.currentTime + time); }catch(e){}
+  }
+  const parts = [];
+  function burst(x, y, color = '#fff', n = 14, speed = 220){
+    for (let i = 0; i < n; i++){ const a = Math.random() * Math.PI * 2, s = speed * (0.3 + Math.random());
+      parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.5 + Math.random() * 0.4, color }); }
+  }
+  function updateParts(dt){ for (let i = parts.length - 1; i >= 0; i--){ const p = parts[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.96; p.vy *= 0.96; p.life -= dt; if (p.life <= 0) parts.splice(i, 1); } }
+  function drawParts(){ for (const p of parts){ g.globalAlpha = Math.max(0, Math.min(1, p.life * 2)); g.fillStyle = p.color; g.fillRect(p.x - 2, p.y - 2, 4, 4); } g.globalAlpha = 1; }
+  const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const save = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+  const load = (k, d) => { try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } };
+  function text(t, x, y, size = 24, color = '#fff', align = 'center'){ g.fillStyle = color; g.font = `bold ${size}px system-ui, sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(t, x, y); }
+  function run(update, draw){
+    let last = performance.now();
+    function frame(now){ const dt = Math.min(0.05, (now - last) / 1000); last = now;
+      update(dt); updateParts(dt);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
+      g.setTransform(scale, 0, 0, scale, ox, oy); g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
+      draw(g); drawParts(); g.restore();
+      for (const k in pressed) delete pressed[k]; pointer.tapped = false;
+      requestAnimationFrame(frame); }
+    requestAnimationFrame(frame);
+  }
+  return { c, g, W, H, keys, pressed, pointer, beep, burst, hit, dist, rand, clamp, save, load, text, run };
+})();
+""", "game.js": """// The game. E (engine.js) gives: E.W, E.H, E.keys, E.pressed, E.pointer, E.beep(), E.burst(), E.hit(), E.text(), E.run().
+const S = { state: 'title', t: 0, score: 0, best: E.load('best', 0) };
+function update(dt){
+  S.t += dt;
+  if (S.state === 'title' && (E.pressed.Space || E.pressed.Enter || E.pointer.tapped)){ S.state = 'play'; E.beep(660, 0.12); }
+}
+function draw(g){
+  g.fillStyle = '#0b0d12'; g.fillRect(0, 0, E.W, E.H);
+  if (S.state === 'title'){ E.text('My game', E.W / 2, E.H / 2 - 30, 56, '#8b7bff'); E.text('Ask the AI in Studio to build your game', E.W / 2, E.H / 2 + 30, 22, '#ccc'); }
+  else E.text('Playing', E.W / 2, E.H / 2, 40);
+}
+E.run(update, draw);
+"""}),
+    "game3d": ("3D web game", {"index.html": """<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My 3D game</title><link rel="stylesheet" href="style.css"></head>
+<body><div id="hud">Ask the AI in Studio to build your 3D game</div><script type="module" src="game.js"></script></body></html>
+""", "style.css": "html,body{margin:0;height:100%;overflow:hidden;background:#000}\n#hud{position:fixed;left:12px;top:10px;color:#fff;font:bold 18px system-ui;text-shadow:0 1px 3px #000}\n",
+        "game.js": """import * as THREE from './three.module.min.mjs';   // three.js comes with Nyvorra
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(Math.min(2, devicePixelRatio)); document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#0b1020');
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 500); camera.position.set(0, 3, 6);
+scene.add(new THREE.HemisphereLight('#ffffff', '#334', 1.2));
+const sun = new THREE.DirectionalLight('#ffffff', 1.5); sun.position.set(4, 8, 3); scene.add(sun);
+const cube = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#8b7bff' })); scene.add(cube);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: '#1e293b' }));
+ground.rotation.x = -Math.PI / 2; ground.position.y = -0.5; scene.add(ground);
+camera.lookAt(cube.position);
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => { const dt = clock.getDelta(); cube.rotation.y += dt; renderer.render(scene, camera); });
 """}),
     "website": ("Website", {"index.html": """<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -407,8 +477,14 @@ RULES:
 - Never send part of a file, "...", or "rest unchanged". Files you don't send stay as they are.
 - To delete a file, send: === DELETE: path/name.ext ===
 - Web projects: index.html is the start page; keep CSS in .css files and JS in .js files linked from index.html.
-  No outside libraries, fonts or images unless the user asks: draw with canvas/CSS. Games need keyboard AND touch
-  controls, requestAnimationFrame with delta time, a start screen, score and restart.
+  No outside libraries, fonts or images from the internet: draw with canvas, CSS or SVG. The preview runs in a
+  locked frame, so wrap localStorage in try/catch.
+- 2D web games: if engine.js is in the project, BUILD ON IT (E.run, E.keys, E.pressed, E.pointer, E.burst, E.beep,
+  E.hit, E.text, E.save/E.load) instead of rewriting it. Games need keyboard AND touch, delta time, a title screen,
+  score and best score, game over and restart, juicy feedback (particles, screen shake, sounds), and difficulty that
+  grows. Split big games into files (player.js, enemies.js, levels.js) loaded in order before game.js.
+- 3D web games: use `import * as THREE from './three.module.min.mjs'` (three.js r170 is built in, don't send it).
+- If the user reports errors from the preview, fix exactly those first.
 - Write clean, working code. Before you answer, check it in your head: every variable defined, every element id
   matches, no syntax errors, events wired up.
 - End with one short line on how to try it."""
@@ -432,3 +508,129 @@ def parse_files(text: str) -> tuple[dict, list]:
         if SAFE_PATH.match(path) and ".." not in path:
             dels.append(path)
     return files, dels
+
+
+# ------------------------------------------------------------------ Motion: videos made of shapes (Alpha and up)
+MOTION_SYSTEM = """You make short animated videos out of SHAPES and TEXT (motion graphics, like an explainer or a
+title sequence), not pictures. Reply with ONE JSON object only, no other text. The canvas is 1000 units wide;
+its height is given below. Times are in seconds.
+{
+ "title": "short name",
+ "bg": ["#top colour", "#bottom colour"],
+ "items": [
+  {"type": "circle|rect|triangle|star|ring|heart|polygon|line|text",
+   "color": "#hex", "color2": "#hex (optional gradient)", "stroke": "#hex (optional outline)",
+   "size": 80, "w": 200, "h": 120, "sides": 6, "radius": 12,
+   "text": "for text only", "font": "bold|normal|black", "align": "center|left|right",
+   "start": 0, "end": 8,
+   "keys": [{"t": 0, "x": 500, "y": 280, "s": 0, "r": 0, "a": 0}, {"t": 0.6, "s": 1, "a": 1}],
+   "ease": "out|in|inOut|linear|bounce|elastic|back",
+   "spin": 0, "pulse": 0, "float": 0, "glow": 0, "typing": false}
+ ],
+ "particles": [{"kind": "confetti|stars|snow|bubbles|sparks", "color": "#hex", "count": 60, "start": 2, "end": 6}]
+}
+- keys: x, y (centre), s (scale), r (degrees), a (opacity 0-1). Leave out what doesn't change; earlier values carry on.
+- spin = degrees per second, pulse = 0-0.3 breathing scale, float = up-down bob in units, glow = 0-40.
+- text: size is the font size (40-120 for titles). typing: true types the text out.
+- Make it look professional: 2-5 scenes one after another (items fade or fly out with end), bold colours that go
+  together, things moving with easing, text people can read for at least 1.5 seconds, a nice ending.
+- Use 8-40 items. Fill the whole length."""
+
+MOTION_TYPES = {"circle", "rect", "triangle", "star", "ring", "heart", "polygon", "line", "text"}
+MOTION_EASES = {"out", "in", "inOut", "linear", "bounce", "elastic", "back"}
+HEX = re.compile(r"^#[0-9a-fA-F]{3,8}$")
+
+
+def _num(v, lo, hi, d):
+    try:
+        v = float(v)
+        if v != v:
+            return d
+        return max(lo, min(hi, v))
+    except Exception:
+        return d
+
+
+def _col(v, d):
+    return v if isinstance(v, str) and HEX.match(v.strip()) else d
+
+
+def motion_clean(spec: dict, seconds: float, height: float, title: str = "") -> dict:
+    """Keeps only what the player understands, inside safe limits."""
+    out = {"title": str(spec.get("title") or title or "Motion")[:80], "duration": seconds, "height": height}
+    bg = spec.get("bg")
+    if isinstance(bg, str):
+        bg = [bg, bg]
+    bg = bg if isinstance(bg, list) else []
+    out["bg"] = [_col(bg[0] if bg else None, "#0b1020"), _col(bg[1] if len(bg) > 1 else None, "#1a1040")]
+    items = []
+    for it in (spec.get("items") or [])[:80]:
+        if not isinstance(it, dict) or it.get("type") not in MOTION_TYPES:
+            continue
+        c = {"type": it["type"], "color": _col(it.get("color"), "#8b7bff")}
+        for k in ("color2", "stroke"):
+            if _col(it.get(k), None):
+                c[k] = it[k]
+        c["size"] = _num(it.get("size"), 2, 1200, 80)
+        c["w"] = _num(it.get("w"), 1, 2000, c["size"] * 2)
+        c["h"] = _num(it.get("h"), 1, 2000, c["size"])
+        c["sides"] = int(_num(it.get("sides"), 3, 12, 6))
+        c["radius"] = _num(it.get("radius"), 0, 400, 0)
+        c["start"] = _num(it.get("start"), 0, seconds, 0)
+        c["end"] = _num(it.get("end"), c["start"] + 0.1, seconds + 0.01, seconds)
+        c["ease"] = it.get("ease") if it.get("ease") in MOTION_EASES else "inOut"
+        for k, lo, hi in (("spin", -1440, 1440), ("pulse", 0, 0.5), ("float", 0, 200), ("glow", 0, 60)):
+            c[k] = _num(it.get(k), lo, hi, 0)
+        if it["type"] == "text":
+            c["text"] = str(it.get("text") or "")[:120]
+            c["font"] = it.get("font") if it.get("font") in ("bold", "normal", "black") else "bold"
+            c["align"] = it.get("align") if it.get("align") in ("center", "left", "right") else "center"
+            c["typing"] = bool(it.get("typing"))
+            if not c["text"]:
+                continue
+        keys = []
+        for k in (it.get("keys") or [])[:20]:
+            if not isinstance(k, dict):
+                continue
+            kk = {"t": _num(k.get("t"), 0, seconds, 0)}
+            for p, lo, hi in (("x", -1000, 2000), ("y", -1000, 3000), ("s", 0, 20), ("r", -7200, 7200), ("a", 0, 1)):
+                if k.get(p) is not None:
+                    kk[p] = _num(k.get(p), lo, hi, 0)
+            keys.append(kk)
+        if not keys:
+            keys = [{"t": c["start"], "x": 500, "y": height / 2, "s": 1, "r": 0, "a": 1}]
+        keys.sort(key=lambda k: k["t"])
+        c["keys"] = keys
+        items.append(c)
+    out["items"] = items
+    parts = []
+    for p in (spec.get("particles") or [])[:6]:
+        if isinstance(p, dict) and p.get("kind") in ("confetti", "stars", "snow", "bubbles", "sparks"):
+            parts.append({"kind": p["kind"], "color": _col(p.get("color"), "#ffffff"), "count": int(_num(p.get("count"), 1, 200, 60)),
+                          "start": _num(p.get("start"), 0, seconds, 0), "end": _num(p.get("end"), 0, seconds, seconds)})
+    out["particles"] = parts
+    return out
+
+
+def motion_fallback(title: str, seconds: float, height: float) -> dict:
+    """A simple title animation when the AI's answer couldn't be used."""
+    h = height
+    words = (title or "Nyvorra").strip()[:60]
+    return motion_clean({"title": words, "bg": ["#0b1020", "#2a1060"], "items": [
+        {"type": "ring", "color": "#8b7bff", "size": 160, "start": 0, "end": seconds, "spin": 60, "glow": 20,
+         "keys": [{"t": 0, "x": 500, "y": h / 2, "s": 0, "a": 0}, {"t": 0.8, "s": 1.6, "a": 0.6}]},
+        {"type": "circle", "color": "#38d9c4", "size": 30, "start": 0.4, "end": seconds, "float": 20,
+         "keys": [{"t": 0.4, "x": 180, "y": h * 0.3, "s": 0, "a": 0}, {"t": 1.2, "s": 1, "a": 1}]},
+        {"type": "star", "color": "#f59e0b", "size": 40, "start": 0.6, "end": seconds, "spin": 90,
+         "keys": [{"t": 0.6, "x": 820, "y": h * 0.7, "s": 0, "a": 0}, {"t": 1.4, "s": 1, "a": 1}]},
+        {"type": "text", "text": words, "color": "#ffffff", "size": 64, "start": 0.8, "end": seconds, "typing": True, "glow": 12,
+         "keys": [{"t": 0.8, "x": 500, "y": h / 2, "a": 1}]}],
+        "particles": [{"kind": "sparks", "color": "#c4b5fd", "count": 50, "start": 0, "end": seconds}]}, seconds, h)
+
+
+ERROR_REPORTER = """<script>(function(){function s(m){try{parent.postMessage({nyvStudio:1,error:String(m).slice(0,400)},'*')}catch(e){}}
+addEventListener('error',function(e){if(e.target&&e.target!==window&&(e.target.src||e.target.href)){s('Could not load '+(e.target.src||e.target.href).split('/').pop());return}
+s((e.message||'Error')+(e.filename?' ('+e.filename.split('/').pop()+' line '+e.lineno+')':''))},true);
+addEventListener('unhandledrejection',function(e){s('Promise error: '+((e.reason&&e.reason.message)||e.reason))});
+var ce=console.error;console.error=function(){s([].map.call(arguments,String).join(' '));ce.apply(console,arguments)};
+setTimeout(function(){try{parent.postMessage({nyvStudio:1,ok:1},'*')}catch(e){}},2000)})();</script>"""

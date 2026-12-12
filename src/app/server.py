@@ -51,8 +51,8 @@ CHATS = DATA / "chats"
 for _d in (DATA, IMAGES, GAMES, CHATS):
     _d.mkdir(parents=True, exist_ok=True)
 
-VERSION = "4.10.0"
-DISPLAY_VERSION = "1.8"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
+VERSION = "4.11.0"
+DISPLAY_VERSION = "1.9"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
 APP_NAME = "Nyvorra"         # the name people see. Some files keep the old "Orbit" name so older copies can still update
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
@@ -998,7 +998,7 @@ class ImageEngine:
             return max(256, min(top, int(round(v / 64.0)) * 64))
         return snap(w), snap(h)
 
-    def _detail_pass(self, img, prompt, negative, cfg_scale, seed, steps, job):
+    def _detail_pass(self, img, prompt, negative, cfg_scale, seed, steps, job, ultra=False):
         """Best quality: draw at the normal size, then enlarge 1.5x and let the model redraw the fine detail
         (faces, hands, textures). Same weights as the main picture, so no extra memory."""
         import torch
@@ -1012,12 +1012,14 @@ class ImageEngine:
             self.i2i.set_progress_bar_config(disable=True)
         top = 1152 if (self.dev != "cuda" or memory_gb() < 20) else 1536
 
+        grow = 1.75 if ultra else 1.5
+
         def big(v):
-            return min(top, int(round(v * 1.5 / 64.0)) * 64)
+            return min(top, int(round(v * grow / 64.0)) * 64)
         W, H = big(img.width), big(img.height)
         if max(W, H) <= max(img.width, img.height):
             return img
-        strength = 0.42
+        strength = 0.36 if ultra else 0.42
         n = max(12, int(steps * 0.5 / strength))       # about half the main steps actually run
         total = int(n * strength)
         self.state.update(phase="Adding detail", step=0, total=total)
@@ -1053,7 +1055,16 @@ class ImageEngine:
                 self._load(hd=hd)
                 ic = self.cfg(hd)
                 kind = ic.get("kind", "sd15")
-                steps = int((ic.get("quality") or {}).get(quality) or (ic.get("quality") or {}).get("normal") or 25)
+                ultra = quality == "ultra" and kind == "sd15" and features_ok()
+                qtab = ic.get("quality") or {}
+                steps = int((qtab.get("best") or 35) + 8) if ultra else int(qtab.get(quality) or qtab.get("normal") or 25)
+                try:                    # FreeU: sharper detail at no extra cost (Alpha and up, Settings can turn it off)
+                    if kind == "sd15" and features_ok() and SETTINGS.get("pic_sharp", True):
+                        self.pipe.enable_freeu(s1=0.9, s2=0.2, b1=1.3, b2=1.4)
+                    else:
+                        self.pipe.disable_freeu()
+                except Exception:
+                    pass
                 cfg_scale = float(ic.get("cfg", 7.0))
                 w, h = self.fit(width, height, hd)
                 if not isinstance(seed, int) or seed < 0:
@@ -1085,9 +1096,12 @@ class ImageEngine:
                         self._load(force_fp32=True, hd=hd)
                         continue
                     break
-                if quality == "best" and kind == "sd15":
+                if quality in ("best", "ultra") and kind == "sd15":
                     try:
-                        img = self._detail_pass(img, prompt, negative, cfg_scale, seed, steps, job)
+                        img = self._detail_pass(img, prompt, negative, cfg_scale, seed, steps, job, ultra)
+                        if ultra:
+                            from PIL import ImageFilter
+                            img = img.filter(ImageFilter.UnsharpMask(radius=1.4, percent=55, threshold=2))
                     except Exception as e:      # out of memory and the like: keep the normal-size picture
                         print(f"  Detail pass skipped: {type(e).__name__}: {e}")
                         self.i2i = None
@@ -2454,9 +2468,79 @@ async def studio_run(pid: str, token: str, path: str):
     base = (STUDIO / pid / "files").resolve()
     f = (base / path).resolve()
     if base not in f.parents or not f.is_file():
+        name = path.rsplit("/", 1)[-1]
+        import viewer3d
+        if viewer3d.FILES.get(name):                  # three.js and friends are built in
+            return Response(viewer3d.FILES[name], media_type="text/javascript",
+                            headers={"Cache-Control": "max-age=3600", "Access-Control-Allow-Origin": "*"})
         return Response("Not found", status_code=404)
     ctype = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
-    return Response(f.read_bytes(), media_type=ctype, headers={"Cache-Control": "no-store"})
+    data = f.read_bytes()
+    if f.suffix.lower() in (".html", ".htm"):          # report errors to Studio, so the AI can fix them
+        html = data.decode("utf-8", "replace")
+        m = re.search(r"<head[^>]*>", html, re.I)
+        html = (html[:m.end()] + extras.ERROR_REPORTER + html[m.end():]) if m else extras.ERROR_REPORTER + html
+        # the preview frame is locked (its own origin), so scripts need CORS to load as modules and to show real errors
+        html = re.sub(r"<script(?![^>]*crossorigin)(?=[^>]*\bsrc=)", '<script crossorigin="anonymous"', html, flags=re.I)
+        data = html.encode("utf-8")
+        ctype = "text/html; charset=utf-8"
+    return Response(data, media_type=ctype, headers={"Cache-Control": "no-store", "Access-Control-Allow-Origin": "*"})
+
+
+# ---------------- v1.9: Motion (Alpha and up): videos made of shapes and text ----------------
+MOTION_ASPECTS = {"16:9": 562.5, "9:16": 1777.8, "1:1": 1000.0, "4:3": 750.0}
+
+
+@app.post("/api/x/motion")
+async def x_motion(request: Request):
+    b = await request.json()
+    idea = str(b.get("prompt") or "").strip()[:2000]
+    if not idea:
+        return JSONResponse({"ok": False, "message": "Say what the video should show."}, status_code=400)
+    seconds = _clamp_f(b.get("seconds"), 3, 30, 8)
+    aspect = b.get("aspect") if b.get("aspect") in MOTION_ASPECTS else "16:9"
+    height = MOTION_ASPECTS[aspect]
+    prev = b.get("prev") if isinstance(b.get("prev"), dict) else None
+    online = await run_in_threadpool(online_ok)
+    model, key, note = await run_in_threadpool(resolve, str(b.get("choice") or "auto"), "code", False, online)
+    if not model.startswith("api:"):
+        try:
+            await ensure_engine()
+        except RuntimeError as e:
+            return JSONResponse({"ok": False, "message": str(e)}, status_code=503)
+    task = (f"Video length: {seconds:g} seconds. Canvas: 1000 x {height:g} units ({aspect}).\\n"
+            + (f"CHANGE this existing video as asked, keep what wasn't mentioned:\\n{json.dumps(prev)[:12000]}\\n\\n" if prev else "")
+            + f"The video: {idea}")
+    msgs = [{"role": "system", "content": extras.MOTION_SYSTEM}, {"role": "user", "content": task}]
+    spec, used_fallback = None, False
+    for attempt in range(2):
+        text, fail = await llm_text(model, msgs, {"temperature": 0.6, "num_ctx": max(8192, ctx_for("code", model))},
+                                    fmt=None if model.startswith("api:") else "json")
+        if fail and not text:
+            return JSONResponse({"ok": False, "message": friendly_error(model, fail["fail"], fail["text"])}, status_code=502)
+        m = re.search(r"\{.*\}", text or "", re.S)
+        try:
+            raw = json.loads(m.group(0)) if m else None
+        except Exception:
+            raw = None
+        if isinstance(raw, dict):
+            spec = extras.motion_clean(raw, seconds, height, idea[:60])
+            if len(spec["items"]) >= 2:
+                break
+        msgs = msgs + [{"role": "assistant", "content": (text or "")[:4000]},
+                       {"role": "user", "content": "That wasn't usable. Reply with the JSON object only, with at least 8 items."}]
+    if not spec or len(spec["items"]) < 2:
+        spec, used_fallback = extras.motion_fallback(idea[:60], seconds, height), True
+    spec["aspect"] = aspect
+    return {"ok": True, "spec": spec, "fallback": used_fallback, "label": key_info(key)["label"],
+            **({"real": model, "company": extras.company(model)} if is_admin() else {})}
+
+
+def _clamp_f(v, lo, hi, d):
+    try:
+        return max(lo, min(hi, float(v)))
+    except Exception:
+        return d
 
 
 # ---------------- v1.8: pin Nyvorra to the taskbar (Windows) or the Dock (Mac) ----------------
@@ -4602,6 +4686,8 @@ async def api_image(request: Request):
         else:
             await unload_llms()
             quality = b.get("quality") or "normal"
+            if quality == "ultra" and not features_ok():
+                quality = "best"
             if count == 1:
                 res = await run_in_threadpool(IMG.generate, used, negative, w, h, quality, seed, job, hd)
             else:                                # several versions of one idea: same prompt, a new seed each
@@ -5936,7 +6022,7 @@ async def settings_get():
 async def settings_put(request: Request):
     b = await request.json()
     for k in ("name", "temperature", "models", "quality", "choice", "auto_search", "lite_model", "big_model",
-              "admin_model", "auto_enhance", "auto_update"):
+              "admin_model", "auto_enhance", "auto_update", "pic_sharp"):
         if k in b:
             SETTINGS[k] = b[k]
     if b.get("reset_image_precision"):
