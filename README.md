@@ -59,3 +59,7 @@ Nyvorra is free. If it helped you, you can [buy me a coffee on Ko-fi](https://ko
 
 ## Licence
 Nyvorra's code is [MIT](LICENSE), with no warranty. AI models and tools have their own licences: see [THIRD-PARTY.md](THIRD-PARTY.md). Nyvorra is an independent project, not affiliated with Google, Alibaba, DeepSeek, OpenAI, Ollama, Stability AI, ByteDance, Microsoft, Apple, Roblox or Anthropic.
+
+## All updates
+
+Every update file from v1.0 to now is in [docs/downloads/updates](docs/downloads/updates/).
