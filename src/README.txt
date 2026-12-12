@@ -7,13 +7,15 @@ model licences: https://h6frfm866w-web.github.io/Orbit-Local-Ai/
 
 To install on Windows, double-click "Install Nyvorra.bat".
 
-ACCESS LEVELS (Settings, Nyvorra v1.5)
+ACCESS LEVELS (Settings, Nyvorra v1.6)
 --------------------------------------
   Nyvorra         Chat, code, songs, games, apps, phone.
   Beta    (free)  Adds the picture and video maker. Join in Settings.
   Alpha   (code)  Adds Fix my PC (Windows helper) and the 3D maker. Needs a code.
   Admin   (code)  Everything in Alpha, plus Sovrix: the strongest free model your
-                  computer can run (a big download). Needs an admin code.
+                  computer can run (a big download), speed modes (Safe, Balanced,
+                  Fast, Max), no wait in Fix my PC, and Admin safe mode.
+                  Needs an admin code. The picture safety filter stays on.
   Codes start with NYV-. Paste one in Settings, Access code. A code can be
   for one computer, or an email invite that works on the first computer it's
   entered on. Access can have an end date and can be withdrawn.

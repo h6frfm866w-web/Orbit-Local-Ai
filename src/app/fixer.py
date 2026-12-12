@@ -95,7 +95,8 @@ _tickets: dict[str, dict] = {}
 _lock = threading.Lock()
 
 
-def prepare(fix_id: str) -> dict | None:
+def prepare(fix_id: str, wait: int = WAIT_SECONDS) -> dict | None:
+    """wait: seconds before the fix can run. Admin copies can use 0 (they still have to press Yes)."""
     f = describe(fix_id)
     if not f:
         return None
@@ -104,8 +105,8 @@ def prepare(fix_id: str) -> dict | None:
         for k in [k for k, v in _tickets.items() if v["expires"] < now]:
             _tickets.pop(k, None)
         t = secrets.token_urlsafe(12)
-        _tickets[t] = {"id": fix_id, "ready": now + WAIT_SECONDS, "expires": now + 300}
-    return dict(f, ticket=t, wait=WAIT_SECONDS)
+        _tickets[t] = {"id": fix_id, "ready": now + wait, "expires": now + 300}
+    return dict(f, ticket=t, wait=wait)
 
 
 def run_ticket(ticket: str) -> dict:

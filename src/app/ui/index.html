@@ -1945,6 +1945,7 @@ var Talk = { on: false, rec: null, state: '', SR: window.SpeechRecognition || wi
 
 /* ============================== Fix my PC (Windows helper) ============================== */
 function waitButton(btn, seconds, label){
+  if (!(seconds > 0)){ btn.disabled = false; btn.textContent = label; return () => {}; }
   let left = seconds; btn.disabled = true; btn.textContent = `Wait ${left}`;
   const t = setInterval(() => { left--; if (left > 0) btn.textContent = `Wait ${left}`; else { clearInterval(t); btn.disabled = false; btn.textContent = label; } }, 1000);
   return () => clearInterval(t);
@@ -1954,7 +1955,7 @@ async function confirmFix(id){
   const { body, close } = modal('Before Nyvorra does this', `<p class="fx-does"><b>${esc(p.title)}.</b> ${esc(p.does)}</p>
     <p class="help">Nyvorra is an AI helper, not a technician. It does only the one thing described here, and only after you agree. It can't promise this fixes the problem. If you're not sure, press Cancel.</p>
     <p class="help" id="fxRes" style="color:var(--text)"></p>
-    <div class="row" style="gap:10px;justify-content:flex-end"><button class="btn" id="fxNo">Cancel</button><button class="btn primary" id="fxYes" disabled>Wait ${p.wait}</button></div>`);
+    <div class="row" style="gap:10px;justify-content:flex-end"><button class="btn" id="fxNo">Cancel</button><button class="btn primary" id="fxYes" disabled>${p.wait > 0 ? 'Wait ' + p.wait : 'Yes, do it'}</button></div>`);
   const yes = body.querySelector('#fxYes'), no = body.querySelector('#fxNo'), res = body.querySelector('#fxRes');
   const stop = waitButton(yes, p.wait, 'Yes, do it');
   no.onclick = () => { stop(); close(); };
@@ -1972,7 +1973,7 @@ function openFix(){
     <div id="fxMain" hidden><div class="tm-tabs" role="tablist"><button data-tab="ask">Ask about a problem</button><button data-tab="scan">Scan my PC</button><button data-tab="log">What Nyvorra did</button></div><div id="fxBody"></div></div>`, { wide: true });
   const box = body.querySelector('#fxBody'); const keep = { ask: null, scan: null };
   const wire = () => box.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => confirmFix(b.dataset.fix));
-  waitButton(body.querySelector('#fxEnter'), 5, 'I understand, open it');
+  waitButton(body.querySelector('#fxEnter'), (S.info && S.info.fix && S.info.fix.wait != null) ? S.info.fix.wait : 5, 'I understand, open it');
   body.querySelector('#fxEnter').onclick = () => { body.querySelector('#fxGate').hidden = true; body.querySelector('#fxMain').hidden = false; tab('ask'); };
   const QUICK = ["won't open", 'keeps crashing', 'is very slow', 'has no sound', "can't connect to the internet", "won't install or update", 'looks blurry or flickers', "won't print"];
   async function drawAsk(){
@@ -2462,7 +2463,7 @@ async function drawEdition(body){
       ${card('standard', 'Nyvorra', 'Chat, code, songs, games and apps.')}
       ${card('beta', 'Beta ' + edBadge('beta'), 'Free. Adds the picture and video maker.')}
       ${card('alpha', 'Alpha ' + edBadge('alpha'), 'Adds Fix my PC and the 3D maker. Needs an access code.')}
-      ${card('admin', 'Admin ' + edBadge('admin'), 'Everything in Alpha, plus Sovrix: the strongest model your computer can run. Needs an admin code.')}
+      ${card('admin', 'Admin ' + edBadge('admin'), 'Everything in Alpha, plus Sovrix (the strongest model your computer can run), speed modes and no wait in Fix my PC. Needs an admin code.')}
     </div>
     <div class="row" style="flex-wrap:wrap;gap:10px">
       ${e.edition === 'standard' ? '<button class="btn primary" id="edBeta">Join Beta (free)</button>' : ''}
@@ -2475,6 +2476,12 @@ async function drawEdition(body){
       <p class="help">Alpha needs an access code. Got one (NYV-...)? Paste it here.</p>
       <textarea class="ed-code" id="edCode" rows="3" placeholder="NYV-XXXXXXXX-..."></textarea>
       <div class="row" style="margin-top:8px"><button class="btn" id="edUse">Use code</button></div></div>`}
+    ${e.admin ? `<div id="admPanel" style="margin-top:14px;border-top:1px solid #ffffff1a;padding-top:12px">
+      <div class="lbl">Admin options ${edBadge('admin')}</div>
+      <p class="help">How hard the AI may push this computer. Faster modes can make other apps slow while it answers.</p>
+      <div class="ed-cards">${Object.entries(e.speeds || {}).map(([k, v]) => `<button class="ed-card ${e.speed === k ? 'on' : ''}" data-speed="${k}" ${e.admin_safe && k !== 'safe' ? 'disabled style="opacity:.45"' : ''} style="text-align:left;cursor:pointer"><b>${esc(v.label)}${e.speed === k ? ' &middot; on' : ''}</b><br>${esc(v.blurb)}</button>`).join('')}</div>
+      <label class="row" style="gap:10px;align-items:center;margin-top:6px;cursor:pointer"><input type="checkbox" id="admSafe" ${e.admin_safe ? 'checked' : ''}><span><b style="color:var(--text)">Admin safe mode</b><br><small class="help">Locks speed to Safe and brings back the 5-second wait in Fix my PC.</small></span></label>
+      <p class="help">Fix my PC: ${e.admin_safe ? 'waits 5 seconds before each fix.' : 'no wait. You still press Yes before each fix.'} The picture and video safety filter stays on.</p></div>` : ''}
     ${e.owner ? `<div id="ownPanel" style="margin-top:14px;border-top:1px solid #ffffff1a;padding-top:12px">
       <div class="lbl">Owner tools</div>
       <p class="help">Make Alpha or Admin codes, see who has access, take it away, and email invites. Codes are signed with your owner key, which is only on this computer.</p>
@@ -2501,6 +2508,9 @@ async function drawEdition(body){
   if (q('#edLeave')) q('#edLeave').onclick = () => post({ leave_code: true }, 'Code removed');
   if (q('#edCopyId')) q('#edCopyId').onclick = () => navigator.clipboard.writeText(e.computer_id).then(() => toast('Computer ID copied')).catch(() => {});
   if (q('#edUse')) q('#edUse').onclick = () => post({ code: q('#edCode').value }, 'Code accepted');
+  const admSet = (b, msg) => api('/api/admin/options', { method: 'POST', body: b }).then(() => { toast(msg); after(); }).catch(err => toast(err.message || 'That did not work'));
+  box.querySelectorAll('[data-speed]').forEach(b => b.onclick = () => admSet({ speed: b.dataset.speed }, `Speed: ${b.querySelector('b').textContent.split(' ·')[0]}`));
+  if (q('#admSafe')) q('#admSafe').onchange = () => admSet({ admin_safe: q('#admSafe').checked }, q('#admSafe').checked ? 'Admin safe mode on' : 'Admin safe mode off');
   if (!e.owner) return;
   q('#ownKind').onchange = () => { q('#ownId').hidden = q('#ownKind').value !== 'id'; };
   const drawList = async () => {

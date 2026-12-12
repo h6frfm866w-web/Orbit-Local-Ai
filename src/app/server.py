@@ -51,8 +51,8 @@ CHATS = DATA / "chats"
 for _d in (DATA, IMAGES, GAMES, CHATS):
     _d.mkdir(parents=True, exist_ok=True)
 
-VERSION = "4.7.0"
-DISPLAY_VERSION = "1.5"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
+VERSION = "4.8.0"
+DISPLAY_VERSION = "1.6"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
 APP_NAME = "Nyvorra"         # the name people see. Some files keep the old "Orbit" name so older copies can still update
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
@@ -1701,6 +1701,11 @@ def is_admin() -> bool:
     return edition() == "admin"
 
 
+def fix_wait() -> int:
+    """Seconds Fix my PC waits before a button works. Admin skips it unless Admin safe mode is on."""
+    return 0 if (is_admin() and not SETTINGS.get("admin_safe")) else fixer.WAIT_SECONDS
+
+
 def rank() -> int:
     return editions.RANK.get(edition(), 0)
 
@@ -1772,11 +1777,27 @@ async def api_edition(request: Request):
     return {"edition": edition(), "name": editions.NAMES.get(edition()), "display_version": DISPLAY_VERSION,
             "version": VERSION, "computer_id": computer_id(), "owner": is_owner() and is_local(request),
             "beta_joined": bool(SETTINGS.get("beta_joined")), "pictures": can_pictures(), "fix": can_fix(),
-            "admin": is_admin(),
+            "admin": is_admin(), "speed": speed_mode(), "speed_choice": SETTINGS.get("speed") or "balanced",
+            "admin_safe": bool(SETTINGS.get("admin_safe")), "speeds": SPEEDS if is_admin() else {},
             "code": {"level": lvl, "message": why if SETTINGS.get("access_code") else "",
                      "expires": info.get("e"), "name": info.get("n")} if SETTINGS.get("access_code") else None,
             "repo": "https://github.com/h6frfm866w-web/Orbit-Local-Ai",
             "site": "https://h6frfm866w-web.github.io/Orbit-Local-Ai/"}
+
+
+@app.post("/api/admin/options")
+async def api_admin_options(request: Request):
+    """Admin only: speed mode and Admin safe mode."""
+    if not is_admin():
+        return JSONResponse({"ok": False, "message": "Speed modes are part of Nyvorra Admin."}, status_code=403)
+    b = await request.json()
+    if b.get("speed") in SPEEDS:
+        SETTINGS["speed"] = b["speed"]
+    if "admin_safe" in b:
+        SETTINGS["admin_safe"] = bool(b["admin_safe"])
+    save_settings()
+    await run_in_threadpool(apply_priority)
+    return {"ok": True, "speed": speed_mode(), "admin_safe": bool(SETTINGS.get("admin_safe"))}
 
 
 @app.post("/api/edition")
@@ -1960,7 +1981,7 @@ async def api_info(request: Request):
         "port": PORT,
         "lineup": await run_in_threadpool(lineup_status),
         "library": await run_in_threadpool(model_library),
-        "fix": {"available": fixer.available() and can_fix(), "local": is_local(request)},
+        "fix": {"available": fixer.available() and can_fix(), "local": is_local(request), "wait": fix_wait()},
         "edition": edition(), "display_version": DISPLAY_VERSION, "pictures": can_pictures(), "model3d": can_fix(),
         "admin": is_admin(),
         "choice": SETTINGS.get("choice") or "auto",
@@ -2096,9 +2117,77 @@ async def ensure_engine():
             raise RuntimeError("The AI engine isn't running and couldn't be started. Close Nyvorra and open it again.")
 
 
+# ---- Admin speed modes: how hard the AI may push this computer ----
+SPEEDS = {
+    "safe": {"label": "Safe", "blurb": "Gentle. Uses half the processor and lets go of memory soon, so the computer stays smooth."},
+    "balanced": {"label": "Balanced", "blurb": "The normal setting."},
+    "fast": {"label": "Fast", "blurb": "Higher priority and the model stays loaded for an hour. Other apps can feel slower."},
+    "max": {"label": "Max", "blurb": "Every processor core, high priority, the model never unloads. The computer can feel slow while it answers."},
+}
+
+
+def speed_mode() -> str:
+    """Only Admin can change the speed. Admin safe mode locks it to Safe."""
+    if not is_admin():
+        return "balanced"
+    if SETTINGS.get("admin_safe"):
+        return "safe"
+    s = SETTINGS.get("speed") or "balanced"
+    return s if s in SPEEDS else "balanced"
+
+
+def _cores() -> tuple[int, int]:
+    try:
+        import psutil  # noqa: WPS433
+        return psutil.cpu_count(logical=False) or 2, psutil.cpu_count(logical=True) or 2
+    except Exception:
+        n = os.cpu_count() or 2
+        return max(1, n // 2), n
+
+
+def speed_options() -> tuple[dict, object]:
+    """(extra Ollama options, keep_alive) for the current speed mode. Local models only."""
+    phys, logical = _cores()
+    mode = speed_mode()
+    if mode == "safe":
+        return {"num_thread": max(1, phys // 2), "num_batch": 256}, "2m"
+    if mode == "fast":
+        return {"num_thread": phys, "num_batch": 1024}, "60m"
+    if mode == "max":
+        return {"num_thread": logical, "num_batch": 2048}, -1
+    return {}, "15m"
+
+
+def apply_priority() -> None:
+    """Sets how much the AI engine (and the model runner it starts) gets ahead of other apps."""
+    try:
+        import psutil  # noqa: WPS433
+        if not _ollama_proc:
+            return
+        mode = speed_mode()
+        if IS_WIN:
+            level = {"safe": psutil.BELOW_NORMAL_PRIORITY_CLASS, "fast": psutil.ABOVE_NORMAL_PRIORITY_CLASS,
+                     "max": psutil.HIGH_PRIORITY_CLASS}.get(mode, psutil.NORMAL_PRIORITY_CLASS)
+        else:
+            level = {"safe": 10, "fast": 0, "max": 0}.get(mode, 0)    # raising priority needs admin rights on Mac
+        root = psutil.Process(_ollama_proc.pid)
+        for pr in [root] + root.children(recursive=True):
+            try:
+                pr.nice(level)
+            except Exception:
+                pass
+    except Exception:
+        pass
+
+
 async def llm_stream(model: str, messages: list, options: dict, fmt=None):
     """Yields dicts: {"t": text} {"think": text} {"done": True, ...} or {"fail": status, "text": message}."""
-    payload = {"model": model, "messages": messages, "stream": True, "keep_alive": "15m", "options": options}
+    keep = "15m"
+    if not is_cloud(model):
+        extra, keep = speed_options()
+        options = {**extra, **options}
+        await run_in_threadpool(apply_priority)
+    payload = {"model": model, "messages": messages, "stream": True, "keep_alive": keep, "options": options}
     if fmt is not None:
         payload["format"] = fmt
     try:
@@ -3956,7 +4045,7 @@ async def api_fix_prepare(request: Request):
     if not is_local(request):
         return JSONResponse({"error": "Fixes can only be started on the PC itself, not from a phone."}, status_code=403)
     b = await request.json()
-    out = fixer.prepare(str(b.get("id") or ""))
+    out = fixer.prepare(str(b.get("id") or ""), wait=fix_wait())
     if not out:
         return JSONResponse({"error": "Nyvorra doesn't have that fix."}, status_code=404)
     return out
