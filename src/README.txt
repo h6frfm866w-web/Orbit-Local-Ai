@@ -1,0 +1,165 @@
+ORBIT v1.1 - an AI app that runs on your own PC
+===============================================
+
+FREE SOFTWARE, PROVIDED AS IS, WITH NO WARRANTY. USE AT YOUR OWN RISK.
+AI answers can be wrong. Check what it makes. Full terms, privacy notice and
+model licences: https://h6frfm866w-web.github.io/Orbit-Local-Ai/
+
+To install on Windows, double-click "Install Orbit.bat".
+
+EDITIONS (Settings, Orbit v1.1)
+-------------------------------
+  Orbit        Chat, code, songs, games, Roblox, 3D, apps, chess, phone.
+  Orbit Beta   Free, join any time in Settings. Adds the picture and video
+               maker (Imagine). Shows a purple BETA badge.
+  Orbit Alpha  Adds Fix my PC (Windows helper) as well as pictures. Needs an
+               acceptance code made for your computer: join the waitlist on
+               the website with the Computer ID shown in Settings. A code
+               only works on the one computer it was made for.
+Feedback: Settings, Feedback, sends it to the Orbit GitHub page.
+
+Orbit chats, writes code, draws pictures and short videos, makes songs,
+builds apps (like a file organizer), searches the web, makes games (browser
+games and whole Roblox games), designs 3D-printable STL models, plays chess
+with talking coaches, and has a task manager for your PC. You can use all of it from your phone over
+your home Wi-Fi.
+
+Orbit is not Claude. It uses free open models. Some run on your PC, the
+strongest run online through a free Ollama account.
+
+
+THE MODELS (menu at the top of the chat, fastest to strongest)
+----------------------------------------------------------------
+  Vyra      Picks for you. With an account connected it uses the online
+            models (the strongest one for games, Roblox and 3D) and switches
+            to your PC if the free limit runs out.
+  On your PC:
+  Zyp       Fastest. Downloads the first time you pick it (about 4 GB).
+  Tavi      Smart and quick. Can look at pictures.
+  Codyx     Code, games, Roblox and 3D.
+  Brontix   The biggest model your PC can run. Smarter, but slower. Orbit
+            picks it from your PC's memory and downloads it the first time
+            you pick it (7 to 22 GB).
+  Online (free Ollama account):
+  Vortan    Much smarter than the PC models.
+  Draxis    Stronger than Vortan.
+  Omnyx     The strongest model your free plan allows.
+
+Orbit tests which online models your plan includes and only shows those. To
+check again later: Settings, Online, Recheck models.
+Messages to the PC models never leave your PC. Messages to the online ones go
+to Ollama's cloud. The free plan has a usage limit that resets after a while.
+
+
+MODES (under the message box)
+-----------------------------
+  Chat     Ask anything. Attach a picture, or type "make me a picture of ...".
+  Code     Complete code with Copy and Save buttons.
+  Imagine  Pictures. Pick a style (Auto, Real, Anime or Cartoon), the shape
+           and the quality. Short ideas ("a dog on a skateboard") are turned
+           into detailed prompts first, which makes much better pictures.
+           Best quality draws a bigger, sharper picture with an extra detail
+           pass (about twice as long). Every picture is checked by the
+           safe-picture filter, in every style. Ideas the filter would
+           hide are stopped straight away instead of after drawing, and
+           Improve prompt turns an idea into a family-friendly one.
+           Video: press Video in Imagine. Short clips (about 2 or 4 seconds),
+           square, wide or tall, made smooth and sharp, with a soundtrack from
+           the song maker. Every frame is checked by the safe-picture filter.
+           The first video downloads the video model (about 0.9 GB).
+  Music    Songs. Pick Vocals or No vocals, a voice, how much song (just a
+           chorus, a classic verse-and-chorus song, or a full song with a
+           bridge), a style (pop, rock, hip hop, classical ...) and the
+           instruments. Type what it's about, or press No theme. Orbit writes
+           the lyrics (or type your own with [Verse] and [Chorus] lines) and
+           the song maker (ACE-Step) sings and plays it. The first song sets
+           the song maker up: about 15 GB, 15 to 40 minutes, then songs take
+           a minute or two each. Download them as MP3.
+  App      Describe an app, for example "a file organizer that sorts my
+           Downloads by type". Orbit writes it, starts it hidden to check it
+           for mistakes, fixes them, and gives you Open app. Apps never delete
+           files (they move them to a "Removed by app" folder) and have Undo.
+           My apps lists them; File Organizer comes with Orbit.
+  Game     Browser game: plays right inside Orbit.
+           Roblox game: Orbit plans the scripts, writes them, checks them with
+           the Luau compiler, fixes errors, and gives you a place file for
+           Roblox Studio (File, Open from File). Ask for changes in the same
+           chat. Place files include OrbitKit (whole themed worlds, race and
+           rally tracks, drivable cars, coins, checkpoints, saving
+           leaderboards, on-screen messages). Every script is checked against
+           Roblox's real API before you get it. If a script still errors when
+           you press Play in Studio, the error shows at the bottom of the game
+           screen: copy it into the same Orbit chat and Orbit fixes it.
+  3D       Describe something to 3D print. Orbit designs it in OpenSCAD,
+           builds it, fixes errors, shows it in 3D, and gives you an STL for
+           your slicer, plus the design file. Ask for changes ("bigger
+           wheels") in the same chat. The 3D engine (22 MB) downloads itself
+           the first time. It has ready-made parts for cars (sports, race,
+           rally, family, jeep, pickup, van), planes, rockets, keychains and
+           phone stands, and checks that nothing floats or comes loose. It's
+           best at solid objects and chunky toy animals, not detailed
+           characters.
+           If a design has a mistake, Orbit fixes it or starts the design over
+           by itself (up to 4 tries).
+
+
+TASK MANAGER (sidebar, works on the phone too)
+---------------------------------------------
+  PC          Processor, memory, graphics card (use, memory, temperature) and
+              free space. Open apps with End task, and Lock PC.
+              Windows parts and Orbit itself can't be closed from here.
+  Orbit jobs  What Orbit is doing (answers, pictures, games, 3D), with Stop.
+  To-do       A to-do list shared between your phone and PC.
+
+
+SEARCHING THE WEB
+-----------------
+Press Search under the message box (Chat and Code) and Orbit looks things up
+for every message, reads the best pages, and shows numbered sources. It also
+searches by itself for things like "latest" or prices, and reads any link you
+paste.
+
+
+ON YOUR PHONE
+-------------
+Phone on the same Wi-Fi. In Orbit on the PC press "Use on your phone" and
+scan the code. If the phone can't connect, double-click Allow phone access.bat.
+
+
+UPDATES
+-------
+Orbit checks its website for updates by itself and installs them when
+nothing is running (Settings, Updates turns that off). You can also download
+an update zip (Orbit-<version>.zip) from the website. Two ways to install one
+by hand on this PC (don't open the files inside it: the .command files are
+for the Mac, so Windows shows them in Notepad):
+- Download it into Downloads, then double-click "Update Orbit.bat" in this
+  folder. It finds the newest Orbit download by itself (zipped or unzipped),
+  checks it, installs it and opens Orbit again.
+- Or in Orbit open Settings, Updates, press "Install an update file" and
+  pick it (works from your phone too). Orbit restarts by itself.
+Orbit checks the file is a real Orbit update and tests it before installing.
+Your other computers with Orbit on the same Wi-Fi (like a Mac) then update
+themselves, now or the next time they're on. Your chats, pictures and
+settings stay. The old files are kept in app\backup-<old version>.
+
+IF SOMETHING GOES WRONG
+-----------------------
+- installer\install-log.txt     what the installer did
+- app\data\ollama.log           the AI engine
+- app\data\selftest.json        Orbit's own checks each time it starts
+- app\data\update-log.txt       every update Orbit installed or refused
+- Moved the folder? Run Install Orbit.bat again.
+
+
+ON A MAC
+--------
+There's a Mac version too (Apple chip, macOS 14 or newer). Download
+"Orbit for Mac" from the website and install it with Install Orbit.command.
+When both are on the same Wi-Fi, the Mac copies the picture model from this
+PC by itself (a minute or two instead of a 3 GB download). Keep Orbit open on
+the PC while that happens.
+A Mac with 8 GB can't run the song maker, so it can use this PC instead: in
+Music mode on the Mac press "Use <this PC>", then press Allow when this PC
+asks. After that, songs and videos made on the Mac are made here and sent
+back. Settings shows the computers you allowed.
