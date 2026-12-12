@@ -1,6 +1,6 @@
 #!/bin/bash
-# Orbit for Mac: installer. Double-click this file, or in Terminal type: bash "Install Orbit.command"
-# Everything goes inside this folder (plus a small Orbit app in your Applications folder).
+# Nyvorra for Mac: installer. Double-click this file, or in Terminal type: bash "Install Orbit.command"
+# Everything goes inside this folder (plus a small Nyvorra app in your Applications folder).
 # Run it again any time to finish downloads that didn't complete.
 
 cd "$(dirname "$0")" || exit 1
@@ -10,7 +10,7 @@ RT="$ROOT/runtime"
 mkdir -p "$RT" "$ROOT/installer" "$APP/data"
 LOG="$ROOT/installer/install-log.txt"
 exec > >(tee -a "$LOG") 2>&1
-printf '\033]0;Installing Orbit\007'
+printf '\033]0;Installing Nyvorra\007'
 
 say()  { printf '%b\n' "$1"; }
 ok()   { printf '\033[32m%s\033[0m\n' "$1"; }
@@ -45,7 +45,7 @@ say "Started $(date)"
 if ! grep -q '"agreed"' "$APP/data/settings.json" 2>/dev/null; then
     say ""
     warn "  BEFORE YOU INSTALL - PLEASE READ"
-    say "  Orbit is free software provided AS IS, with NO WARRANTY. You use it at your own risk."
+    say "  Nyvorra is free software provided AS IS, with NO WARRANTY. You use it at your own risk."
     say "  - AI answers can be wrong or made up. Don't rely on them for medical, legal, money or safety decisions."
     say "  - It downloads 10 to 30 GB of AI models from other websites, each with its own licence."
     say "  - Making pictures and songs works the computer hard and makes it hot."
@@ -60,25 +60,26 @@ if ! grep -q '"agreed"' "$APP/data/settings.json" 2>/dev/null; then
     esac
 fi
 
-[ "$(uname -s)" = "Darwin" ] || quit "This installer is for Mac. On Windows use 'Install Orbit.bat'."
+[ "$(uname -s)" = "Darwin" ] || quit "This installer is for Mac. On Windows use 'Install Nyvorra.bat'."
 
 # ------------------------------------------------------------------------------------------
 # Already installed somewhere else? Then just update that one (seconds, no downloads).
 OLD=""
-LAUNCHER="$HOME/Applications/Orbit.app/Contents/MacOS/Orbit"
+LAUNCHER="$HOME/Applications/Nyvorra.app/Contents/MacOS/Nyvorra"
+[ -f "$LAUNCHER" ] || LAUNCHER="$HOME/Applications/Orbit.app/Contents/MacOS/Orbit"   # installed before the rename
 if [ -f "$LAUNCHER" ]; then
     OLD="$(sed -n 's|^open -a Terminal "\(.*\)/Start Orbit.command"$|\1|p' "$LAUNCHER" | head -1)"
 fi
 if [ -n "$OLD" ] && [ "$OLD" != "$ROOT" ] && [ -x "$OLD/app/venv/bin/python" ]; then
-    say "Orbit is already installed on this Mac, in:"
+    say "Nyvorra is already installed on this Mac, in:"
     say "  $OLD"
-    printf "Update that Orbit to this version (takes seconds, keeps your chats)? (y/n) "
+    printf "Update that Nyvorra to this version (takes seconds, keeps your chats)? (y/n) "
     read -r ans
     case "$ans" in
         n*|N*) say "OK, installing a second copy here instead." ;;
         *)
             while curl -fs -m 2 http://127.0.0.1:7860/api/health >/dev/null 2>&1; do
-                warn "Orbit is open. Close its Terminal window (the one that says Orbit is running), then press Return."
+                warn "Nyvorra is open. Close its Terminal window (the one that says Nyvorra is running), then press Return."
                 read -r _
             done
             xattr -dr com.apple.quarantine "$ROOT" 2>/dev/null
@@ -95,7 +96,7 @@ if [ -n "$OLD" ] && [ "$OLD" != "$ROOT" ] && [ -x "$OLD/app/venv/bin/python" ]; 
                 say "Installing new libraries..."
                 "$OLD/runtime/uv/uv" pip install --python "$OLD/app/venv/bin/python" -r "$OLD/app/requirements.txt"
             fi
-            # The picture engine. The picture model itself (about 3 GB) Orbit gets by itself once it's open:
+            # The picture engine. The picture model itself (about 3 GB) Nyvorra gets by itself once it's open:
             # copied from your PC over the Wi-Fi when the PC has it, otherwise downloaded.
             OPY="$OLD/app/venv/bin/python"
             if [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = "1" ]; then
@@ -103,9 +104,9 @@ if [ -n "$OLD" ] && [ "$OLD" != "$ROOT" ] && [ -x "$OLD/app/venv/bin/python" ]; 
                     say "Installing the picture engine (PyTorch)..."
                     "$OLD/runtime/uv/uv" pip install --python "$OPY" "torch==2.7.1"
                 fi
-                say "Pictures: Orbit sets them up by itself once it's open (from your PC over the Wi-Fi, or the internet)."
+                say "Pictures: Nyvorra sets them up by itself once it's open (from your PC over the Wi-Fi, or the internet)."
             fi
-            ok "Orbit is updated. Open Orbit again from Launchpad or the desktop."
+            ok "Nyvorra is updated. Open Nyvorra again from Launchpad or the desktop."
             say "You can delete this new folder now: $ROOT"
             say "From now on, updates install from Settings, Updates (or by themselves from your PC)."
             say "Press Return to close."; read -r _; exit 0 ;;
@@ -133,7 +134,7 @@ else
 fi
 say "  macOS $MACOS, $CHIP, $MEM_GB GB memory"
 if [ "$MAJOR" -lt 14 ] 2>/dev/null; then
-    warn "  Orbit's AI engine needs macOS 14 (Sonoma) or newer. Update the Mac in System Settings,"
+    warn "  Nyvorra's AI engine needs macOS 14 (Sonoma) or newer. Update the Mac in System Settings,"
     warn "  General, Software Update, then run this installer again."
     quit "macOS $MACOS is too old for the AI engine."
 fi
@@ -146,16 +147,16 @@ esac
 FREE_GB=$(df -g "$ROOT" | awk 'NR==2 {print $4}')
 say "  Free space: ${FREE_GB} GB"
 if [ -n "$FREE_GB" ] && [ "$FREE_GB" -lt 16 ] 2>/dev/null; then
-    warn "  Orbit needs about 15 GB. Free up some space first (for example empty the Trash)."
+    warn "  Nyvorra needs about 15 GB. Free up some space first (for example empty the Trash)."
     printf "  Continue anyway? (y/n) "; read -r ans
     case "$ans" in y*|Y*) ;; *) exit 1;; esac
 fi
-# Files from an email or a download are marked as "from the internet". Orbit's own files are safe to run.
+# Files from an email or a download are marked as "from the internet". Nyvorra's own files are safe to run.
 xattr -dr com.apple.quarantine "$ROOT" 2>/dev/null
 chmod +x "$ROOT/Start Orbit.command" "$ROOT/Install Orbit.command" 2>/dev/null
 
 # ------------------------------------------------------------------------------------------
-step 2 "Getting a private copy of Python (only Orbit uses it)"
+step 2 "Getting a private copy of Python (only Nyvorra uses it)"
 UV="$RT/uv/uv"
 if [ ! -x "$UV" ]; then
     mkdir -p "$RT/uv"
@@ -175,7 +176,7 @@ if [ -x "$PY" ] && ! "$PY" -c "import sys" >/dev/null 2>&1; then
 fi
 if [ ! -x "$PY" ]; then
     "$UV" python install 3.12 --python-preference only-managed || quit "Python could not be downloaded."
-    "$UV" venv "$VENV" --python 3.12 --python-preference only-managed || quit "Could not set up Python for Orbit."
+    "$UV" venv "$VENV" --python 3.12 --python-preference only-managed || quit "Could not set up Python for Nyvorra."
 fi
 ok "  Python is ready."
 
@@ -244,29 +245,29 @@ SETUP=$?
 [ "$SETUP" != "0" ] && [ "$SETUP" != "2" ] && quit "Downloading the models failed (code $SETUP)."
 
 # ------------------------------------------------------------------------------------------
-step 6 "Adding Orbit to your Applications"
-APPDIR="$HOME/Applications/Orbit.app"
+step 6 "Adding Nyvorra to your Applications"
+APPDIR="$HOME/Applications/Nyvorra.app"
 mkdir -p "$APPDIR/Contents/MacOS" "$APPDIR/Contents/Resources"
-cat > "$APPDIR/Contents/MacOS/Orbit" <<EOF
+cat > "$APPDIR/Contents/MacOS/Nyvorra" <<EOF
 #!/bin/bash
 open -a Terminal "$ROOT/Start Orbit.command"
 EOF
-chmod +x "$APPDIR/Contents/MacOS/Orbit"
+chmod +x "$APPDIR/Contents/MacOS/Nyvorra"
 cat > "$APPDIR/Contents/Info.plist" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>Orbit</string>
-  <key>CFBundleDisplayName</key><string>Orbit</string>
+  <key>CFBundleName</key><string>Nyvorra</string>
+  <key>CFBundleDisplayName</key><string>Nyvorra</string>
   <key>CFBundleIdentifier</key><string>local.orbit.launcher</string>
-  <key>CFBundleExecutable</key><string>Orbit</string>
+  <key>CFBundleExecutable</key><string>Nyvorra</string>
   <key>CFBundleIconFile</key><string>orbit</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>3.5</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
 </dict></plist>
 EOF
-# App icon from Orbit's own picture
+# App icon from Nyvorra's own picture
 ICONSET="$RT/orbit.iconset"
 rm -rf "$ICONSET"; mkdir -p "$ICONSET"
 for s in 16 32 128 256 512; do
@@ -276,23 +277,23 @@ done
 iconutil -c icns "$ICONSET" -o "$APPDIR/Contents/Resources/orbit.icns" 2>/dev/null
 rm -rf "$ICONSET"
 touch "$APPDIR"
-[ -e "$HOME/Desktop/Orbit" ] || ln -s "$APPDIR" "$HOME/Desktop/Orbit" 2>/dev/null
-ok "  Orbit is in your Applications folder (Launchpad and Spotlight find it) and on your desktop."
+[ -e "$HOME/Desktop/Nyvorra" ] || ln -s "$APPDIR" "$HOME/Desktop/Nyvorra" 2>/dev/null
+ok "  Nyvorra is in your Applications folder (Launchpad and Spotlight find it) and on your desktop."
 
 # ------------------------------------------------------------------------------------------
 step 7 "Done"
 SIZE="$(du -sh "$ROOT" 2>/dev/null | cut -f1)"
 if [ "$SETUP" = "2" ]; then
-    warn "  Orbit is installed, but some downloads didn't finish (see above)."
-    warn "  Orbit finishes the pictures by itself when it's open. For anything else, run this installer again later."
+    warn "  Nyvorra is installed, but some downloads didn't finish (see above)."
+    warn "  Nyvorra finishes the pictures by itself when it's open. For anything else, run this installer again later."
 else
-    ok "  All done. Orbit is installed."
+    ok "  All done. Nyvorra is installed."
 fi
-say "  Orbit uses $SIZE in $ROOT"
-say "  Tip: the first time Orbit starts, the Mac asks whether Python may accept incoming network"
+say "  Nyvorra uses $SIZE in $ROOT"
+say "  Tip: the first time Nyvorra starts, the Mac asks whether Python may accept incoming network"
 say "  connections. Click Allow, so your phone can connect. If it asks whether Terminal may find"
-say "  devices on your local network, click Allow too: that's how Orbit finds your PC."
+say "  devices on your local network, click Allow too: that's how Nyvorra finds your PC."
 say ""
-printf "  Start Orbit now? (y/n) "; read -r ans
+printf "  Start Nyvorra now? (y/n) "; read -r ans
 case "$ans" in y*|Y*|"") open -a Terminal "$ROOT/Start Orbit.command" ;; esac
 exit 0

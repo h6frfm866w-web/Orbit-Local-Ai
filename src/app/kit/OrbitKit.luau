@@ -1,5 +1,5 @@
 --!strict
--- OrbitKit: ready-made building blocks for Roblox games made with Orbit.
+-- OrbitKit: ready-made building blocks for Roblox games made with Nyvorra.
 -- Lives in ReplicatedStorage. Use it from any server Script:
 --   local Kit = require(game:GetService("ReplicatedStorage"):WaitForChild("OrbitKit"))
 

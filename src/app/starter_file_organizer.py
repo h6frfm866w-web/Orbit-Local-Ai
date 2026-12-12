@@ -1,5 +1,5 @@
 """File Organizer: sorts a messy folder into neat folders (Pictures, Videos, Music, Documents ...).
-Made by Orbit. Nothing is deleted, and every change can be undone."""
+Made by Nyvorra. Nothing is deleted, and every change can be undone."""
 import tkinter as tk
 from pathlib import Path
 from tkinter import ttk
@@ -12,7 +12,7 @@ MODES = {"By kind (Pictures, Music, Documents ...)": "kind", "By file type (PNG,
 
 def main():
     root = kit.window("File Organizer", "900x620")
-    kit.header(root, "File Organizer", "Pick a folder and Orbit sorts the files in it into folders. You see "
+    kit.header(root, "File Organizer", "Pick a folder and Nyvorra sorts the files in it into folders. You see "
                                        "everything before it moves, nothing is deleted, and Undo puts it all back.")
     state = {"folder": Path.home() / "Downloads", "plan": []}
 

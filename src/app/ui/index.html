@@ -8,11 +8,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Orbit">
+<meta name="apple-mobile-web-app-title" content="Nyvorra">
 <link rel="manifest" href="{{MANIFEST_HREF}}">
 <link rel="icon" href="/favicon.ico">
 <link rel="apple-touch-icon" href="/ui/apple-touch-icon.png">
-<title>Orbit</title>
+<title>Nyvorra</title>
 <script type="importmap">{"imports":{"three":"/ui/three.module.min.mjs"}}</script>
 <style>
 :root{
@@ -68,7 +68,13 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .ed-badge.alpha{display:inline-block;position:relative;color:#fff;background:#000;border:1px solid #fff;animation:edflash 1.1s steps(1) infinite,edspin 2.2s ease-in-out infinite}
 @keyframes edflash{50%{background:#fff;color:#000;border-color:#000}}
 @keyframes edspin{0%,70%{transform:rotateY(0)}100%{transform:rotateY(360deg)}}
-@media (prefers-reduced-motion:reduce){.ed-badge.alpha{animation:none}}
+.ed-badge.admin-{display:inline-block;color:#e0f2fe;background:linear-gradient(135deg,#1e3a8a,#3b82f6);box-shadow:0 0 10px #3b82f666}
+.ed-badge.admin{display:inline-block;color:#03141a;background:linear-gradient(120deg,#22d3ee,#2dd4bf,#a78bfa,#22d3ee);background-size:300% 100%;animation:edshine 3s linear infinite;box-shadow:0 0 14px #22d3ee88}
+.ed-badge.adminp{display:inline-block;color:#1a1000;background:linear-gradient(120deg,#fde68a,#f59e0b,#f472b6,#a78bfa,#fde68a);background-size:400% 100%;animation:edshine 2.4s linear infinite;box-shadow:0 0 16px #f59e0baa}
+@keyframes edshine{to{background-position:-300% 0}}
+.mem{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}.mem td,.mem th{padding:6px 5px;border-bottom:1px solid #ffffff14;text-align:left;vertical-align:top}.mem th{color:var(--muted,#999);font-weight:500}
+.mem .off{opacity:.5;text-decoration:line-through}
+@media (prefers-reduced-motion:reduce){.ed-badge.alpha,.ed-badge.admin,.ed-badge.adminp{animation:none}}
 .ed-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:8px 0}
 .ed-card{border:1px solid var(--line,#ffffff22);border-radius:12px;padding:12px;font-size:13px;line-height:1.45}
 .ed-card.on{border-color:#a855f7;box-shadow:0 0 0 1px #a855f7 inset}
@@ -531,7 +537,7 @@ input[type=range]{width:100%;accent-color:#fff}
 <div id="app">
   <aside id="side" aria-label="Sidebar">
     <div class="side-top">
-      <button class="brand" id="brand" aria-label="New chat"><span class="word">Orbit</span><span class="ed-badge" id="edBadge"></span></button>
+      <button class="brand" id="brand" aria-label="New chat"><span class="word">Nyvorra</span><span class="ed-badge" id="edBadge"></span></button>
       <button class="icon-btn" id="collapse" data-i="panel" aria-label="Hide sidebar"></button>
     </div>
     <button class="side-item primary" id="newChat" data-i="plus"><span>New chat</span><span class="hint">Ctrl K</span></button>
@@ -553,7 +559,7 @@ input[type=range]{width:100%;accent-color:#fff}
   <main id="main" class="empty">
     <header class="top">
       <button class="icon-btn" id="menuBtn" data-i="menu" aria-label="Open sidebar"></button>
-      <button class="model-pill" id="modelPill" aria-label="Choose model"><span id="modelName">Orbit</span></button>
+      <button class="model-pill" id="modelPill" aria-label="Choose model"><span id="modelName">Nyvorra</span></button>
       <div class="top-right">
         <button class="icon-btn" id="previewBtn" data-i="play" aria-label="Show the game" hidden></button>
         <button class="icon-btn" id="topNew" data-i="edit" aria-label="New chat"></button>
@@ -563,7 +569,7 @@ input[type=range]{width:100%;accent-color:#fff}
     <div class="scroll" id="scroll">
       <section class="home" id="home">
         <div class="hero-mark" id="heroMark"></div>
-        <h1 class="hero-word">Orbit</h1>
+        <h1 class="hero-word">Nyvorra</h1>
         <div id="homeSlot">
           <form class="composer" id="composer" autocomplete="off">
             <div class="attach-row" id="attachRow"></div>
@@ -614,7 +620,7 @@ input[type=range]{width:100%;accent-color:#fff}
               <button type="button" class="icon-btn round" id="attachBtn" data-i="clip" aria-label="Add a picture"></button>
               <input type="file" id="fileIn" accept="image/*" multiple hidden>
               <button type="button" class="chip search-tog" id="searchBtn" data-i="globe" aria-pressed="false" title="Search the web for this message"><span class="lbl">Search</span></button>
-              <button type="button" class="chip search-tog" id="talkBtn" data-i="mic" aria-pressed="false" title="Talk with Orbit out loud: it listens, answers, and listens again"><span class="lbl">Talk</span></button>
+              <button type="button" class="chip search-tog" id="talkBtn" data-i="mic" aria-pressed="false" title="Talk with Nyvorra out loud: it listens, answers, and listens again"><span class="lbl">Talk</span></button>
               <div class="modes" id="modes" role="tablist" aria-label="Mode"></div>
               <button type="submit" class="send" id="sendBtn" aria-label="Send" disabled></button>
             </div>
@@ -627,7 +633,7 @@ input[type=range]{width:100%;accent-color:#fff}
     <div class="dock" id="dock">
       <button class="to-bottom" id="toBottom" data-i="down" aria-label="Scroll to the newest message" hidden></button>
       <div class="dock-inner" id="dockSlot"></div>
-      <p class="disclaim">Orbit runs on your computer and can make mistakes. Check anything important.</p>
+      <p class="disclaim">Nyvorra runs on your computer and can make mistakes. Check anything important.</p>
     </div>
   </main>
 
@@ -1125,7 +1131,7 @@ function fillRoblox(w, m, i, streaming){
 
 function gameCard(html){
   const lines = html.split('\n').length;
-  return `<div class="card"><div class="card-head"><div class="card-ico">${I.gamepad}</div><div><b>${esc(gameTitle(html))}</b><small>${lines} lines, runs in Orbit or any browser</small></div></div>
+  return `<div class="card"><div class="card-head"><div class="card-ico">${I.gamepad}</div><div><b>${esc(gameTitle(html))}</b><small>${lines} lines, runs in Nyvorra or any browser</small></div></div>
     <div class="card-acts"><button class="btn primary" data-act="play">${I.play}Play</button><button class="btn" data-act="dl-game">${I.download}Download</button><button class="btn" data-act="save-game">${I.save}Save to My games</button></div></div>`;
 }
 
@@ -1158,9 +1164,9 @@ function imageCard(m){
   } else if (m.pending){
     d.innerHTML = `<div class="img-frame loading" style="${ratio}"><div class="shimmer"></div><div class="img-prog"><div class="ip-text">${LOGO('working-logo')}<span>Getting ready</span></div><div class="ip-bar"><i></i></div></div></div>`;
   } else if (m.blocked && m.early){
-    d.innerHTML = `<div class="notice">Orbit only makes family-friendly pictures, so it didn't draw this one.${ideas}</div>`;
+    d.innerHTML = `<div class="notice">Nyvorra only makes family-friendly pictures, so it didn't draw this one.${ideas}</div>`;
   } else if (m.blocked){
-    d.innerHTML = `<div class="notice">The safe-picture filter hid this one. Orbit only shows family-friendly pictures.${ideas}</div>`;
+    d.innerHTML = `<div class="notice">The safe-picture filter hid this one. Nyvorra only shows family-friendly pictures.${ideas}</div>`;
   } else if (m.error){
     d.innerHTML = `<div class="err">${I.alert}<span>${esc(m.error)}</span><button class="chip sm" data-act="img-again">Try again</button></div>`;
   } else if (m.many){
@@ -1279,7 +1285,7 @@ function buildModes(){
     + `<button type="button" class="chip" id="chessChip" aria-label="Chess">${I.chess}<span class="lbl">Chess</span></button>`;
   const shapes = { square:[11, 11], portrait:[9, 12], landscape:[13, 9], wide:[14, 8] };
   $('#sizeSeg').innerHTML = Object.entries(shapes).map(([k, [w, h]]) => `<button type="button" data-size="${k}"><i class="shape" style="width:${w}px;height:${h}px"></i>${k[0].toUpperCase() + k.slice(1)}</button>`).join('');
-  const sTip = { auto: 'Orbit picks the look from your idea', real: 'Looks like a photo', anime: 'Anime drawing: clean lines and bright colors', cartoon: 'Cute 3D cartoon' };
+  const sTip = { auto: 'Nyvorra picks the look from your idea', real: 'Looks like a photo', anime: 'Anime drawing: clean lines and bright colors', cartoon: 'Cute 3D cartoon' };
   if (!STYLES[S.img.style]) S.img.style = 'auto';
   $('#styleSeg').innerHTML = Object.entries(STYLES).map(([k, v]) => `<button type="button" data-style="${k}" title="${sTip[k]}">${v}</button>`).join('');
   const qTip = { fast: 'Quickest', normal: 'Good balance', best: 'Bigger and sharper: adds a detail pass, takes about twice as long' };
@@ -1390,10 +1396,10 @@ function lineupNames(keys){
 function choiceLabel(c){
   if (!c || c === 'auto') return AUTO_LABEL;
   if (c.startsWith('custom:')){ const x = ((S.info && S.info.library) || []).find(l => 'custom:' + l.model === c); return x ? x.label : c.slice(7); }
-  return (S.info && S.info.lineup && S.info.lineup[c] && S.info.lineup[c].label) || 'Orbit';
+  return (S.info && S.info.lineup && S.info.lineup[c] && S.info.lineup[c].label) || 'Nyvorra';
 }
 function updateModelPill(){
-  const info = S.info; let name = 'Orbit';
+  const info = S.info; let name = 'Nyvorra';
   if (info){
     if (S.mode === 'imagine') name = info.image && info.image.installed ? info.image.label : 'No picture model yet';
     else name = choiceLabel(currentChoice());
@@ -1442,10 +1448,10 @@ function historyForModel(mode){
   const msgs = S.chat.messages.filter(m => !m.pending && !(m.role === 'assistant' && m.error));
   const lastCodeIdx = msgs.map((m, k) => (m.role === 'assistant' && /```/.test(m.content || '')) ? k : -1).filter(k => k >= 0).pop();
   return msgs.map((m, k) => {
-    if (m.kind === 'image') return { role: 'assistant', content: m.url ? `[Orbit drew a picture of: ${m.prompt}]` : '[picture not made]' };
-    if (m.kind === 'video') return { role: 'assistant', content: m.url ? `[Orbit made a video of: ${m.prompt}]` : '[video not made]' };
-    if (m.kind === 'song') return { role: 'assistant', content: m.url ? `[Orbit made a song called "${m.title}"${m.lyrics ? ' with these lyrics:\n' + m.lyrics : ''}]` : '[song not made]' };
-    if (m.kind === 'app') return { role: 'assistant', content: m.done ? `[Orbit built the app "${m.done.title}". ${m.done.intro || ''}]` : '[app not built]' };
+    if (m.kind === 'image') return { role: 'assistant', content: m.url ? `[Nyvorra drew a picture of: ${m.prompt}]` : '[picture not made]' };
+    if (m.kind === 'video') return { role: 'assistant', content: m.url ? `[Nyvorra made a video of: ${m.prompt}]` : '[video not made]' };
+    if (m.kind === 'song') return { role: 'assistant', content: m.url ? `[Nyvorra made a song called "${m.title}"${m.lyrics ? ' with these lyrics:\n' + m.lyrics : ''}]` : '[song not made]' };
+    if (m.kind === 'app') return { role: 'assistant', content: m.done ? `[Nyvorra built the app "${m.done.title}". ${m.done.intro || ''}]` : '[app not built]' };
     let content = m.role === 'assistant' ? splitThink(m).body : (m.content || '');
     if (m.role === 'assistant' && mode === 'game' && k !== lastCodeIdx && /```/.test(content)){
       const names = m.mode === 'roblox' ? parseRoblox(content).map(s => s.name).join(', ') : '';
@@ -1540,7 +1546,7 @@ async function runAssistant(){
       if (d.done){ m.tps = d.tps; m.model = d.model || m.model; if (d.label) m.label = d.label; }
     });
   }catch(e){
-    if (e.name !== 'AbortError') m.error = 'Lost the connection to Orbit. ' + (navigator.onLine ? `Check that Orbit is still running on your ${DEV()}.` : 'You seem to be offline.');
+    if (e.name !== 'AbortError') m.error = 'Lost the connection to Nyvorra. ' + (navigator.onLine ? `Check that Nyvorra is still running on your ${DEV()}.` : 'You seem to be offline.');
   }finally{
     clearTimeout(loadTimer);
     m.pending = false; delete m.status; S.abort = null; setBusy(false);
@@ -1600,7 +1606,7 @@ async function runRoblox(){
       scheduleStreamRender(i);
     });
   }catch(e){
-    if (e.name !== 'AbortError') m.error = `Lost the connection to Orbit. Check that it is still running on your ${DEV()}.`;
+    if (e.name !== 'AbortError') m.error = `Lost the connection to Nyvorra. Check that it is still running on your ${DEV()}.`;
     else { const run = m.steps.find(s => s.state === 'run'); if (run){ run.state = 'warn'; run.note = 'Stopped'; } }
   }finally{
     S.abort = null; m.pending = false; setBusy(false);
@@ -1655,7 +1661,7 @@ async function run3D(){
       scheduleStreamRender(i);
     });
   }catch(e){
-    if (e.name !== 'AbortError') m.error = `Lost the connection to Orbit. Check that it is still running on your ${DEV()}.`;
+    if (e.name !== 'AbortError') m.error = `Lost the connection to Nyvorra. Check that it is still running on your ${DEV()}.`;
     else { const run = m.steps.find(x => x.state === 'run'); if (run){ run.state = 'warn'; run.note = 'Stopped'; } }
   }finally{
     S.abort = null; m.pending = false; setBusy(false);
@@ -1753,7 +1759,7 @@ function ago(sec){ return sec < 60 ? `${sec}s` : sec < 3600 ? `${Math.floor(sec 
 
 function openTasks(tab){
   let cur = tab || store.get('tmTab', 'pc'), timer = null, alive = true, showBg = false;
-  const { body } = modal('Task manager', `<div class="tm-tabs" role="tablist"><button data-tab="pc">${DEV()}</button><button data-tab="jobs">Orbit jobs</button><button data-tab="todo">To-do</button></div><div id="tmBody"><div class="empty-note">Loading</div></div>`, { wide: true });
+  const { body } = modal('Task manager', `<div class="tm-tabs" role="tablist"><button data-tab="pc">${DEV()}</button><button data-tab="jobs">Nyvorra jobs</button><button data-tab="todo">To-do</button></div><div id="tmBody"><div class="empty-note">Loading</div></div>`, { wide: true });
   const modalEl = body.closest('.modal'); modalEl.classList.add('tm');
   const back = body.closest('.modal-back');
   new MutationObserver((_, o) => { if (!document.body.contains(back)){ alive = false; clearTimeout(timer); o.disconnect(); } }).observe(document.body, { childList: true });
@@ -1782,7 +1788,7 @@ function openTasks(tab){
     h += `<div class="plist">${d.apps.map(p => prow(p)).join('') || '<div class="prow"><div class="pn"><b>No open apps</b></div></div>'}</div>`;
     h += `<div class="tm-sec" style="margin-top:16px"><span>Background (biggest first)</span><button class="chip sm" data-bg>${showBg ? 'Hide' : 'Show'}</button></div>`;
     if (showBg) h += `<div class="plist">${d.background.map(p => prow(p)).join('')}</div>`;
-    h += `<p class="help" style="margin-top:14px">${DEV()} on for ${ago(d.uptime)}${d.battery ? `, battery ${d.battery.percent}%${d.battery.plugged ? ' (charging)' : ''}` : ''}. ${DEV() === 'Mac' ? 'System parts of the Mac' : 'Windows parts'} and Orbit itself can't be closed from here.</p>`;
+    h += `<p class="help" style="margin-top:14px">${DEV()} on for ${ago(d.uptime)}${d.battery ? `, battery ${d.battery.percent}%${d.battery.plugged ? ' (charging)' : ''}` : ''}. ${DEV() === 'Mac' ? 'System parts of the Mac' : 'Windows parts'} and Nyvorra itself can't be closed from here.</p>`;
     box.innerHTML = h;
     box.querySelectorAll('[data-end]').forEach(b => b.onclick = async () => {
       if (!b.classList.contains('armed')){ b.classList.add('armed'); b.textContent = 'Tap to confirm'; setTimeout(() => { if (b.isConnected){ b.classList.remove('armed'); b.textContent = 'End task'; } }, 3500); return; }
@@ -1797,7 +1803,7 @@ function openTasks(tab){
 
   async function drawJobs(){
     let d; try{ d = await api('/api/jobs'); }catch(e){ return; }
-    if (!d.jobs.length){ box.innerHTML = '<div class="empty-note">Nothing yet. When Orbit answers, draws, builds a game or makes a 3D model, it shows up here.</div>'; return; }
+    if (!d.jobs.length){ box.innerHTML = '<div class="empty-note">Nothing yet. When Nyvorra answers, draws, builds a game or makes a 3D model, it shows up here.</div>'; return; }
     box.innerHTML = `<div class="plist">${d.jobs.map(j => `<div class="prow"><div class="pn"><b>${esc(j.title || j.kind_label)}</b><small>${esc(j.kind_label)}${j.progress && j.status === 'running' ? ', ' + esc(j.progress) : ''}</small></div>
       <div class="pm"><span class="job-st ${j.status === 'running' ? 'run' : ''}">${j.status === 'running' ? 'Working' : j.status === 'stopped' ? 'Stopped' : 'Done'}</span><br>${ago(j.seconds)}</div>
       ${j.status === 'running' ? `<button class="chip sm" data-stop="${j.id}">${I.stopsq}Stop</button>` : ''}</div>`).join('')}</div>`;
@@ -1859,7 +1865,7 @@ async function makeImage(prompt, shown, style){
   try{
     const r = await fetch('/api/image', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt, size: S.img.size, quality: S.img.quality, style, hd, count }) });
-    const d = await r.json().catch(() => ({ error: 'Orbit sent back something unexpected.' }));
+    const d = await r.json().catch(() => ({ error: 'Nyvorra sent back something unexpected.' }));
     if (d.error) m.error = d.error;
     else if (d.blocked){ m.blocked = true; m.early = !!d.early; }
     else if (d.images){
@@ -1868,7 +1874,7 @@ async function makeImage(prompt, shown, style){
     }
     else Object.assign(m, { hd: !!d.hd });
     if (!d.error && !d.blocked && !d.images) Object.assign(m, { url: d.url, seed: d.seed, dims: [d.width, d.height], name: d.name, used: d.prompt_used || '' });
-  }catch(e){ m.error = `Lost the connection to Orbit. Check that it is still running on your ${DEV()}.`; }
+  }catch(e){ m.error = `Lost the connection to Nyvorra. Check that it is still running on your ${DEV()}.`; }
   polling = false; m.pending = false; S.imgRun = false; setBusy(false);
   if (m.error || m.blocked) delete m.many;
   const w = msgEl(i); if (w) w.replaceWith(renderMsg(m, i));
@@ -1962,8 +1968,8 @@ function waitButton(btn, seconds, label){
 }
 async function confirmFix(id){
   let p; try{ p = await api('/api/fix/prepare', { method: 'POST', body: { id } }); }catch(e){ toast(e.message); return; }
-  const { body, close } = modal('Before Orbit does this', `<p class="fx-does"><b>${esc(p.title)}.</b> ${esc(p.does)}</p>
-    <p class="help">Orbit is an AI helper, not a technician. It does only the one thing described here, and only after you agree. It can't promise this fixes the problem. If you're not sure, press Cancel.</p>
+  const { body, close } = modal('Before Nyvorra does this', `<p class="fx-does"><b>${esc(p.title)}.</b> ${esc(p.does)}</p>
+    <p class="help">Nyvorra is an AI helper, not a technician. It does only the one thing described here, and only after you agree. It can't promise this fixes the problem. If you're not sure, press Cancel.</p>
     <p class="help" id="fxRes" style="color:var(--text)"></p>
     <div class="row" style="gap:10px;justify-content:flex-end"><button class="btn" id="fxNo">Cancel</button><button class="btn primary" id="fxYes" disabled>Wait ${p.wait}</button></div>`);
   const yes = body.querySelector('#fxYes'), no = body.querySelector('#fxNo'), res = body.querySelector('#fxRes');
@@ -1980,14 +1986,14 @@ function openFix(){
   const { body } = modal('Fix my PC', `<div id="fxGate"><p class="fx-does">Fix my PC can look at this PC for common problems and answer questions about Windows and your apps. With your OK each time, it can do a few safe things: open the right page of Windows Settings, clear old temporary files, and clear saved website addresses.</p>
     <p class="help">It never ends programs, opens Task Manager, changes security settings, edits the registry or deletes your own files. Before it does anything it tells you exactly what, and waits for you. It is an AI helper, so its advice can be wrong. For anything important, check with someone you trust.</p>
     <div class="row" style="justify-content:flex-end"><button class="btn primary" id="fxEnter" disabled>Wait 5</button></div></div>
-    <div id="fxMain" hidden><div class="tm-tabs" role="tablist"><button data-tab="ask">Ask about a problem</button><button data-tab="scan">Scan my PC</button><button data-tab="log">What Orbit did</button></div><div id="fxBody"></div></div>`, { wide: true });
+    <div id="fxMain" hidden><div class="tm-tabs" role="tablist"><button data-tab="ask">Ask about a problem</button><button data-tab="scan">Scan my PC</button><button data-tab="log">What Nyvorra did</button></div><div id="fxBody"></div></div>`, { wide: true });
   const box = body.querySelector('#fxBody'); const keep = { ask: null, scan: null };
   const wire = () => box.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => confirmFix(b.dataset.fix));
   waitButton(body.querySelector('#fxEnter'), 5, 'I understand, open it');
   body.querySelector('#fxEnter').onclick = () => { body.querySelector('#fxGate').hidden = true; body.querySelector('#fxMain').hidden = false; tab('ask'); };
   const QUICK = ["won't open", 'keeps crashing', 'is very slow', 'has no sound', "can't connect to the internet", "won't install or update", 'looks blurry or flickers', "won't print"];
   async function drawAsk(){
-    box.innerHTML = `<p class="help">Describe what's going wrong. Orbit answers with steps to try, safest first. The answer comes from the AI on this ${DEV()}.</p>
+    box.innerHTML = `<p class="help">Describe what's going wrong. Nyvorra answers with steps to try, safest first. The answer comes from the AI on this ${DEV()}.</p>
       <label class="fx-lab" for="fxApp">Which app? Leave it empty for Windows itself.</label>
       <input class="fx-in" id="fxApp" list="fxApps" placeholder="Type or pick an app"><datalist id="fxApps"></datalist>
       <div class="fx-quick">${QUICK.map(q => `<button type="button" class="chip sm" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>
@@ -2018,7 +2024,7 @@ function openFix(){
       try{
         const d = await api('/api/fix/scan', { method: 'POST' });
         html = (d.findings || []).map(f => `<div class="fx-card ${f.level === 'fix' ? 'fix' : ''}"><b>${esc(f.title)}</b><p>${esc(f.detail)}</p>${fixBtns(f.fixes)}</div>`).join('')
-          || '<div class="fx-card"><b>Nothing wrong found</b><p>The things Orbit checks all look fine. If something is still wrong, describe it under Ask about a problem.</p></div>';
+          || '<div class="fx-card"><b>Nothing wrong found</b><p>The things Nyvorra checks all look fine. If something is still wrong, describe it under Ask about a problem.</p></div>';
         if ((d.fine || []).length) html += `<ul class="fx-fine">${d.fine.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`;
       }catch(e){ html = `<div class="fx-card"><p>${esc(e.message)}</p></div>`; }
       keep.scan = html;
@@ -2026,7 +2032,7 @@ function openFix(){
     };
   }
   async function drawLog(){
-    box.innerHTML = '<p class="help">Everything Orbit did on this PC after you agreed, newest first.</p><div id="fxLog"></div>';
+    box.innerHTML = '<p class="help">Everything Nyvorra did on this PC after you agreed, newest first.</p><div id="fxLog"></div>';
     try{
       const d = await api('/api/fix/log'); const el = box.querySelector('#fxLog'); if (!el) return;
       el.innerHTML = (d.log || []).map(x => `<div class="fx-card"><b>${esc(x.title || x.id)}</b><p>${esc(new Date(x.when * 1000).toLocaleString())}: ${esc(x.message || '')}</p></div>`).join('') || '<div class="fx-card"><p>Nothing yet.</p></div>';
@@ -2045,9 +2051,9 @@ function videoCard(m){
   if (m.pending){
     d.innerHTML = `<div class="img-frame loading" style="${ratio}"><div class="shimmer"></div><div class="img-prog"><div class="ip-text">${LOGO('working-logo')}<span>Getting ready</span></div><div class="ip-bar"><i></i></div></div></div>`;
   } else if (m.blocked && m.early){
-    d.innerHTML = `<div class="notice">Orbit only makes family-friendly videos, so it didn't make this one. Press Improve prompt and Orbit turns your idea into a family-friendly one.</div>`;
+    d.innerHTML = `<div class="notice">Nyvorra only makes family-friendly videos, so it didn't make this one. Press Improve prompt and Nyvorra turns your idea into a family-friendly one.</div>`;
   } else if (m.blocked){
-    d.innerHTML = `<div class="notice">The safe-picture filter hid this video. Orbit checks every frame and only shows family-friendly videos.</div>`;
+    d.innerHTML = `<div class="notice">The safe-picture filter hid this video. Nyvorra checks every frame and only shows family-friendly videos.</div>`;
   } else if (m.error){
     d.innerHTML = `<div class="err">${I.alert}<span>${esc(m.error)}</span><button class="chip sm" data-act="vid-again">Try again</button></div>`;
   } else {
@@ -2084,11 +2090,11 @@ async function makeVideo(prompt, again){
     const r = await fetch('/api/video', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt, ...opts, choice: currentChoice() }) });
     if (r.status === 401){ location.reload(); return; }
-    const d = await r.json().catch(() => ({ error: 'Orbit sent back something unexpected.' }));
+    const d = await r.json().catch(() => ({ error: 'Nyvorra sent back something unexpected.' }));
     if (d.error) m.error = d.error;
     else if (d.blocked){ m.blocked = true; m.early = !!d.early; }
     else Object.assign(m, { url: d.url, poster: d.poster_url, name: d.name, dims: [d.width, d.height], seconds: d.seconds, sound: !!d.sound, soundNote: d.sound_note || '', used: d.prompt_used || '', madeOn: d.made_on || '' });
-  }catch(e){ m.error = `Lost the connection to Orbit. Check that it is still running on your ${DEV()}.`; }
+  }catch(e){ m.error = `Lost the connection to Nyvorra. Check that it is still running on your ${DEV()}.`; }
   polling = false; m.pending = false; setBusy(false);
   const w = msgEl(i); if (w) w.replaceWith(renderMsg(m, i));
   stickToBottom(); saveChat(); drawVidSetup(true);
@@ -2154,10 +2160,10 @@ async function makeSong(text, again){
     const r = await fetch('/api/song', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...opts, theme, choice: currentChoice() }) });
     if (r.status === 401){ location.reload(); return; }
-    const d = await r.json().catch(() => ({ error: 'Orbit sent back something unexpected.' }));
+    const d = await r.json().catch(() => ({ error: 'Nyvorra sent back something unexpected.' }));
     if (d.error) m.error = d.error;
     else Object.assign(m, { url: d.url || `/songs/${d.name}`, name: d.name, title: d.title, lyrics: d.lyrics || '', seconds: d.seconds, caption: d.caption, madeOn: d.made_on || '' });
-  }catch(e){ m.error = `Lost the connection to Orbit. Check that it is still running on your ${DEV()}.`; }
+  }catch(e){ m.error = `Lost the connection to Nyvorra. Check that it is still running on your ${DEV()}.`; }
   polling = false; m.pending = false; setBusy(false);
   const w = msgEl(i); if (w) w.replaceWith(renderMsg(m, i));
   stickToBottom(); saveChat(); drawSongSetup(true);
@@ -2179,7 +2185,7 @@ async function drawSongSetup(fresh){
     const c = st.candidates[0];
     h = `<span>${esc(st.why)} Your ${esc(c.device || 'PC')} (${esc(c.name)}) can make them for this ${DEV()}.</span><button type="button" class="chip sm" data-act="song-connect" data-id="${esc(c.id)}" data-name="${esc(c.name)}">${I.link}Use ${esc(c.name)}</button>`;
   } else {
-    h = `<span>${esc(st.why)} Open Orbit on your PC (same Wi-Fi) and it shows up here, so your PC can make the songs.</span>`;
+    h = `<span>${esc(st.why)} Open Nyvorra on your PC (same Wi-Fi) and it shows up here, so your PC can make the songs.</span>`;
   }
   el.hidden = !h; el.innerHTML = h;
   const b = el.querySelector('#songSetupBtn'); if (b) b.onclick = async () => { try{ await api('/api/song/setup', { method: 'POST' }); }catch(e){ toast(e.message); } drawSongSetup(true); };
@@ -2189,7 +2195,7 @@ async function drawSongSetup(fresh){
 
 function pickInstruments(){
   const sel = new Set(S.song.instruments);
-  const { body, close } = modal('Instruments', `<p class="help" style="margin-top:0">Pick up to 6, or none to let Orbit choose.</p><div class="chipset" id="instSet">${INSTRUMENTS.map(x => `<button type="button" data-inst="${esc(x)}" class="${sel.has(x) ? 'on' : ''}">${esc(x[0].toUpperCase() + x.slice(1))}</button>`).join('')}</div>
+  const { body, close } = modal('Instruments', `<p class="help" style="margin-top:0">Pick up to 6, or none to let Nyvorra choose.</p><div class="chipset" id="instSet">${INSTRUMENTS.map(x => `<button type="button" data-inst="${esc(x)}" class="${sel.has(x) ? 'on' : ''}">${esc(x[0].toUpperCase() + x.slice(1))}</button>`).join('')}</div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" id="instNone">None</button><button class="btn primary" id="instDone">Done</button></div>`);
   body.querySelector('#instSet').onclick = e => { const b = e.target.closest('[data-inst]'); if (!b) return; const k = b.dataset.inst; if (sel.has(k)) sel.delete(k); else if (sel.size < 6) sel.add(k); b.classList.toggle('on', sel.has(k)); };
   body.querySelector('#instNone').onclick = () => { sel.clear(); body.querySelectorAll('[data-inst]').forEach(b => b.classList.remove('on')); };
@@ -2199,7 +2205,7 @@ function pickInstruments(){
 /* ============================== your PC makes songs and videos for this computer ============================== */
 async function connectPC(id, name){
   const { body, close } = modal('Use your PC', `<div class="pair-who"><div class="card-ico">${I.link}</div><div><b>${esc(name)}</b><p class="help" style="margin:2px 0 0" id="pairMsg">Asking ${esc(name)}…</p></div></div>
-    <p class="help">On ${esc(name)}, Orbit now asks whether this ${DEV()} may use it. Press <b>Allow</b> there. Then songs and videos you make here are made on ${esc(name)} and come back to this ${DEV()}.</p>`);
+    <p class="help">On ${esc(name)}, Nyvorra now asks whether this ${DEV()} may use it. Press <b>Allow</b> there. Then songs and videos you make here are made on ${esc(name)} and come back to this ${DEV()}.</p>`);
   try{ await api('/api/pair/start', { method: 'POST', body: { id } }); body.querySelector('#pairMsg').textContent = `Waiting for you to press Allow on ${name}`; }
   catch(e){ body.querySelector('#pairMsg').textContent = e.message; return; }
   for (let k = 0; k < 300 && document.body.contains(body); k++){
@@ -2263,7 +2269,7 @@ async function runApp(){
       scheduleStreamRender(i);
     });
   }catch(e){
-    if (e.name !== 'AbortError') m.error = `Lost the connection to Orbit. Check that it is still running on your ${DEV()}.`;
+    if (e.name !== 'AbortError') m.error = `Lost the connection to Nyvorra. Check that it is still running on your ${DEV()}.`;
     else { const run = m.steps.find(x => x.state === 'run'); if (run){ run.state = 'warn'; run.note = 'Stopped'; } }
   }finally{
     S.abort = null; m.pending = false; setBusy(false);
@@ -2307,7 +2313,7 @@ async function showApps(){
     const list = d.apps || [];
     body.querySelector('#appList').innerHTML = list.length ? list.map(a => `<div class="card app-card" style="margin:0 0 10px"><div class="card-head"><div class="card-ico app-ico">${I.apps}</div><div><b>${esc(a.title)}</b><small>${esc(a.intro || a.ask || '')}</small></div></div>
       <div class="card-acts"><button class="btn primary" data-open="${esc(a.id)}">${I.open}Open</button><a class="btn" href="/api/apps/${encodeURIComponent(a.id)}/download">${I.download}Download</a>${a.id === 'file-organizer' ? '' : `<button class="btn" data-del="${esc(a.id)}">${I.trash}Delete</button>`}</div></div>`).join('')
-      : `<p class="help">No apps yet. Describe one in App mode and Orbit builds it.</p>`;
+      : `<p class="help">No apps yet. Describe one in App mode and Nyvorra builds it.</p>`;
   };
   body.addEventListener('click', async e => {
     const o = e.target.closest('[data-open]'), dl = e.target.closest('[data-del]');
@@ -2369,13 +2375,13 @@ function modal(title, bodyHtml, { wide = false, onOpen } = {}){
 
 function openPhone(){
   const url = S.info && S.info.phone;
-  modal('Use Orbit on your phone', `
-    <div class="qr"><img src="/api/qr.svg?t=${Date.now()}" alt="QR code that opens Orbit on your phone">
+  modal('Use Nyvorra on your phone', `
+    <div class="qr"><img src="/api/qr.svg?t=${Date.now()}" alt="QR code that opens Nyvorra on your phone">
     <ol><li>Connect your phone to the same Wi-Fi as this ${DEV()}.</li><li>Point the phone's camera at the code and open the link.</li>
-    <li>To keep Orbit like an app: on iPhone tap Share, then Add to Home Screen. On Android tap the menu, then Add to Home screen.</li></ol></div>
+    <li>To keep Nyvorra like an app: on iPhone tap Share, then Add to Home Screen. On Android tap the menu, then Add to Home screen.</li></ol></div>
     <div class="linkbox"><span>${esc(url || '')}</span><button class="chip sm" data-copy>${I.copy}Copy</button></div>
-    <p class="help" style="margin-top:16px">Your ${DEV()} has to stay on with Orbit open. The code includes a private key, so only share it with people you trust.
-    ${DEV() === 'Mac' ? 'If the phone can\'t connect: the first time Orbit starts, the Mac asks whether Python may accept incoming connections. Click Allow. If you missed it, open System Settings, Network, Firewall, Options, and allow Python.' : 'If the phone can\'t connect, double-click <b>Allow phone access.bat</b> in the Orbit folder once, and make sure your Wi-Fi is set to a private network in Windows.'}</p>`,
+    <p class="help" style="margin-top:16px">Your ${DEV()} has to stay on with Nyvorra open. The code includes a private key, so only share it with people you trust.
+    ${DEV() === 'Mac' ? 'If the phone can\'t connect: the first time Nyvorra starts, the Mac asks whether Python may accept incoming connections. Click Allow. If you missed it, open System Settings, Network, Firewall, Options, and allow Python.' : 'If the phone can\'t connect, double-click <b>Allow phone access.bat</b> in the Nyvorra folder once, and make sure your Wi-Fi is set to a private network in Windows.'}</p>`,
     { onOpen: body => body.querySelector('[data-copy]').onclick = () => copyText(url || '') });
 }
 
@@ -2428,58 +2434,130 @@ async function openGames(){
 }
 
 
-/* ============================== editions: Orbit, Beta, Alpha ============================== */
+/* ============================== editions: Nyvorra, Beta, Alpha ============================== */
+const ED_BADGE = { 'standard': ['', ''], beta: ['beta', 'BETA'], alpha: ['alpha', 'ALPHA'], 'admin-': ['admin-', 'ADMIN−'], admin: ['admin', 'ADMIN'], 'admin+': ['adminp', 'ADMIN+'] };
+const edBadge = ed => { const [c, t] = ED_BADGE[ed] || ['', '']; return t ? `<span class="ed-badge ${c}" style="display:inline-block">${t}</span>` : ''; };
 function applyEdition(){
   const ed = (S.info && S.info.edition) || 'standard';
   const b = $('#edBadge');
-  if (b){ b.className = 'ed-badge ' + (ed === 'standard' ? '' : ed); b.textContent = ed === 'beta' ? 'BETA' : ed === 'alpha' ? 'ALPHA' : ''; }
+  if (b){ const [c, t] = ED_BADGE[ed] || ['', '']; b.className = 'ed-badge ' + c; b.textContent = t; }
   const pics = !!(S.info && S.info.pictures);
   document.querySelectorAll('#modes [data-mode="imagine"]').forEach(x => x.hidden = !pics);
   if (!pics && S.mode === 'imagine' && typeof setMode === 'function'){ try{ setMode('chat'); }catch(e){} }
 }
+const LEVEL_NAME = { alpha: 'Nyvorra Alpha', 'admin-': 'Nyvorra Admin−', admin: 'Nyvorra Admin' };
+const fmtDate = t => t ? new Date(t * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'never';
+function inviteMail(m, e){
+  const lvl = LEVEL_NAME[m.level] || 'Nyvorra Alpha';
+  const subject = `Your invite to ${lvl}`;
+  const body = [
+    `Hi${m.name ? ' ' + m.name : ''},`, '',
+    `You're invited to ${lvl}: early access to new features in Nyvorra, a free AI app that runs on your own computer.`, '',
+    `1. Download Nyvorra: ${e.site}#download`,
+    '2. Install it (Windows: double-click "Install Nyvorra.bat"; Mac: "Install Nyvorra.command") and accept the terms.',
+    '3. Open Nyvorra, go to Settings, Access code, paste this code and press Use code:', '',
+    m.code, '',
+    m.computer_id ? `This code only works on the computer with ID ${m.computer_id}.` : `This code works on the first computer it's entered on.${m.use_by ? ' Please use it by ' + fmtDate(m.use_by) + '.' : ''}`,
+    m.expires ? `Your ${lvl} access lasts until ${fmtDate(m.expires)}.` : '',
+    'Please keep the code to yourself: it can be withdrawn if it\'s shared.', '',
+    'IMPORTANT: Nyvorra is free software provided "as is", with no warranty, and you use it at your own risk. AI answers and anything it makes can be wrong. Alpha and Admin features are test versions that can change or be removed, and access can be ended at any time. By installing you agree to the terms: ' + e.site + 'terms.html', '',
+    'Thanks for testing!'
+  ].filter(x => x !== null).join('\n');
+  return 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(m.email || '') + '&su=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+}
 async function drawEdition(body){
   const box = body.querySelector('#edField'); if (!box) return;
   let e; try{ e = await api('/api/edition'); }catch(err){ box.innerHTML = ''; return; }
+  const rankOf = k => ['standard', 'beta', 'alpha', 'admin-', 'admin', 'admin+'].indexOf(k);
   const card = (k, title, txt) => `<div class="ed-card ${e.edition === k ? 'on' : ''}"><b>${title}${e.edition === k ? ' &middot; yours' : ''}</b>${txt}</div>`;
-  box.innerHTML = `<div class="lbl">Orbit v${esc(e.display_version)}</div>
-    <p class="help">You're on <b style="color:var(--text)">${e.edition === 'alpha' ? 'Orbit Alpha' : e.edition === 'beta' ? 'Orbit Beta' : 'Orbit'}</b>.</p>
+  const codeInfo = e.code ? (e.code.level ? `Your code gives <b style="color:var(--text)">${esc(LEVEL_NAME[e.code.level] || e.code.level)}</b>${e.code.expires ? ` until ${fmtDate(e.code.expires)}` : ''}.` : `<span style="color:#f87171">${esc(e.code.message)}</span>`) : '';
+  box.innerHTML = `<div class="lbl">Nyvorra v${esc(e.display_version)}</div>
+    <p class="help">You're on <b style="color:var(--text)">${esc(e.name)}</b> ${edBadge(e.edition)}</p>
     <div class="ed-cards">
-      ${card('standard', 'Orbit', 'Chat, code, songs, games, Roblox, 3D, apps and chess.')}
-      ${card('beta', 'Orbit Beta <span class="ed-badge beta" style="display:inline-block">BETA</span>', 'Free. Adds the picture and video maker (Imagine).')}
-      ${card('alpha', 'Orbit Alpha <span class="ed-badge alpha">ALPHA</span>', 'Adds Fix my PC and pictures. Needs an acceptance code.')}
+      ${card('standard', 'Nyvorra', 'Chat, code, songs, games, Roblox, 3D, apps and chess.')}
+      ${card('beta', 'Beta ' + edBadge('beta'), 'Free. Adds the picture and video maker.')}
+      ${card('alpha', 'Alpha ' + edBadge('alpha'), 'Adds Fix my PC. Needs a code.')}
+      ${card('admin', 'Admin ' + edBadge('admin') + ' ' + edBadge('admin-'), 'Alpha plus an Admin badge. Given by the owner.')}
     </div>
     <div class="row" style="flex-wrap:wrap;gap:10px">
       ${e.edition === 'standard' ? '<button class="btn primary" id="edBeta">Join Beta (free)</button>' : ''}
-      ${e.edition === 'beta' ? '<button class="chip sm" id="edStd">Go back to regular Orbit</button>' : ''}
+      ${e.edition === 'beta' ? '<button class="chip sm" id="edStd">Go back to regular Nyvorra</button>' : ''}
+      ${e.code && rankOf(e.edition) >= 2 && !e.owner ? '<button class="chip sm" id="edLeave">Remove my code</button>' : ''}
     </div>
-    ${e.edition !== 'alpha' ? `<div style="margin-top:12px"><p class="help">Alpha has a waitlist. Your Computer ID is <b style="color:var(--text);font-family:ui-monospace,Consolas,monospace">${esc(e.computer_id)}</b> <button class="chip sm" id="edCopyId">Copy</button>. <a href="${esc(e.repo)}/issues/new?title=${encodeURIComponent('Alpha waitlist: ' + e.computer_id)}&body=${encodeURIComponent('Please add me to the Orbit Alpha waitlist.\n\nComputer ID: ' + e.computer_id + '\n')}" target="_blank" rel="noopener">Join the Alpha waitlist</a>. When you get a code, paste it here. A code only works on this computer.</p>
-      <textarea class="ed-code" id="edCode" rows="3" placeholder="ALPHA-XXXXXXXX-..."></textarea>
-      <div class="row" style="margin-top:8px"><button class="btn" id="edAlpha">Use code</button></div></div>` : ''}
-    ${e.owner ? `<div style="margin-top:14px;border-top:1px solid #ffffff1a;padding-top:12px"><div class="lbl">Owner: make an Alpha code</div>
-      <p class="help">Paste the Computer ID someone sent you. The code you make only works on that computer.</p>
-      <div class="row" style="gap:8px;flex-wrap:wrap"><input id="ownId" placeholder="ABCD-1234-EF56" style="flex:1;min-width:160px"><input id="ownNote" placeholder="Who is it for? (optional)" style="flex:1;min-width:160px"><button class="btn primary" id="ownMake">Make code</button></div>
-      <textarea class="ed-code" id="ownOut" rows="3" readonly hidden style="margin-top:8px"></textarea>
-      <div class="row" style="margin-top:6px"><button class="chip sm" id="ownCopy" hidden>Copy code</button></div></div>` : ''}`;
+    ${e.owner ? '' : `<div style="margin-top:12px"><div class="lbl" style="font-size:13px">Access code</div>
+      ${codeInfo ? `<p class="help">${codeInfo}</p>` : ''}
+      <p class="help">Your Computer ID: <b style="color:var(--text);font-family:ui-monospace,Consolas,monospace">${esc(e.computer_id)}</b> <button class="chip sm" id="edCopyId">Copy</button>. Alpha has a waitlist: <a href="${esc(e.repo)}/issues/new?title=${encodeURIComponent('Alpha waitlist: ' + e.computer_id)}&body=${encodeURIComponent('Please add me to the Nyvorra Alpha waitlist.\n\nComputer ID: ' + e.computer_id + '\n')}" target="_blank" rel="noopener">join it on GitHub</a>. Got a code (NYV-...)? Paste it here.</p>
+      <textarea class="ed-code" id="edCode" rows="3" placeholder="NYV-XXXXXXXX-..."></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" id="edUse">Use code</button></div></div>`}
+    ${e.owner ? `<div id="ownPanel" style="margin-top:14px;border-top:1px solid #ffffff1a;padding-top:12px">
+      <div class="lbl">Admin+ panel ${edBadge('admin+')}</div>
+      <p class="help">Make codes, see who has access, take it away, and email invites. Codes are signed with your owner key, which is only on this computer.</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap">
+        <select id="ownLevel"><option value="alpha">Alpha</option><option value="admin-">Admin−</option><option value="admin">Admin</option></select>
+        <select id="ownKind"><option value="invite">Email invite (first computer)</option><option value="id">For one Computer ID</option></select>
+        <select id="ownDays"><option value="0">Access forever</option><option value="1">1 day</option><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="365">1 year</option></select>
+      </div>
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
+        <input id="ownName" placeholder="Name" style="flex:1;min-width:120px"><input id="ownEmail" placeholder="Email (for invites)" style="flex:1;min-width:160px">
+        <input id="ownId" placeholder="Computer ID" style="flex:1;min-width:140px" hidden>
+        <button class="btn primary" id="ownMake">Make code</button></div>
+      <div id="ownOut" hidden style="margin-top:8px"><textarea class="ed-code" id="ownCode" rows="3" readonly></textarea>
+        <div class="row" style="gap:8px;margin-top:6px"><button class="chip sm" id="ownCopy">Copy code</button><a class="btn primary" id="ownMail" target="_blank" rel="noopener">Open in Gmail</a></div></div>
+      <div class="row" style="justify-content:space-between;margin-top:14px"><b style="font-size:13px">Who has access</b>
+        <div class="row" style="gap:6px"><button class="chip sm" id="ownPublish">Publish withdrawn list</button></div></div>
+      <div id="ownList" class="help">Loading</div>
+      <p class="help">Withdrawing works on this computer straight away. For everyone else, press Publish withdrawn list: it copies a signed list and opens GitHub, where you paste it over everything and press Commit changes.</p></div>` : ''}`;
   const after = async () => { await refreshInfo(); drawEdition(body); };
   const q = s => box.querySelector(s);
-  if (q('#edBeta')) q('#edBeta').onclick = async () => { await api('/api/edition', { method: 'POST', body: { edition: 'beta' } }); toast('Welcome to Orbit Beta'); after(); };
-  if (q('#edStd')) q('#edStd').onclick = async () => { await api('/api/edition', { method: 'POST', body: { edition: 'standard' } }); toast('Back to regular Orbit'); after(); };
-  if (q('#edCopyId')) q('#edCopyId').onclick = () => { navigator.clipboard.writeText(e.computer_id).then(() => toast('Computer ID copied')).catch(() => {}); };
-  if (q('#edAlpha')) q('#edAlpha').onclick = async () => {
-    try{ await api('/api/edition', { method: 'POST', body: { edition: 'alpha', code: q('#edCode').value } }); toast('Welcome to Orbit Alpha'); after(); }
-    catch(err){ toast(err.message || 'That code did not work'); }
+  const post = (b, msg) => api('/api/edition', { method: 'POST', body: b }).then(() => { toast(msg); after(); }).catch(err => toast(err.message || 'That did not work'));
+  if (q('#edBeta')) q('#edBeta').onclick = () => post({ edition: 'beta' }, 'Welcome to Nyvorra Beta');
+  if (q('#edStd')) q('#edStd').onclick = () => post({ edition: 'standard' }, 'Back to regular Nyvorra');
+  if (q('#edLeave')) q('#edLeave').onclick = () => post({ leave_code: true }, 'Code removed');
+  if (q('#edCopyId')) q('#edCopyId').onclick = () => navigator.clipboard.writeText(e.computer_id).then(() => toast('Computer ID copied')).catch(() => {});
+  if (q('#edUse')) q('#edUse').onclick = () => post({ code: q('#edCode').value }, 'Code accepted');
+  if (!e.owner) return;
+  q('#ownKind').onchange = () => { q('#ownId').hidden = q('#ownKind').value !== 'id'; };
+  const drawList = async () => {
+    let r; try{ r = await api('/api/owner/members'); }catch(err){ q('#ownList').textContent = err.message; return; }
+    const ms = (r.members || []).slice().reverse();
+    if (!ms.length){ q('#ownList').innerHTML = 'Nobody yet. Make a code above.'; return; }
+    q('#ownList').innerHTML = `<table class="mem"><tr><th>Who</th><th>Level</th><th>Computer</th><th>Ends</th><th></th></tr>` + ms.map(m => {
+      const ended = m.expires && m.expires < r.now;
+      const state = m.revoked ? 'withdrawn' : ended ? 'ended' : 'active';
+      return `<tr class="${state !== 'active' ? 'off' : ''}"><td>${esc(m.name || '—')}<br><small>${esc(m.email || '')}</small></td><td>${edBadge(m.level)}</td>
+        <td><small>${m.computer_id ? esc(m.computer_id) : 'invite' + (m.use_by ? ', use by ' + fmtDate(m.use_by) : '')}</small></td><td><small>${fmtDate(m.expires)}<br>${state}</small></td>
+        <td style="white-space:nowrap"><button class="chip sm" data-copy="${esc(m.id)}">Copy</button> ${m.email ? `<a class="chip sm" data-mail="${esc(m.id)}" target="_blank" rel="noopener">Email</a>` : ''} <button class="chip sm" data-rev="${esc(m.id)}" data-to="${m.revoked ? 0 : 1}">${m.revoked ? 'Give back' : 'Withdraw'}</button></td></tr>`;
+    }).join('') + '</table>';
+    q('#ownList').querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { const m = ms.find(x => x.id === b.dataset.copy); navigator.clipboard.writeText(m.code).then(() => toast('Code copied')); });
+    q('#ownList').querySelectorAll('[data-mail]').forEach(a => { const m = ms.find(x => x.id === a.dataset.mail); a.href = inviteMail(m, e); });
+    q('#ownList').querySelectorAll('[data-rev]').forEach(b => b.onclick = async () => {
+      await api('/api/owner/member', { method: 'POST', body: { id: b.dataset.rev, revoked: b.dataset.to === '1' } });
+      toast(b.dataset.to === '1' ? 'Withdrawn. Publish the list to apply it everywhere.' : 'Given back. Publish the list to apply it everywhere.'); drawList();
+    });
   };
-  if (q('#ownMake')) q('#ownMake').onclick = async () => {
-    try{ const r = await api('/api/owner/alpha-code', { method: 'POST', body: { computer_id: q('#ownId').value, note: q('#ownNote').value } });
-      q('#ownOut').hidden = false; q('#ownOut').value = r.code; q('#ownCopy').hidden = false; toast('Code made for ' + r.computer_id); }
-    catch(err){ toast(err.message || 'Could not make a code'); }
+  drawList();
+  q('#ownMake').onclick = async () => {
+    const kind = q('#ownKind').value;
+    try{
+      const r = await api('/api/owner/code', { method: 'POST', body: { level: q('#ownLevel').value, computer_id: kind === 'id' ? q('#ownId').value : '',
+        days: +q('#ownDays').value, invite_days: 14, name: q('#ownName').value, email: q('#ownEmail').value } });
+      q('#ownOut').hidden = false; q('#ownCode').value = r.code; q('#ownMail').href = inviteMail(r.member, e);
+      q('#ownMail').style.display = r.member.email ? '' : 'none';
+      toast('Code made'); drawList();
+    }catch(err){ toast(err.message || 'Could not make a code'); }
   };
-  if (q('#ownCopy')) q('#ownCopy').onclick = () => navigator.clipboard.writeText(q('#ownOut').value).then(() => toast('Code copied')).catch(() => {});
+  q('#ownCopy').onclick = () => navigator.clipboard.writeText(q('#ownCode').value).then(() => toast('Code copied'));
+  q('#ownPublish').onclick = async () => {
+    try{ const r = await api('/api/owner/access-json');
+      await navigator.clipboard.writeText(JSON.stringify(r.doc, null, 1)).catch(() => {});
+      toast('Copied. Paste it on GitHub and press Commit changes'); window.open(r.edit_url, '_blank', 'noopener');
+    }catch(err){ toast(err.message || 'Could not make the list'); }
+  };
 }
 function drawFeedback(body){
   const box = body.querySelector('#fbField'); if (!box) return;
   box.innerHTML = `<div class="lbl">Feedback</div>
-    <p class="help">Tell us what's broken or what you'd like. Pressing Send opens the Orbit GitHub page with your message filled in (you need a free GitHub account to post it). Don't include passwords or private info: posts there are public.</p>
+    <p class="help">Tell us what's broken or what you'd like. Pressing Send opens the Nyvorra GitHub page with your message filled in (you need a free GitHub account to post it). Don't include passwords or private info: posts there are public.</p>
     <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><select id="fbType"><option>Bug</option><option>Idea</option><option>Question</option><option>Other</option></select>
       <input id="fbTitle" placeholder="Short title" style="flex:1;min-width:180px"></div>
     <textarea class="ed-code" id="fbText" rows="4" placeholder="What happened, or what would you like?"></textarea>
@@ -2522,17 +2600,17 @@ async function openSettings(){
       ? `<div class="acct"><i class="dot"></i><span>Not connected. The online models and Ollama's web search need a free Ollama account.</span><button class="btn primary" data-connect>${I.user}Connect</button></div>`
       : `<div class="acct"><i class="dot"></i><span>${esc(acct.error || "Can't check right now. Is the internet on?")}</span><button class="chip sm" data-recheck>Check again</button></div>`;
   body.innerHTML = `
-    <div class="field" id="edField"><div class="lbl">Orbit</div></div>
+    <div class="field" id="edField"><div class="lbl">Nyvorra</div></div>
     <div class="field"><div class="lbl">Online</div>${acctHtml}
       <label class="check"><input type="checkbox" id="setAuto" ${info.auto_search !== false ? 'checked' : ''}><span>Search the web by itself when a chat question needs fresh info (news, prices, "latest", links). The Search button under the message box always searches.</span></label></div>
     <div class="field"><div class="lbl">Updates</div>
-      <p class="help">Orbit <b style="color:var(--text);font-weight:500">v${esc(info.display_version || '')}</b> on this ${DEV()}. Orbit checks its website (GitHub) for updates by itself, or press <b>Check for updates</b>. You can also install an update file you downloaded. Your other computers with Orbit on this Wi-Fi then update themselves.</p>
+      <p class="help">Nyvorra <b style="color:var(--text);font-weight:500">v${esc(info.display_version || '')}</b> on this ${DEV()}. Nyvorra checks its website (GitHub) for updates by itself, or press <b>Check for updates</b>. You can also install an update file you downloaded. Your other computers with Nyvorra on this Wi-Fi then update themselves.</p>
       <div class="row" style="flex-wrap:wrap;gap:10px"><button class="btn primary" id="updPick">${I.download}Install an update file</button><input type="file" id="updFile" accept=".zip,application/zip" hidden></div>
-      <label class="check"><input type="checkbox" id="setAutoUpd" ${st.auto_update !== false ? 'checked' : ''}><span>Update by itself when a newer Orbit is on the Orbit website (GitHub) or on another computer with Orbit on this Wi-Fi. Updates are signed and checked before they install.</span></label>
-      <div class="mlist" id="peerList" style="margin-top:10px"><div class="m"><span>Looking for your other Orbit computers</span></div></div>
+      <label class="check"><input type="checkbox" id="setAutoUpd" ${st.auto_update !== false ? 'checked' : ''}><span>Update by itself when a newer Nyvorra is on the Nyvorra website (GitHub) or on another computer with Nyvorra on this Wi-Fi. Updates are signed and checked before they install.</span></label>
+      <div class="mlist" id="peerList" style="margin-top:10px"><div class="m"><span>Looking for your other Nyvorra computers</span></div></div>
       <button class="chip sm" id="peerCheck" style="margin-top:8px">${I.refresh}Check for updates</button></div>
-    <div class="field"><div class="lbl">About Orbit</div>
-      <p class="help">Orbit is free, made by one person, and provided as is with no warranty: you agreed to use it at your own risk${st.agreed && st.agreed.when ? ' on ' + esc(String(st.agreed.when).replace('T', ' ')) : ''}. AI can be wrong, so check what it makes.</p>
+    <div class="field"><div class="lbl">About Nyvorra</div>
+      <p class="help">Nyvorra is free, made by one person, and provided as is with no warranty: you agreed to use it at your own risk${st.agreed && st.agreed.when ? ' on ' + esc(String(st.agreed.when).replace('T', ' ')) : ''}. AI can be wrong, so check what it makes.</p>
       <div class="row" style="flex-wrap:wrap;gap:10px">
         <a class="btn" href="https://h6frfm866w-web.github.io/Orbit-Local-Ai/" target="_blank" rel="noopener">Website</a>
         <a class="btn" href="https://h6frfm866w-web.github.io/Orbit-Local-Ai/terms.html" target="_blank" rel="noopener">Terms</a>
@@ -2548,20 +2626,20 @@ async function openSettings(){
       <label class="check"><input type="checkbox" id="setEnhance" ${st.auto_enhance !== false ? 'checked' : ''}><span>Turn short picture ideas ("a dog on a skateboard") into detailed prompts before drawing. Pictures come out much better. Long prompts are used exactly as typed.</span></label></div>
     <div class="field"><div class="lbl">Models</div><p class="help">Pick which one answers from the menu at the top of the chat. Auto chooses for you.</p>
       <div class="mlist">${[...LOCAL_KEYS, ...ONLINE_KEYS].map(lineRow).join('')}</div></div>
-    <div class="field"><label for="setName">Your name</label><p class="help">Orbit uses it when it talks to you.</p><input class="inp" id="setName" maxlength="40" value="${esc(st.name || '')}" placeholder="Optional"></div>
+    <div class="field"><label for="setName">Your name</label><p class="help">Nyvorra uses it when it talks to you.</p><input class="inp" id="setName" maxlength="40" value="${esc(st.name || '')}" placeholder="Optional"></div>
     <div class="field"><label for="setTemp">Chat creativity</label><p class="help">Lower gives steadier answers, higher gives more surprising ones.</p>
       <input type="range" id="setTemp" min="0" max="1.3" step="0.05" value="${temp}"></div>
     <div class="field"><div class="lbl">Download another model</div><p class="help">Type a model name from ollama.com/library, for example <b>llama3.2:3b</b>. It then shows up in the model menu. Bigger models are smarter but slower on a small graphics card.</p>
       <div class="row"><input class="inp" id="pullName" placeholder="Model name" autocomplete="off"><button class="btn primary" id="pullBtn">${I.download}Download</button></div>
       <div class="mlist" style="margin-top:12px">${models.map(m => `<div class="m"><span>${esc(m.name)}</span><small>${m.size_gb} GB</small><button class="icon-btn sm" data-rm="${esc(m.name)}" aria-label="Delete ${esc(m.name)}">${I.trash}</button></div>`).join('') || '<div class="m"><span>No models found. Is the AI engine running?</span></div>'}</div></div>
-    ${info.image && info.image.fp32 ? `<div class="field"><div class="lbl">Pictures</div><p class="help">Orbit switched pictures to full precision because your card made black images. That is slower but safer.</p><button class="btn" id="resetFp">Try fast mode again</button></div>` : ''}
+    ${info.image && info.image.fp32 ? `<div class="field"><div class="lbl">Pictures</div><p class="help">Nyvorra switched pictures to full precision because your card made black images. That is slower but safer.</p><button class="btn" id="resetFp">Try fast mode again</button></div>` : ''}
     <div class="field about">
-      <b>Orbit v${esc(info.display_version || '')}</b> <small>(${esc(info.version || '')})</small><br>
+      <b>Nyvorra v${esc(info.display_version || '')}</b> <small>(${esc(info.version || '')})</small><br>
       ${DEV() === 'Mac' ? `Mac: ${esc((info.gpu && info.gpu.name) || 'Apple chip')}${info.memory_gb ? ` with ${Math.round(info.memory_gb)} GB memory` : ''}` : `Graphics card: ${esc((info.gpu && info.gpu.name) || 'not found')}${info.gpu && info.gpu.vram_mb ? ` with ${Math.round(info.gpu.vram_mb / 1024)} GB` : ''}`}<br>
       Picture model: ${esc((info.image && info.image.label) || 'not installed')}, safe-image filter ${info.safety ? 'on' : 'not installed'}<br>
       Roblox script checker: ${info.luau_types ? 'on (checks scripts against Roblox\'s API)' : info.luau ? 'on (Luau compiler; the API checker downloads with your first Roblox game)' : 'not installed'}<br>
-      Space used by Orbit: <span id="gb">…</span> GB
-      ${info.local ? `<br><button class="chip sm" style="margin-top:10px" id="openApp">${I.folder}Open the Orbit folder</button>` : ''}
+      Space used by Nyvorra: <span id="gb">…</span> GB
+      ${info.local ? `<br><button class="chip sm" style="margin-top:10px" id="openApp">${I.folder}Open the Nyvorra folder</button>` : ''}
       ${info.fix && info.fix.available ? `<br><button class="chip sm" style="margin-top:10px" id="openFixSet">${I.wrench}Fix my PC (Windows helper)</button>` : ''}
     </div>`;
   api('/api/storage').then(r => { const el = body.querySelector('#gb'); if (el) el.textContent = r.gb; }).catch(() => {});
@@ -2580,12 +2658,12 @@ async function openSettings(){
     const box = body.querySelector('#peerList'); if (!box) return;
     let u; try{ u = await api('/api/update/status?fresh=1'); }catch(e){ return; }
     const rows = (u.peers || []).map(p => {
-      const st = p.newer ? `Orbit ${esc(p.version)}, newer: ${u.auto ? 'this ' + DEV() + ' updates from it soon' : 'install it below'}` : p.older ? `Orbit ${esc(p.version)}, updates itself from this ${DEV()}` : `Orbit ${esc(p.version)}, up to date`;
+      const st = p.newer ? `Nyvorra ${esc(p.version)}, newer: ${u.auto ? 'this ' + DEV() + ' updates from it soon' : 'install it below'}` : p.older ? `Nyvorra ${esc(p.version)}, updates itself from this ${DEV()}` : `Nyvorra ${esc(p.version)}, up to date`;
       const off = p.ago > 120 ? `, last seen ${ago(p.ago)} ago` : '';
       return `<div class="m"><span><b style="font-weight:500;color:var(--text)">${esc(p.device || 'Computer')}</b> <small>${esc(p.name || '')}</small><br><small>${st}${off}</small></span></div>`;
     });
-    if (!u.auto && u.available) rows.push(`<div class="m"><span>Orbit ${esc(u.available.version)} is on your ${esc(u.available.device || 'other computer')}.</span><button class="chip sm" id="updFromPeer">${I.download}Install it</button></div>`);
-    box.innerHTML = rows.join('') || `<div class="m"><span><small>No other Orbit computers found on this Wi-Fi yet. They show up here while they're running.</small></span></div>`;
+    if (!u.auto && u.available) rows.push(`<div class="m"><span>Nyvorra ${esc(u.available.version)} is on your ${esc(u.available.device || 'other computer')}.</span><button class="chip sm" id="updFromPeer">${I.download}Install it</button></div>`);
+    box.innerHTML = rows.join('') || `<div class="m"><span><small>No other Nyvorra computers found on this Wi-Fi yet. They show up here while they're running.</small></span></div>`;
     const fp = box.querySelector('#updFromPeer'); if (fp) fp.onclick = () => installUpdateFile(null);
   };
   drawPeers();
@@ -2597,7 +2675,7 @@ async function openSettings(){
     el.querySelectorAll('[data-unpair]').forEach(b => b.onclick = async () => { try{ await api('/api/pair/' + encodeURIComponent(b.dataset.unpair), { method: 'DELETE' }); }catch(e){} drawPairs(); });
   };
   drawPairs();
-  body.querySelector('#peerCheck').onclick = async () => { try{ await api('/api/update/check', { method: 'POST' }); }catch(e){} const b = body.querySelector('#peerList'); if (b) b.innerHTML = '<div class="m"><span>Looking for your other Orbit computers (about 10 seconds)</span></div>'; setTimeout(drawPeers, 9000); };
+  body.querySelector('#peerCheck').onclick = async () => { try{ await api('/api/update/check', { method: 'POST' }); }catch(e){} const b = body.querySelector('#peerList'); if (b) b.innerHTML = '<div class="m"><span>Looking for your other Nyvorra computers (about 10 seconds)</span></div>'; setTimeout(drawPeers, 9000); };
   body.querySelectorAll('[data-connect]').forEach(b => b.onclick = () => openConnect(async () => { await refreshInfo(); }));
   const so = body.querySelector('[data-signout]'); if (so) so.onclick = async () => { await api('/api/account/signout', { method: 'POST' }); await refreshInfo(); reopen(); };
   const rc = body.querySelector('[data-recheck]'); if (rc) rc.onclick = async () => { await api('/api/account?fresh=1'); reopen(); };
@@ -2708,13 +2786,13 @@ function openConnect(onDone){
     <p class="help" style="font-size:14.5px;color:var(--soft)">${lineupNames(ONLINE_KEYS)} and the best web search run online through a free Ollama account. Messages you send to them go to Ollama's cloud to be answered. ${lineupNames(LOCAL_KEYS)} still run only on this ${DEV()}.</p>
     <ol class="connect-steps"><li>Press <b>Open sign-in page</b>.</li><li>Sign in to ollama.com, or make a free account.</li><li>Press <b>Connect</b> on that page, then come back here.</li></ol>
     <div class="row" style="flex-wrap:wrap;gap:14px"><button class="btn primary" data-open>${I.user}Open sign-in page</button><div class="wait-line" data-status>${LOGO('working-logo')}<span>Waiting for you to connect</span></div></div>
-    <p class="help" style="margin-top:16px">The free plan has a usage limit that resets every few hours. When it runs out, Orbit switches to the models on your ${DEV()} by itself.</p>`);
+    <p class="help" style="margin-top:16px">The free plan has a usage limit that resets every few hours. When it runs out, Nyvorra switches to the models on your ${DEV()} by itself.</p>`);
   const status = body.querySelector('[data-status]');
   body.querySelector('[data-open]').onclick = async () => {
     let url = S.info && S.info.account && S.info.account.signin_url;
     if (!url){ try{ url = (await api('/api/account?fresh=1')).signin_url; }catch(e){} }
     if (url) window.open(url, '_blank', 'noopener');
-    else status.innerHTML = `${I.alert}<span>Orbit couldn't get a sign-in link. Check your internet, then try again.</span>`;
+    else status.innerHTML = `${I.alert}<span>Nyvorra couldn't get a sign-in link. Check your internet, then try again.</span>`;
   };
   const back = body.closest('.modal-back');
   const obs = new MutationObserver(() => { if (!document.body.contains(back)){ stop = true; obs.disconnect(); } });
@@ -2727,7 +2805,7 @@ function openConnect(onDone){
         const a = await api('/api/account?fresh=1');
         if (S.info) S.info.account = a;
         if (a.signed_in){
-          status.innerHTML = `${I.check}<span>Connected as ${esc(a.name)}. Orbit is checking which online models your plan includes.</span>`;
+          status.innerHTML = `${I.check}<span>Connected as ${esc(a.name)}. Nyvorra is checking which online models your plan includes.</span>`;
           status.style.color = 'var(--ok)';
           renderEngine();
           stop = true;
@@ -2741,7 +2819,7 @@ function openConnect(onDone){
 }
 
 /* ============================== setting up pictures ============================== */
-// Orbit sets pictures up by itself (copied from another Orbit on the Wi-Fi, or from the internet); this shows how far it got.
+// Nyvorra sets pictures up by itself (copied from another Nyvorra on the Wi-Fi, or from the internet); this shows how far it got.
 function picGb(st){
   const gb = +st.gb || 0, total = +st.total || 0;
   if (!gb) return '';
@@ -2759,7 +2837,7 @@ function drawPicSetup(){
     el.innerHTML = `<span id="psLine">${esc(st.message || 'Setting up pictures')}</span><span class="ps-bar"><i style="width:${pct}%"></i></span><span class="ps-gb">${esc(picGb(st))}</span>`;
     watchPicSetup();
   } else if (st.state === 'waiting'){
-    el.innerHTML = `<span>${esc((im.why ? im.why + ' ' : '') + (st.message || 'Orbit sets up pictures by itself in a minute.'))}</span><button type="button" class="chip sm" id="picSetupBtn">${I.download}Start now</button>`;
+    el.innerHTML = `<span>${esc((im.why ? im.why + ' ' : '') + (st.message || 'Nyvorra sets up pictures by itself in a minute.'))}</span><button type="button" class="chip sm" id="picSetupBtn">${I.download}Start now</button>`;
     watchPicSetup();
   } else if (st.state === 'error' && !intel){
     el.innerHTML = `<span>${esc(st.message)}</span><button type="button" class="chip sm" id="picSetupBtn">${I.refresh}Try again</button>`;
@@ -2783,7 +2861,7 @@ async function watchPicSetup(){
 }
 async function setupPictures(){
   const { body, close } = modal('Set up pictures', `<div class="upd">${LOGO('working-logo')}<div><p class="help" id="psMsg" style="font-size:15px;color:var(--soft);margin:0">Starting</p><p class="help" id="psGb" style="margin:4px 0 0"></p></div></div>
-    <p class="help" style="margin-top:14px">Orbit gets the picture model and the safe-picture filter (about 3 GB) once. If your other computer has Orbit with pictures on the same Wi-Fi, it copies them from there in a minute or two; otherwise it downloads them, which takes 5 to 20 minutes. You can close this box, it keeps going.</p>`);
+    <p class="help" style="margin-top:14px">Nyvorra gets the picture model and the safe-picture filter (about 3 GB) once. If your other computer has Nyvorra with pictures on the same Wi-Fi, it copies them from there in a minute or two; otherwise it downloads them, which takes 5 to 20 minutes. You can close this box, it keeps going.</p>`);
   try{ await api('/api/image/setup', { method: 'POST' }); }catch(e){ body.querySelector('#psMsg').textContent = 'Could not start: ' + e.message; return; }
   for (let k = 0; k < 4000; k++){
     await sleep(1500);
@@ -2799,18 +2877,18 @@ async function setupPictures(){
 /* ============================== updates ============================== */
 async function installUpdateFile(file){
   document.querySelectorAll('.modal-back').forEach(x => x.remove());
-  const { body, close } = modal('Updating Orbit', `<div class="upd">${LOGO('working-logo')}<p class="help" id="updMsg" style="font-size:15px;color:var(--soft)">${file ? 'Sending the update file to Orbit' : 'Getting the update from your other computer'}</p></div>`);
+  const { body, close } = modal('Updating Nyvorra', `<div class="upd">${LOGO('working-logo')}<p class="help" id="updMsg" style="font-size:15px;color:var(--soft)">${file ? 'Sending the update file to Nyvorra' : 'Getting the update from your other computer'}</p></div>`);
   const msg = t => { const el = body.querySelector('#updMsg'); if (el) el.textContent = t; };
   const done = (t, ok) => { body.innerHTML = `<div class="${ok ? 'notice' : 'err'}">${ok ? '' : I.alert}<span>${esc(t)}</span></div>`; };
   let r, d;
   try{
     r = file ? await fetch('/api/update/upload', { method: 'POST', headers: { 'Content-Type': 'application/zip' }, body: file })
              : await fetch('/api/update/install-available', { method: 'POST' });
-    d = await r.json().catch(() => ({ message: 'Orbit sent back something unexpected.' }));
-  }catch(e){ return done('Lost the connection to Orbit while sending the update. Try again.', false); }
+    d = await r.json().catch(() => ({ message: 'Nyvorra sent back something unexpected.' }));
+  }catch(e){ return done('Lost the connection to Nyvorra while sending the update. Try again.', false); }
   if (!d.ok) return done(d.message || 'The update could not be installed.', false);
   if (d.already) return done(d.message, true);
-  msg(`Installed Orbit ${d.version}. Restarting, this takes about 10 seconds`);
+  msg(`Installed Nyvorra ${d.version}. Restarting, this takes about 10 seconds`);
   waitForVersion(d.version, msg, done);
 }
 async function waitForVersion(ver, msg, done){
@@ -2818,10 +2896,10 @@ async function waitForVersion(ver, msg, done){
     await sleep(1500);
     try{
       const h = await api('/api/health');
-      if (h.version === ver){ if (msg) msg(`Orbit is now on ${ver}. Reloading`); await sleep(1200); location.reload(); return; }
-    }catch(e){ if (msg) msg(`Installed Orbit ${ver}. Restarting, this takes about 10 seconds`); }
+      if (h.version === ver){ if (msg) msg(`Nyvorra is now on ${ver}. Reloading`); await sleep(1200); location.reload(); return; }
+    }catch(e){ if (msg) msg(`Installed Nyvorra ${ver}. Restarting, this takes about 10 seconds`); }
   }
-  if (done) done(`Orbit hasn't come back yet. Look at the Orbit window on the ${DEV()}: it says what happened.`, false);
+  if (done) done(`Nyvorra hasn't come back yet. Look at the Nyvorra window on the ${DEV()}: it says what happened.`, false);
 }
 // Another tab, the phone, or an update from another computer: notice the new version and reload.
 async function watchVersion(){
@@ -2830,8 +2908,8 @@ async function watchVersion(){
     if (document.hidden || S.busy || document.querySelector('.modal-back')) continue;
     try{
       const h = await api('/api/health');
-      if (S.info && h.version && S.info.version && h.version !== S.info.version){ toast(`Orbit updated to ${h.version}`); await sleep(1500); location.reload(); return; }
-      if (h.update && h.update.state === 'restarting'){ toast(h.update.message || 'Orbit is updating'); }
+      if (S.info && h.version && S.info.version && h.version !== S.info.version){ toast(`Nyvorra updated to ${h.version}`); await sleep(1500); location.reload(); return; }
+      if (h.update && h.update.state === 'restarting'){ toast(h.update.message || 'Nyvorra is updating'); }
     }catch(e){}
   }
 }
@@ -2839,9 +2917,9 @@ async function watchVersion(){
 /* ============================== engine status ============================== */
 function renderEngine(){
   const e = $('#engine'), info = S.info;
-  if (!info){ e.className = 'engine bad'; e.innerHTML = '<i class="dot"></i><span>Can\'t reach Orbit</span>'; return; }
+  if (!info){ e.className = 'engine bad'; e.innerHTML = '<i class="dot"></i><span>Can\'t reach Nyvorra</span>'; return; }
   const gpu = info.gpu && info.gpu.name && info.gpu.name !== 'Unknown' && info.gpu.name !== 'None' ? info.gpu.name.replace(/^NVIDIA (GeForce )?/i, '') : `this ${DEV()}`;
-  if (info.ollama){ e.className = 'engine ok'; e.innerHTML = `<i class="dot"></i><span title="Orbit is running${signedIn() ? ', and the online models are connected' : ''}">${signedIn() ? esc(gpu) + ' + online' : 'Running on ' + esc(gpu)}</span>`; $('#banner').hidden = true; }
+  if (info.ollama){ e.className = 'engine ok'; e.innerHTML = `<i class="dot"></i><span title="Nyvorra is running${signedIn() ? ', and the online models are connected' : ''}">${signedIn() ? esc(gpu) + ' + online' : 'Running on ' + esc(gpu)}</span>`; $('#banner').hidden = true; }
   else {
     e.className = 'engine'; e.innerHTML = '<i class="dot"></i><span>AI engine starting</span><button type="button">Start</button>';
     e.querySelector('button').onclick = startEngine;
@@ -2943,7 +3021,7 @@ function bindUI(){
   $('#openSettings').onclick = () => { closeSide(); openSettings(); };
   $('#modelPill').onclick = openModelPicker;
   const sb = $('#searchBtn');
-  const syncSearch = () => { sb.setAttribute('aria-pressed', S.search ? 'true' : 'false'); sb.title = S.search ? 'Search is on: Orbit searches the web for every message' : 'Search the web for this message'; };
+  const syncSearch = () => { sb.setAttribute('aria-pressed', S.search ? 'true' : 'false'); sb.title = S.search ? 'Search is on: Nyvorra searches the web for every message' : 'Search the web for this message'; };
   sb.onclick = () => { S.search = !S.search; store.set('search', S.search); syncSearch(); toast(S.search ? 'Search the web: on' : 'Search the web: off'); };
   syncSearch();
   $('#previewBtn').onclick = () => $('#app').classList.contains('pv-open') ? closePreview() : openPreview();

@@ -24,7 +24,7 @@ except Exception:  # pragma: no cover - depends on the PC
 
 _install = {"state": "idle", "error": ""}
 
-# Never offered as "end task": Windows itself, and Orbit's own engine.
+# Never offered as "end task": Windows itself, and Nyvorra's own engine.
 PROTECTED = {
     "system", "system idle process", "registry", "smss.exe", "csrss.exe", "wininit.exe", "winlogon.exe",
     "services.exe", "lsass.exe", "lsaiso.exe", "svchost.exe", "fontdrvhost.exe", "dwm.exe", "memory compression",
@@ -39,7 +39,7 @@ PROTECTED = {
 
 
 def ensure_psutil(root: Path) -> bool:
-    """Imports psutil, installing it with Orbit's own uv the first time if needed."""
+    """Imports psutil, installing it with Nyvorra's own uv the first time if needed."""
     global psutil
     if psutil is not None:
         return True
@@ -47,7 +47,7 @@ def ensure_psutil(root: Path) -> bool:
         return False
     uv = root / "runtime" / "uv" / ("uv.exe" if IS_WIN else "uv")
     if not uv.exists():
-        _install.update(state="failed", error="Orbit's installer tool (uv) is missing.")
+        _install.update(state="failed", error="Nyvorra's installer tool (uv) is missing.")
         return False
 
     def work():
@@ -244,7 +244,7 @@ def end_task(pid: int, protect_pids: set[int]) -> tuple[bool, str]:
         p = psutil.Process(pid)
         name = p.name()
         if name.lower() in PROTECTED or pid in protect_pids or pid <= 4:
-            return False, f"{name} is part of {'Windows' if IS_WIN else 'the computer'} or Orbit, so it can't be closed from here."
+            return False, f"{name} is part of {'Windows' if IS_WIN else 'the computer'} or Nyvorra, so it can't be closed from here."
         p.terminate()
         try:
             p.wait(timeout=4)

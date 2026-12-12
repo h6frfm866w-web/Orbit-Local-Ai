@@ -1,8 +1,8 @@
 """
-Orbit's Roblox game builder.
+Nyvorra's Roblox game builder.
 
 Instead of asking the AI for a whole game in one go (small models lose track and stop following
-the format), Orbit:
+the format), Nyvorra:
   1. asks for a plan: which scripts the game needs and what each one does,
   2. writes the scripts one at a time,
   3. checks each one with the real Luau compiler and sends errors back to be fixed,

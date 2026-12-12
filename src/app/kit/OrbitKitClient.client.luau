@@ -102,7 +102,7 @@ local function setInfo(key: string, text: string)
 end
 
 --------------------------------------------------------------------------------
--- Errors while testing in Studio: listed on screen, ready to copy into Orbit
+-- Errors while testing in Studio: listed on screen, ready to copy into Nyvorra
 --------------------------------------------------------------------------------
 local errorLines: { string } = {}
 local errorBox: TextBox? = nil
@@ -132,7 +132,7 @@ local function showError(text: string)
 		title.TextSize = 17
 		title.TextXAlignment = Enum.TextXAlignment.Left
 		title.TextColor3 = Color3.fromRGB(255, 200, 200)
-		title.Text = "Script errors. Click the text, press Ctrl+A (Cmd+A on Mac), copy it into Orbit and ask it to fix them."
+		title.Text = "Script errors. Click the text, press Ctrl+A (Cmd+A on Mac), copy it into Nyvorra and ask it to fix them."
 		title.TextScaled = true
 		title.Parent = panel
 		local close = Instance.new("TextButton")

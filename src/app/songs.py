@@ -1,7 +1,7 @@
 """The song maker: ACE-Step 1.5 (MIT licence), songs with or without singing, from a style and lyrics.
 
 It runs in its own Python environment in runtime/acestep (it needs newer libraries than the picture engine), as a
-small server on this computer only (127.0.0.1, with a random key). Orbit sets it up the first time a song is made:
+small server on this computer only (127.0.0.1, with a random key). Nyvorra sets it up the first time a song is made:
 the program from GitHub (a fixed version), its libraries with uv, then the models from Hugging Face (about 10 GB).
 The server is stopped again after 10 minutes without songs, so the graphics card is free for everything else.
 """
@@ -302,6 +302,6 @@ class SongEngine:
                             self.last_used = time.time()
                             return {"metas": first.get("metas") or {}, "seconds": (first.get("metas") or {}).get("duration")}
                         if time.time() - start > 1800:
-                            raise RuntimeError("The song took more than 30 minutes, so Orbit stopped waiting.")
+                            raise RuntimeError("The song took more than 30 minutes, so Nyvorra stopped waiting.")
             finally:
                 self.state.update(busy=False, phase="")

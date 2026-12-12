@@ -1,10 +1,10 @@
-"""Orbit's app kit (copied next to every app Orbit builds, as orbit_appkit.py).
+"""Nyvorra's app kit (copied next to every app Nyvorra builds, as orbit_appkit.py).
 
 Apps use it for their window and for anything that changes files. It keeps files safe:
   - nothing is ever deleted or overwritten: moves and copies pick a free name ("photo (2).jpg"),
   - "removing" a file moves it into a "Removed by app" folder next to it,
   - every change is written to an undo list, so undo_last() puts things back,
-  - while Orbit checks an app (ORBIT_APP_CHECK=1), changes are only pretended.
+  - while Nyvorra checks an app (ORBIT_APP_CHECK=1), changes are only pretended.
 """
 from __future__ import annotations
 
@@ -386,7 +386,7 @@ FONT = ("Segoe UI", 10) if sys.platform.startswith("win") else (".AppleSystemUIF
 
 
 def window(title: str, size: str = "820x560"):
-    """The app's main window, in Orbit's dark look. Call .mainloop() on it at the end of main()."""
+    """The app's main window, in Nyvorra's dark look. Call .mainloop() on it at the end of main()."""
     import tkinter as tk
     from tkinter import ttk
     root = tk.Tk()

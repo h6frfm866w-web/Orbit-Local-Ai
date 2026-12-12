@@ -1,5 +1,5 @@
 """
-Orbit - an AI app that runs on your own PC, with optional online "Heavy" models and web search.
+Nyvorra - an AI app that runs on your own PC, with optional online "Heavy" models and web search.
 Chat, code, pictures, a browser-game maker and a Roblox game builder, plus phone access over Wi-Fi.
 
 Start:  python server.py --open
@@ -51,13 +51,13 @@ CHATS = DATA / "chats"
 for _d in (DATA, IMAGES, GAMES, CHATS):
     _d.mkdir(parents=True, exist_ok=True)
 
-VERSION = "4.3.0"
-DISPLAY_VERSION = "1.1"     # the version people see ("Orbit v1.1"); VERSION orders updates
-APP_NAME = "Orbit"         # the name people see. Files and folders keep "Orbit" so updates find them
+VERSION = "4.4.0"
+DISPLAY_VERSION = "1.2"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
+APP_NAME = "Nyvorra"         # the name people see. Some files keep the old "Orbit" name so older copies can still update
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
 DEVICE = "Mac" if IS_MAC else "PC"           # what people call this computer
-INSTALLER = "Install Orbit.command" if IS_MAC else "Install Orbit.bat"
+INSTALLER = "Install Orbit.command" if IS_MAC else "Install Nyvorra.bat"
 NO_WINDOW = 0x08000000 if IS_WIN else 0
 FAKE_IMAGE = os.environ.get("ORBIT_FAKE_IMAGE") == "1"   # testing only: draws placeholder pictures
 
@@ -129,7 +129,7 @@ NOT_FAMILY = re.compile(r"(?<![\w-])(?:" + "|".join(_NOT_FAMILY_WORDS) + r")(?![
 
 
 def not_family_friendly(text: str) -> bool:
-    """True when a picture or video idea asks for something Orbit doesn't make (see NOT_FAMILY above)."""
+    """True when a picture or video idea asks for something Nyvorra doesn't make (see NOT_FAMILY above)."""
     return bool(NOT_FAMILY.search(text or ""))
 NEGATIVE = {
     "sd15": SAFE_NEGATIVE + ", lowres, blurry, worst quality, low quality, bad anatomy, bad hands, extra fingers, deformed, disfigured, watermark, text, signature, jpeg artifacts",
@@ -218,7 +218,7 @@ def save_settings() -> None:
 
 
 def _migrate() -> None:
-    """Brings a config made by an older Orbit up to date."""
+    """Brings a config made by an older Nyvorra up to date."""
     v = str(CFG.get("version", "1"))
     if v.split(".")[0] in ("1", ""):
         if CFG.get("tier") in ("low", "cpu"):
@@ -233,7 +233,7 @@ _migrate()
 def _migrate_settings() -> None:
     if int(SETTINGS.get("settings_version") or 0) >= 3:
         return
-    if SETTINGS.get("choice") == "heavy":       # Orbit 2's strongest pick; in Orbit 3 that's the weakest online one
+    if SETTINGS.get("choice") == "heavy":       # Nyvorra 2's strongest pick; in Nyvorra 3 that's the weakest online one
         SETTINGS["choice"] = "auto"
     SETTINGS["settings_version"] = 3
     save_settings()
@@ -244,7 +244,7 @@ _migrate_settings()
 # --------------------------------------------------------------------------------------
 # The model lineup. "Auto" picks for you.
 # --------------------------------------------------------------------------------------
-# Online models, strongest first. Orbit tries each one on the user's account and only offers the
+# Online models, strongest first. Nyvorra tries each one on the user's account and only offers the
 # ones that answer (the free plan only includes a "starter" set, and models get retired over time).
 CLOUD_RANKED = [
     "deepseek-v4-pro:cloud", "kimi-k3:cloud", "glm-5.3:cloud", "kimi-k2.7-code:cloud", "kimi-k2.6:cloud",
@@ -282,16 +282,27 @@ MODEL_SIZE_GB = {"gemma4:e2b": 4.6, "gemma4:e4b": 6.6, "gemma3:1b": 0.8, "qwen3.
 # Extra free models people can add from the model menu. They run on this computer, like the built-in ones.
 # need_gb is the memory (normal + graphics on a PC) a model wants to run at a usable speed.
 MODEL_LIBRARY = [
-    {"model": "deepseek-r1:8b", "label": "DeepSeek R1 8B", "size_gb": 5.2, "need_gb": 7,
-     "blurb": "DeepSeek's reasoning model. Thinks a problem through step by step before it answers."},
-    {"model": "deepseek-r1:1.5b", "label": "DeepSeek R1 1.5B", "size_gb": 1.1, "need_gb": 3,
-     "blurb": "The smallest DeepSeek. Very fast, good for quick questions."},
-    {"model": "deepseek-r1:14b", "label": "DeepSeek R1 14B", "size_gb": 9.0, "need_gb": 12,
-     "blurb": "A bigger, smarter DeepSeek R1."},
-    {"model": "deepseek-coder:6.7b", "label": "DeepSeek Coder 6.7B", "size_gb": 3.8, "need_gb": 6,
-     "blurb": "DeepSeek's code model. Good at writing and fixing code."},
-    {"model": "deepseek-coder-v2:16b", "label": "DeepSeek Coder V2 16B", "size_gb": 8.9, "need_gb": 12,
-     "blurb": "DeepSeek's bigger code model."},
+    # Made-up names; the real model is named in each blurb (licences: see THIRD-PARTY on the website).
+    {"model": "deepseek-r1:1.5b", "label": "Nyx", "size_gb": 1.1, "need_gb": 3,
+     "blurb": "Tiny and very fast, for quick questions. (DeepSeek R1 1.5B)"},
+    {"model": "granite4.2", "label": "Quillon", "size_gb": 5.3, "need_gb": 7,
+     "blurb": "Small, tidy and good at following instructions. (IBM Granite 4.2)"},
+    {"model": "deepseek-r1:8b", "label": "Kyrell", "size_gb": 5.2, "need_gb": 7,
+     "blurb": "Thinks a problem through step by step before it answers. (DeepSeek R1 8B)"},
+    {"model": "deepseek-coder:6.7b", "label": "Glyphor", "size_gb": 3.8, "need_gb": 6,
+     "blurb": "Writes and fixes code. (DeepSeek Coder 6.7B)"},
+    {"model": "deepseek-r1:14b", "label": "Kyrell Prime", "size_gb": 9.0, "need_gb": 12,
+     "blurb": "A bigger, smarter Kyrell. (DeepSeek R1 14B)"},
+    {"model": "deepseek-coder-v2:16b", "label": "Glyphor II", "size_gb": 8.9, "need_gb": 12,
+     "blurb": "The bigger code model. (DeepSeek Coder V2 16B)"},
+    {"model": "qwen3.6:27b", "label": "Sorvek", "size_gb": 17, "need_gb": 22,
+     "blurb": "Strong at coding and long jobs. Needs a big graphics card or lots of memory. (Qwen 3.6 27B)"},
+    {"model": "qwen3.8:27b", "label": "Thalyx", "size_gb": 18, "need_gb": 22,
+     "blurb": "Reads text and pictures, with a very long memory. Big. (Qwen 3.8 27B)"},
+    {"model": "glm-4.7-flash", "label": "Vexmor", "size_gb": 19, "need_gb": 24,
+     "blurb": "Fast for its size, good at reasoning and tools. Big. (GLM 4.7 Flash)"},
+    {"model": "nemotron-3.5-lightning:30b", "label": "Aurrix", "size_gb": 25, "need_gb": 30,
+     "blurb": "Huge memory for very long documents. Very big. (NVIDIA Nemotron 3.5 Lightning 30B)"},
 ]
 
 
@@ -408,7 +419,7 @@ Use Markdown: short paragraphs, lists when they help, and fenced code blocks wit
 - Explain briefly what the code does and how to run it, in a few short lines.
 - If something is unclear, make a sensible choice and say what you chose.
 - For a web page or a small app with a window, put everything (HTML, CSS, JS) in ONE ```html block:
-  Orbit can run it and the user can download it as a file that opens in any browser.""",
+  Nyvorra can run it and the user can download it as a file that opens in any browser.""",
 
     "game": """You make complete, fun, polished games that run in a web browser.
 RULES:
@@ -425,10 +436,10 @@ RULES:
 - When the user asks for a change or a fix, send the complete updated file again, never just a snippet.""",
 }
 
-ABOUT_ORBIT = """Orbit (the app you are in) can: chat; look at pictures the user attaches; make pictures (Imagine,
+ABOUT_ORBIT = """Nyvorra (the app you are in) can: chat; look at pictures the user attaches; make pictures (Imagine,
 or the user can just ask for a picture); search the web and read websites (the Search button); write code;
-make games (Game: browser games that play inside Orbit, or whole Roblox games as a place file for Roblox
-Studio); make 3D-printable models as STL files (3D); and show a task manager for the computer, Orbit's jobs
+make games (Game: browser games that play inside Nyvorra, or whole Roblox games as a place file for Roblox
+Studio); make 3D-printable models as STL files (3D); and show a task manager for the computer, Nyvorra's jobs
 and a to-do list. Its models have made-up names: Zyp (fastest), Tavi (sees pictures), Codyx (code) and
 Brontix (the biggest one the computer can run) all run on the user's computer; Vortan, Draxis and Omnyx run
 online and are the strongest. Vyra picks one automatically."""
@@ -444,15 +455,15 @@ def key_info(key: str) -> dict:
 def system_prompt(mode: str, key: str = "orbit", web: bool = False) -> str:
     info = key_info(key)
     if info["where"] == "cloud":
-        where = ("You run on Ollama's cloud servers, reached through Orbit on the user's PC, "
-                 "so you're the strongest model Orbit has.")
+        where = ("You run on Ollama's cloud servers, reached through Nyvorra on the user's PC, "
+                 "so you're the strongest model Nyvorra has.")
     else:
         where = (f"You run entirely on the user's own {DEVICE} (through Ollama), "
                  f"so this chat never leaves the {DEVICE}.")
     parts = [
-        f"You are {info['label']}, the AI inside Orbit, an app on the user's own computer. {where}",
+        f"You are {info['label']}, the AI inside Nyvorra, an app on the user's own computer. {where}",
         "You are not ChatGPT, GPT-4, Claude or Grok, and you were not set up by OpenAI. If asked what you are, "
-        f"say you're {info['label']} in Orbit (built on the open model {info['model']}).",
+        f"say you're {info['label']} in Nyvorra (built on the open model {info['model']}).",
         ABOUT_ORBIT,
         PROMPTS.get(mode) or PROMPTS["chat"],
         f"Today's date is {datetime.now().strftime('%A, %B %d, %Y')}.",
@@ -657,7 +668,7 @@ def installed_models(fresh: bool = False) -> list[dict]:
 
 
 # --------------------------------------------------------------------------------------
-# Online account (free Ollama account for Orbit Heavy and web search)
+# Online account (free Ollama account for Nyvorra Heavy and web search)
 # --------------------------------------------------------------------------------------
 _account = {"t": 0.0, "v": None}
 
@@ -856,7 +867,7 @@ class ImageEngine:
             kw.update(safety_checker=None, requires_safety_checker=False)
         pipe = Pipe.from_pretrained(str(path), **kw)
 
-        # Swap in the sampler Orbit wants. Settings carried over from the model's own sampler
+        # Swap in the sampler Nyvorra wants. Settings carried over from the model's own sampler
         # (for example DreamShaper ships DEIS) are overridden so they can't clash.
         sampler = ic.get("sampler", "")
         dpm = dict(algorithm_type="dpmsolver++", solver_type="midpoint", use_karras_sigmas=True,
@@ -907,7 +918,7 @@ class ImageEngine:
             return
         sp = (CFG.get("safety") or {}).get("path")
         if not sp or not (ROOT / sp / "config.json").exists():
-            raise RuntimeError("The safe-picture filter isn't downloaded yet, and Orbit only makes pictures with it "
+            raise RuntimeError("The safe-picture filter isn't downloaded yet, and Nyvorra only makes pictures with it "
                                "on. Press Set up pictures under the message box.")
         from diffusers.pipelines.stable_diffusion.safety_checker import StableDiffusionSafetyChecker
         from transformers import CLIPImageProcessor
@@ -1539,7 +1550,7 @@ from web import Web, domain, find_urls, wants_web  # noqa: E402
 MODELS3D = DATA / "models3d"
 MODELS3D.mkdir(parents=True, exist_ok=True)
 
-# ---------------- Jobs (what Orbit is busy with; shown in the task manager) ----------------
+# ---------------- Jobs (what Nyvorra is busy with; shown in the task manager) ----------------
 JOBS: dict[str, dict] = {}
 JOB_KINDS = {"chat": "Chat", "image": "Picture", "video": "Video", "song": "Song", "app": "App",
              "roblox": "Roblox game", "model3d": "3D model",
@@ -1567,7 +1578,7 @@ app = FastAPI(title=APP_NAME, docs_url=None, redoc_url=None, openapi_url=None)
 
 OPEN_PATHS = {"/manifest.webmanifest", "/ui/icon-192.png", "/ui/icon-512.png", "/ui/apple-touch-icon.png",
               "/ui/icon.svg", "/favicon.ico",
-              # other Orbit computers on the Wi-Fi use these to share updates (signed, so nothing secret or risky)
+              # other Nyvorra computers on the Wi-Fi use these to share updates (signed, so nothing secret or risky)
               "/api/hello", "/api/update/package", "/api/update/notify",
               # ... and the picture model (public files; only to computers on the same home network)
               "/api/share/pictures", "/api/share/pictures/file",
@@ -1575,12 +1586,12 @@ OPEN_PATHS = {"/manifest.webmanifest", "/ui/icon-192.png", "/ui/icon-512.png", "
               "/api/pair/request", "/api/pair/collect"}
 
 LOCKED_PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Orbit</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#eee;
+<title>Nyvorra</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#000;color:#eee;
 font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center;padding:24px}p{color:#999;max-width:340px;line-height:1.5}
 svg{width:56px;height:56px;margin-bottom:12px}</style></head><body><div>
 <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="11" fill="none" stroke="#fff" stroke-width="2.5"/><circle cx="16" cy="16" r="4" fill="#fff"/>
 <circle cx="23.8" cy="8.2" r="3" fill="#fff" stroke="#000" stroke-width="2"/></svg>
-<h2>Orbit is locked</h2><p>On your PC, open Orbit and press the <b>phone</b> button, then scan the QR code with this phone.</p></div></body></html>"""
+<h2>Nyvorra is locked</h2><p>On your PC, open Nyvorra and press the <b>phone</b> button, then scan the QR code with this phone.</p></div></body></html>"""
 
 TERMS_VERSION = 1
 UPDATE_FEED = os.environ.get("ORBIT_UPDATE_FEED", "https://raw.githubusercontent.com/h6frfm866w-web/Orbit-Local-Ai/main/latest.json")
@@ -1592,7 +1603,7 @@ def agreed() -> bool:
 
 
 AGREE_PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Orbit - before you start</title><link rel="icon" href="/favicon.ico"><style>
+<title>Nyvorra - before you start</title><link rel="icon" href="/favicon.ico"><style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(900px 500px at 80% -10%,#3b1d6e55,transparent 60%),#05060b;
 color:#e9ecf5;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:24px}
 .card{max-width:640px;width:100%;background:#0e1220;border:1px solid #ffffff1f;border-radius:20px;padding:28px;box-shadow:0 20px 60px #0008}
@@ -1603,30 +1614,35 @@ label{display:flex;gap:10px;align-items:center;margin:18px 0;font-weight:600;cur
 .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}button{font:inherit;border-radius:12px;padding:12px 20px;font-weight:700;cursor:pointer;border:1px solid #ffffff26;background:#151a2b;color:#e9ecf5}
 button.go{border:0;background:linear-gradient(135deg,#22d3ee,#8b5cf6);color:#fff}button:disabled{opacity:.45;cursor:default}a{color:#7dd3fc}
 </style></head><body><div class="card">
-<h1>Before you start</h1><p class="sub">Please read this. Orbit is free software made by one person.</p>
-<div class="warn"><b>Use at your own risk.</b> Orbit is provided <b>"as is", with no warranty</b>.<br>
+<h1>Before you start</h1><p class="sub">Please read this. Nyvorra is free software made by one person.</p>
+<div class="warn"><b>Use at your own risk.</b> Nyvorra is provided <b>"as is", with no warranty</b>.<br>
 &bull; AI answers can be <b>wrong, out of date or made up</b>. Don't rely on them for medical, legal, money or safety decisions.<br>
 &bull; Pictures, videos, songs, code, games and 3D models are made by AI. Check them before you use, share or print them, and respect other people's rights.<br>
 &bull; Making pictures and songs runs your graphics card and processor hard, which makes your computer hot and uses power.<br>
-&bull; Orbit downloads large AI models (10 to 30 GB) from other websites. Each model has its own licence.<br>
+&bull; Nyvorra downloads large AI models (10 to 30 GB) from other websites. Each model has its own licence.<br>
 &bull; <b>Fix my PC</b> can open Windows settings, clear old temporary files and clear saved website addresses, only after you agree each time. You are responsible for what you allow.<br>
 &bull; Online models (optional, your own free Ollama account) send your messages to Ollama's servers.</div>
-<small>The authors and contributors are not responsible for any damage, data loss, wrong answers, content you make, costs or other problems that come from using Orbit. Not for children under 13 without a parent. By continuing you also accept the <a href="https://h6frfm866w-web.github.io/Orbit-Local-Ai/terms.html" target="_blank" rel="noopener">terms</a> and <a href="https://h6frfm866w-web.github.io/Orbit-Local-Ai/privacy.html" target="_blank" rel="noopener">privacy notice</a>.</small>
-<label><input type="checkbox" id="chk"> I have read this and I agree to use Orbit at my own risk.</label>
+<small>The authors and contributors are not responsible for any damage, data loss, wrong answers, content you make, costs or other problems that come from using Nyvorra. Not for children under 13 without a parent. By continuing you also accept the <a href="https://h6frfm866w-web.github.io/Orbit-Local-Ai/terms.html" target="_blank" rel="noopener">terms</a> and <a href="https://h6frfm866w-web.github.io/Orbit-Local-Ai/privacy.html" target="_blank" rel="noopener">privacy notice</a>.</small>
+<label><input type="checkbox" id="chk"> I have read this and I agree to use Nyvorra at my own risk.</label>
 <div class="row"><button id="no">I don't agree</button><button class="go" id="yes" disabled>I agree</button></div>
 <p id="msg" class="sub" style="margin-top:14px"></p></div>
 <script>
 const c=document.getElementById('chk'),y=document.getElementById('yes');c.onchange=()=>y.disabled=!c.checked;
-y.onclick=async()=>{y.disabled=true;const r=await fetch('/api/agree',{method:'POST'});if(r.ok)location.reload();else{document.getElementById('msg').textContent='Please accept on the computer Orbit is installed on.';y.disabled=false}};
-document.getElementById('no').onclick=()=>{document.querySelector('.card').innerHTML='<h1>OK</h1><p class=sub>Orbit will not be used. You can close this window and delete the Orbit folder.</p>'};
+y.onclick=async()=>{y.disabled=true;const r=await fetch('/api/agree',{method:'POST'});if(r.ok)location.reload();else{document.getElementById('msg').textContent='Please accept on the computer Nyvorra is installed on.';y.disabled=false}};
+document.getElementById('no').onclick=()=>{document.querySelector('.card').innerHTML='<h1>OK</h1><p class=sub>Nyvorra will not be used. You can close this window and delete the Nyvorra folder.</p>'};
 </script></body></html>"""
 
-AGREE_REMOTE_PAGE = LOCKED_PAGE.replace("<h2>Orbit is locked</h2>", "<h2>One step on the computer first</h2>").replace(
-    "On your PC, open Orbit and press the <b>phone</b> button, then scan the QR code with this phone.",
-    "Open Orbit on the computer it's installed on and accept the terms there. Then reload this page.")
+AGREE_REMOTE_PAGE = LOCKED_PAGE.replace("<h2>Nyvorra is locked</h2>", "<h2>One step on the computer first</h2>").replace(
+    "On your PC, open Nyvorra and press the <b>phone</b> button, then scan the QR code with this phone.",
+    "Open Nyvorra on the computer it's installed on and accept the terms there. Then reload this page.")
 
 
-# ---------------- Editions: Orbit, Orbit Beta (pictures), Orbit Alpha (Fix my PC + pictures) ----------------
+# ---------------- Access levels: Nyvorra, Beta, Alpha, Admin-, Admin, Admin+ (see editions.py) ----------------
+ACCESS_FEED = os.environ.get("ORBIT_ACCESS_FEED",
+                             "https://raw.githubusercontent.com/h6frfm866w-web/Orbit-Local-Ai/main/access.json")
+MEMBERS_FILE = DATA / "members.json"
+
+
 def computer_id() -> str:
     return editions.format_id(CFG.get("node_id", ""))
 
@@ -1635,21 +1651,48 @@ def is_owner() -> bool:
     return editions.owner_secret(DATA) is not None
 
 
+def revoked_ids() -> set:
+    d = load_json(DATA / "access-cache.json", {}) or {}
+    r = editions.read_access(d) if d else None
+    return r or set()
+
+
+def code_level() -> tuple:
+    code = SETTINGS.get("access_code") or SETTINGS.get("alpha_code") or ""
+    if not code:
+        return None, ""
+    return editions.code_status(code, computer_id(), SETTINGS.get("access_redeemed"), revoked_ids())
+
+
 def edition() -> str:
     if is_owner():
-        return "alpha"
-    e = SETTINGS.get("edition", "standard")
-    if e == "alpha" and not editions.check_code(SETTINGS.get("alpha_code", ""), computer_id()):
-        return "beta" if SETTINGS.get("beta_joined") else "standard"
-    return e if e in editions.EDITIONS else "standard"
+        return "admin+"
+    lvl, _ = code_level()
+    if lvl:
+        return lvl
+    return "beta" if (SETTINGS.get("beta_joined") and SETTINGS.get("edition", "beta") != "standard") else "standard"
+
+
+def rank() -> int:
+    return editions.RANK.get(edition(), 0)
 
 
 def can_pictures() -> bool:
-    return edition() in ("beta", "alpha")
+    return rank() >= editions.RANK["beta"]
 
 
 def can_fix() -> bool:
-    return edition() == "alpha"
+    return rank() >= editions.RANK["alpha"]
+
+
+def fetch_access_list() -> None:
+    try:
+        d = httpx.get(ACCESS_FEED, params={"t": int(time.time())}, timeout=15,
+                      headers={"User-Agent": f"Nyvorra/{VERSION}"}).json()
+        if editions.read_access(d) is not None:
+            save_json(DATA / "access-cache.json", d)
+    except Exception:
+        pass
 
 
 def needs_edition(path: str, method: str) -> str | None:
@@ -1668,7 +1711,7 @@ async def guard(request: Request, call_next):
     if not agreed() and p not in OPEN_PATHS and p not in ("/api/agree", "/api/health", "/favicon.ico") \
             and not (p.startswith("/ui/") and not p.endswith(".html")):
         if p.startswith("/api/"):
-            return JSONResponse({"error": "terms", "message": "Accept the terms in Orbit on the computer first."},
+            return JSONResponse({"error": "terms", "message": "Accept the terms in Nyvorra on the computer first."},
                                 status_code=403)
         if is_local(request):
             return HTMLResponse(AGREE_PAGE, headers={"Cache-Control": "no-store"})
@@ -1676,8 +1719,8 @@ async def guard(request: Request, call_next):
     need = needs_edition(p, request.method)
     if need and not (can_fix() if need == "alpha" else can_pictures()):
         return JSONResponse({"error": "edition", "need": need,
-                             "message": "Fix my PC is part of Orbit Alpha." if need == "alpha"
-                             else "Pictures and videos are part of Orbit Beta. Join it for free in Settings."},
+                             "message": "Fix my PC is part of Nyvorra Alpha." if need == "alpha"
+                             else "Pictures and videos are part of Nyvorra Beta. Join it for free in Settings."},
                             status_code=403)
     if is_local(request) or request.url.path in OPEN_PATHS:
         return await call_next(request)
@@ -1698,60 +1741,118 @@ async def guard(request: Request, call_next):
 
 @app.get("/api/edition")
 async def api_edition(request: Request):
-    return {"edition": edition(), "display_version": DISPLAY_VERSION, "version": VERSION,
-            "computer_id": computer_id(), "owner": is_owner() and is_local(request),
+    lvl, why = code_level()
+    info = editions.read_code(SETTINGS.get("access_code", "")) or {}
+    return {"edition": edition(), "name": editions.NAMES.get(edition()), "display_version": DISPLAY_VERSION,
+            "version": VERSION, "computer_id": computer_id(), "owner": is_owner() and is_local(request),
             "beta_joined": bool(SETTINGS.get("beta_joined")), "pictures": can_pictures(), "fix": can_fix(),
-            "repo": "https://github.com/h6frfm866w-web/Orbit-Local-Ai"}
+            "code": {"level": lvl, "message": why if SETTINGS.get("access_code") else "",
+                     "expires": info.get("e"), "name": info.get("n")} if SETTINGS.get("access_code") else None,
+            "repo": "https://github.com/h6frfm866w-web/Orbit-Local-Ai",
+            "site": "https://h6frfm866w-web.github.io/Orbit-Local-Ai/"}
 
 
 @app.post("/api/edition")
 async def api_edition_set(request: Request):
     b = await request.json()
-    want = b.get("edition")
-    if want == "beta":
-        SETTINGS["beta_joined"] = True
-        if edition() != "alpha":
-            SETTINGS["edition"] = "beta"
-    elif want == "standard":
-        SETTINGS["edition"] = "standard"
-    elif want == "alpha":
+    if b.get("code") is not None:
         code = str(b.get("code") or "").strip()
-        if not editions.check_code(code, computer_id()):
-            return JSONResponse({"ok": False, "message": "That code doesn't work on this computer. Each code is made "
-                                 "for one Computer ID and can't be used anywhere else."}, status_code=400)
-        SETTINGS["alpha_code"] = code
-        SETTINGS["edition"] = "alpha"
+        lvl, why = editions.code_status(code, computer_id(), None, revoked_ids())
+        if not lvl:
+            return JSONResponse({"ok": False, "message": why}, status_code=400)
+        SETTINGS["access_code"] = code
+        SETTINGS["access_redeemed"] = time.time()
+        SETTINGS["beta_joined"] = True
+    elif b.get("edition") == "beta":
+        SETTINGS["beta_joined"] = True
+        SETTINGS["edition"] = "beta"
+    elif b.get("edition") == "standard":
+        SETTINGS["beta_joined"] = False
+        SETTINGS["edition"] = "standard"
+        SETTINGS.pop("access_code", None)
+        SETTINGS.pop("alpha_code", None)
+    elif b.get("leave_code"):
+        SETTINGS.pop("access_code", None)
+        SETTINGS.pop("alpha_code", None)
     else:
-        return JSONResponse({"ok": False, "message": "Unknown edition."}, status_code=400)
+        return JSONResponse({"ok": False, "message": "Unknown choice."}, status_code=400)
     save_settings()
     return {"ok": True, "edition": edition()}
 
 
-def re_hex(t: str) -> str:
-    return re.sub(r"[^0-9a-fA-F]", "", t or "")
-
-
-@app.post("/api/owner/alpha-code")
-async def api_owner_alpha_code(request: Request):
+def _owner_only(request: Request):
     sec = editions.owner_secret(DATA)
     if not sec or not is_local(request):
-        return JSONResponse({"ok": False, "message": "Only the owner's Orbit can make Alpha codes."}, status_code=403)
+        return None, JSONResponse({"ok": False, "message": "Only the owner (Admin+) can do this, on their own computer."},
+                                  status_code=403)
+    return sec, None
+
+
+@app.post("/api/owner/code")
+async def api_owner_code(request: Request):
+    sec, err = _owner_only(request)
+    if err:
+        return err
     b = await request.json()
-    cid = str(b.get("computer_id") or "")
-    if len(re_hex(cid)) != 12:
+    level = b.get("level", "alpha")
+    if level not in editions.CODE_LEVELS:
+        return JSONResponse({"ok": False, "message": "Pick Alpha, Admin- or Admin."}, status_code=400)
+    cid = str(b.get("computer_id") or "").strip()
+    if cid and len(re.sub(r"[^0-9a-fA-F]", "", cid)) != 12:
         return JSONResponse({"ok": False, "message": "A Computer ID looks like ABCD-1234-EF56."}, status_code=400)
-    code = editions.make_code(sec, cid)
-    made = load_json(DATA / "alpha-codes.json", []) or []
-    made.append({"computer_id": editions.format_id(cid), "when": datetime.now().isoformat(timespec="seconds"),
-                 "note": str(b.get("note") or "")[:80]})
-    save_json(DATA / "alpha-codes.json", made)
-    return {"ok": True, "code": code, "computer_id": editions.format_id(cid), "made": len(made)}
+    days = float(b.get("days") or 0) or None
+    code, info = editions.make_code(sec, level, cid or None, days=days,
+                                    invite_days=float(b.get("invite_days") or 14), name=str(b.get("name") or ""))
+    members = load_json(MEMBERS_FILE, []) or []
+    members.append({"id": info["i"], "name": str(b.get("name") or "")[:60], "email": str(b.get("email") or "")[:120],
+                    "level": level, "computer_id": editions.format_id(cid) if cid else None,
+                    "created": info["t"], "expires": info["e"], "use_by": info["r"], "code": code, "revoked": False})
+    save_json(MEMBERS_FILE, members)
+    return {"ok": True, "code": code, "member": members[-1]}
+
+
+@app.get("/api/owner/members")
+async def api_owner_members(request: Request):
+    sec, err = _owner_only(request)
+    if err:
+        return err
+    return {"members": load_json(MEMBERS_FILE, []) or [], "now": time.time()}
+
+
+@app.post("/api/owner/member")
+async def api_owner_member(request: Request):
+    """Withdraw or give back a code. Withdrawing takes effect on other computers once the list is published."""
+    sec, err = _owner_only(request)
+    if err:
+        return err
+    b = await request.json()
+    members = load_json(MEMBERS_FILE, []) or []
+    for m in members:
+        if m["id"] == b.get("id"):
+            if "revoked" in b:
+                m["revoked"] = bool(b["revoked"])
+            if "delete" in b and b["delete"]:
+                m["deleted"] = True
+    members = [m for m in members if not (m.get("deleted") and not m.get("revoked"))]
+    save_json(MEMBERS_FILE, members)
+    return {"ok": True}
+
+
+@app.get("/api/owner/access-json")
+async def api_owner_access_json(request: Request):
+    sec, err = _owner_only(request)
+    if err:
+        return err
+    members = load_json(MEMBERS_FILE, []) or []
+    doc = editions.sign_access(sec, [m["id"] for m in members if m.get("revoked")])
+    save_json(DATA / "access-cache.json", doc)          # takes effect on this computer straight away
+    return {"ok": True, "doc": doc, "edit_url": "https://github.com/h6frfm866w-web/Orbit-Local-Ai/edit/main/access.json"}
 
 
 @app.post("/api/agree")
 async def api_agree(request: Request):
     if not is_local(request):
-        return JSONResponse({"ok": False, "message": "Accept the terms on the computer Orbit is installed on."},
+        return JSONResponse({"ok": False, "message": "Accept the terms on the computer Nyvorra is installed on."},
                             status_code=403)
     SETTINGS["agreed"] = {"terms": TERMS_VERSION, "when": datetime.now().isoformat(timespec="seconds"),
                           "version": VERSION}
@@ -1966,7 +2067,7 @@ async def ensure_engine():
     if not await run_in_threadpool(ollama_alive):
         ok = await run_in_threadpool(start_ollama, 40)
         if not ok:
-            raise RuntimeError("The AI engine isn't running and couldn't be started. Close Orbit and open it again.")
+            raise RuntimeError("The AI engine isn't running and couldn't be started. Close Nyvorra and open it again.")
 
 
 async def llm_stream(model: str, messages: list, options: dict, fmt=None):
@@ -2708,7 +2809,7 @@ async def api_model3d(request: Request):
             made = True
         best_stl.unlink(missing_ok=True)
         if not made:
-            yield ev({"error": f"Orbit tried {builds} times but couldn't build this one: "
+            yield ev({"error": f"Nyvorra tried {builds} times but couldn't build this one: "
                                f"{tools3d.short_problem(problems)}. Press Try again (a new try often works), "
                                "or describe it a little differently.",
                       "code": code, "detail": problems})
@@ -2716,9 +2817,9 @@ async def api_model3d(request: Request):
         tris = await run_in_threadpool(tools3d.read_stl, raw_stl)
         info = await run_in_threadpool(tools3d.analyze, tris)
         stl = MODELS3D / f"{base}.stl"
-        await run_in_threadpool(tools3d.write_binary_stl, tris, stl, "Orbit " + ask[:60])
+        await run_in_threadpool(tools3d.write_binary_stl, tris, stl, "Nyvorra " + ask[:60])
         raw_stl.unlink(missing_ok=True)
-        (MODELS3D / f"{base}.scad").write_text(code.rstrip("\n") + "\n\n// Orbit's ready-made parts used above\n"
+        (MODELS3D / f"{base}.scad").write_text(code.rstrip("\n") + "\n\n// Nyvorra's ready-made parts used above\n"
                                                + tools3d.LIBRARY, encoding="utf-8")
         yield ev({"done": {"stl": f"/models3d/{base}.stl", "scad": f"/models3d/{base}.scad", "name": base,
                            "intro": intro[:400], "code": code, "warning": problems if problems else "",
@@ -2784,7 +2885,7 @@ async def api_enhance(request: Request):
     if better and not_family_friendly(better):
         better = ""
     if not better and not_family_friendly(idea):
-        return JSONResponse({"error": "Orbit couldn't turn that into a family-friendly idea. Try a different "
+        return JSONResponse({"error": "Nyvorra couldn't turn that into a family-friendly idea. Try a different "
                                       "idea."}, status_code=400)
     return {"prompt": better or idea, "family_friendly": not_family_friendly(idea)}
 
@@ -2797,7 +2898,7 @@ def short_idea(prompt: str) -> bool:
 
 # ---------------- Updates ----------------
 UPD: dict = {"state": "idle", "message": "", "version": None, "source": "", "available": None}
-PEERS: dict[str, dict] = {}            # other Orbit computers on the Wi-Fi, by id
+PEERS: dict[str, dict] = {}            # other Nyvorra computers on the Wi-Fi, by id
 _upd_lock = threading.Lock()
 _peer_wake = threading.Event()
 _peer_full = {"next": True}
@@ -2819,7 +2920,7 @@ def update_log(text: str) -> None:
 
 
 def install_update(data: bytes, source: str, wait_for_idle: bool = False) -> dict:
-    """Checks, test-starts and installs a signed update, then restarts Orbit into it."""
+    """Checks, test-starts and installs a signed update, then restarts Nyvorra into it."""
     if not _upd_lock.acquire(blocking=False):
         return {"ok": False, "message": "An update is already being installed."}
     try:
@@ -2833,24 +2934,24 @@ def install_update(data: bytes, source: str, wait_for_idle: bool = False) -> dic
         ver = str(man.get("version") or "?")
         if not updater.newer(ver, VERSION):
             if ver == VERSION and not updater.current_package(ROOT, VERSION):
-                updater.save_package(ROOT, data)          # now this Orbit can share its version too
-            msg = (f"Orbit is already on {VERSION}." if ver == VERSION
-                   else f"This update is for an older Orbit ({ver}). This one is already on {VERSION}.")
+                updater.save_package(ROOT, data)          # now this Nyvorra can share its version too
+            msg = (f"Nyvorra is already on {VERSION}." if ver == VERSION
+                   else f"This update is for an older Nyvorra ({ver}). This one is already on {VERSION}.")
             UPD.update(state="idle", message=msg)
             return {"ok": True, "already": True, "message": msg}
         if busy_jobs() and not wait_for_idle:
-            msg = "Orbit is busy making something right now. Try the update again when it's done."
+            msg = "Nyvorra is busy making something right now. Try the update again when it's done."
             UPD.update(state="idle", message=msg)
             return {"ok": False, "message": msg}
-        UPD.update(state="installing", version=ver, message=f"Test-starting Orbit {ver}")
+        UPD.update(state="installing", version=ver, message=f"Test-starting Nyvorra {ver}")
         ok, out = updater.test_start(ROOT, files, sys.executable)
         if not ok:
-            update_log(f"Orbit {ver} from {source} failed its test start:\n{out}")
-            msg = (f"Orbit {ver} didn't start in a test run, so nothing was changed. The details are in "
+            update_log(f"Nyvorra {ver} from {source} failed its test start:\n{out}")
+            msg = (f"Nyvorra {ver} didn't start in a test run, so nothing was changed. The details are in "
                    "app/data/update-log.txt.")
             UPD.update(state="error", message=msg)
             return {"ok": False, "message": msg}
-        UPD.update(message=f"Installing Orbit {ver}")
+        UPD.update(message=f"Installing Nyvorra {ver}")
         try:
             res = updater.apply(ROOT, man, files, VERSION)
         except updater.UpdateError as e:
@@ -2862,9 +2963,9 @@ def install_update(data: bytes, source: str, wait_for_idle: bool = False) -> dic
             UPD.update(message="Installing new libraries (a minute or two)")
             ok2, out2 = updater.install_requirements(ROOT, sys.executable)
             update_log(f"libraries for {ver}: {'ok' if ok2 else 'FAILED'}\n{out2}")
-        update_log(f"installed Orbit {ver} (was {VERSION}) from {source}: {len(res['changed'])} files changed, "
+        update_log(f"installed Nyvorra {ver} (was {VERSION}) from {source}: {len(res['changed'])} files changed, "
                    f"old files in {res['backup']}")
-        UPD.update(state="restarting", message=f"Restarting into Orbit {ver}")
+        UPD.update(state="restarting", message=f"Restarting into Nyvorra {ver}")
         threading.Timer(1.5, restart_orbit).start()
         return {"ok": True, "version": ver, "changed": len(res["changed"])}
     finally:
@@ -2880,14 +2981,14 @@ def restart_orbit() -> None:
     _stop_ollama()
     if IS_WIN:
         # A fresh window from the normal launcher; this window then closes.
-        subprocess.Popen(f'start "Orbit" /min "{ROOT / "Start Orbit.bat"}"', shell=True, cwd=str(ROOT))
+        subprocess.Popen(f'start "Nyvorra" /min "{ROOT / "Start Orbit.bat"}"', shell=True, cwd=str(ROOT))
         os._exit(0)
     args = [a for a in sys.argv[1:] if a != "--open"]
     os.execv(sys.executable, [sys.executable, str(APP / "server.py"), *args])
 
 
 def private_ip(host: str) -> bool:
-    """Home-network addresses only: Orbit never looks for other Orbit computers out on the internet."""
+    """Home-network addresses only: Nyvorra never looks for other Nyvorra computers out on the internet."""
     if os.environ.get("ORBIT_TEST") == "1" and (host or "").startswith("192.0.2."):
         return True                                       # the test network
     return bool(re.match(r"^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)", host or ""))
@@ -2906,7 +3007,7 @@ async def _hello(cl: httpx.AsyncClient, host: str, port: int, sem: asyncio.Semap
 
 
 async def scan_peers(full: bool) -> list[dict]:
-    """Finds the other Orbit computers on the Wi-Fi: the ones seen before, and on a full scan every address nearby."""
+    """Finds the other Nyvorra computers on the Wi-Fi: the ones seen before, and on a full scan every address nearby."""
     known = [a for a in (CFG.get("peers") or []) if re.match(r"^[\d.]+:\d+$", a)]
     targets = {(a.split(":")[0], int(a.split(":")[1])) for a in known}
     ip = lan_ip()
@@ -2928,7 +3029,7 @@ async def scan_peers(full: bool) -> list[dict]:
 
 
 def notify_peers() -> None:
-    """Tells the other Orbit computers this one is running (after an update, so they fetch it straight away)."""
+    """Tells the other Nyvorra computers this one is running (after an update, so they fetch it straight away)."""
     for addr in list(CFG.get("peers") or []):
         try:
             httpx.post(f"http://{addr}/api/update/notify", json={"port": PORT}, timeout=3, trust_env=False)
@@ -2948,7 +3049,7 @@ def check_peers_once() -> None:
     _peer_full["next"] = False
     found = asyncio.run(scan_peers(full))
     if PIC.get("state") != "running" and picture_peers() and auto_fixable(picture_problem()):
-        _pic_wake.set()                       # another Orbit has pictures: copy them now
+        _pic_wake.set()                       # another Nyvorra has pictures: copy them now
     newer = [p for p in found if p.get("package") and updater.newer(str(p.get("version")), VERSION)]
     UPD["available"] = None
     if not newer:
@@ -2956,7 +3057,7 @@ def check_peers_once() -> None:
     best = max(newer, key=lambda p: updater.vtuple(str(p["version"])))
     UPD["available"] = {k: best.get(k) for k in ("id", "name", "device", "version")}
     if not SETTINGS.get("auto_update", True):
-        UPD.update(message=f"Orbit {best['version']} is on your {best.get('device', 'other computer')}. "
+        UPD.update(message=f"Nyvorra {best['version']} is on your {best.get('device', 'other computer')}. "
                            "Install it in Settings, Updates.")
         return
     for _ in range(180):                       # wait (up to 30 minutes) until nothing is being made
@@ -2969,7 +3070,7 @@ def check_peers_once() -> None:
 
 def ensure_own_package() -> None:
     """A Mac installed from the one-file download has the signed list next to it: rebuild the update file from
-    it, so this Orbit can pass its version on to the others on the Wi-Fi."""
+    it, so this Nyvorra can pass its version on to the others on the Wi-Fi."""
     if updater.current_package(ROOT, VERSION) is None and (ROOT / updater.MANIFEST).exists():
         try:
             man = json.loads((ROOT / updater.MANIFEST).read_text(encoding="utf-8"))
@@ -2980,13 +3081,14 @@ def ensure_own_package() -> None:
 
 
 def check_github_once() -> None:
-    """Asks the official GitHub page for the newest Orbit. The file is signed, so it is checked exactly like an
+    fetch_access_list()
+    """Asks the official GitHub page for the newest Nyvorra. The file is signed, so it is checked exactly like an
     update from the Wi-Fi or an uploaded file: a changed or fake file is refused."""
     if not agreed() or not SETTINGS.get("github_updates", True) or not UPDATE_FEED:
         return
     try:
         info = httpx.get(UPDATE_FEED, params={"t": int(time.time())}, timeout=15,
-                         headers={"User-Agent": f"Orbit/{VERSION}"}).json()
+                         headers={"User-Agent": f"Nyvorra/{VERSION}"}).json()
     except Exception as e:
         UPD["github_error"] = f"{type(e).__name__}"
         return
@@ -2996,9 +3098,9 @@ def check_github_once() -> None:
         return
     if not (url.startswith("https://") or os.environ.get("ORBIT_TEST") == "1"):
         return
-    UPD["available"] = {"id": "github", "name": "GitHub", "device": "the Orbit website", "version": ver}
+    UPD["available"] = {"id": "github", "name": "GitHub", "device": "the Nyvorra website", "version": ver}
     if not SETTINGS.get("auto_update", True):
-        UPD.update(message=f"Orbit {ver} is out. Install it in Settings, Updates.")
+        UPD.update(message=f"Nyvorra {ver} is out. Install it in Settings, Updates.")
         return
     for _ in range(180):
         if not busy_jobs():
@@ -3008,12 +3110,12 @@ def check_github_once() -> None:
         return
     try:
         r = httpx.get(url, params={"t": int(time.time())}, timeout=180, follow_redirects=True,
-                      headers={"User-Agent": f"Orbit/{VERSION}"})
+                      headers={"User-Agent": f"Nyvorra/{VERSION}"})
         r.raise_for_status()
     except Exception as e:
-        UPD.update(message=f"Couldn't download Orbit {ver} ({type(e).__name__}). It will try again later.")
+        UPD.update(message=f"Couldn't download Nyvorra {ver} ({type(e).__name__}). It will try again later.")
         return
-    install_update(r.content, "the Orbit website (GitHub)", wait_for_idle=True)
+    install_update(r.content, "the Nyvorra website (GitHub)", wait_for_idle=True)
 
 
 def github_loop() -> None:
@@ -3088,7 +3190,7 @@ async def api_update_upload(request: Request):
 async def api_update_status(request: Request):
     if request.query_params.get("fresh"):
         try:
-            await scan_peers(False)          # quick: only the Orbit computers seen before
+            await scan_peers(False)          # quick: only the Nyvorra computers seen before
         except Exception:
             pass
     now = time.time()
@@ -3125,21 +3227,21 @@ async def api_update_install_available():
         return JSONResponse(res, status_code=200 if res.get("ok") else 400)
     peer = PEERS.get(a.get("id") or "")
     if not peer:
-        return JSONResponse({"ok": False, "message": "That Orbit isn't answering right now."}, status_code=400)
+        return JSONResponse({"ok": False, "message": "That Nyvorra isn't answering right now."}, status_code=400)
     res = await run_in_threadpool(update_from_peer, peer)
     return JSONResponse(res, status_code=200 if res.get("ok") else 400)
 
 
-# ---------------- Setting up pictures (by itself, from inside Orbit) ----------------
-# Orbit gets the picture model and the safe-picture filter by itself: copied from another Orbit on the same
+# ---------------- Setting up pictures (by itself, from inside Nyvorra) ----------------
+# Nyvorra gets the picture model and the safe-picture filter by itself: copied from another Nyvorra on the same
 # Wi-Fi when one has them (a minute or two), otherwise downloaded from the internet (Hugging Face), carrying
 # on where it stopped when the internet drops out. Pictures are never made without the filter.
 PIC: dict = {"state": "idle", "message": "", "gb": 0.0, "total": 0.0, "source": "", "auto": False}
 _pic_lock = threading.Lock()
 _pic_wake = threading.Event()
-_peer_tried: dict[str, float] = {}             # Orbit computers already asked for pictures (by id), so they aren't asked again
+_peer_tried: dict[str, float] = {}             # Nyvorra computers already asked for pictures (by id), so they aren't asked again
 _share_cache: dict = {"t": 0.0, "v": None}
-# The files one Orbit gives another: one folder deep, ordinary names, only settings, text and weights.
+# The files one Nyvorra gives another: one folder deep, ordinary names, only settings, text and weights.
 SHARE_PATH = re.compile(r"^(?:[a-z0-9_]+/)?[A-Za-z0-9_\-]+(?:\.[A-Za-z0-9_\-]+)*\.(?:json|txt|safetensors|bin)$")
 STALL_SECONDS = float(os.environ.get("ORBIT_STALL_SECONDS", "300"))
 RETRY_MINUTES = float(os.environ.get("ORBIT_PIC_RETRY_MINUTES", "20"))
@@ -3216,7 +3318,7 @@ def picture_problem() -> str:
 
 
 def auto_fixable(problem: str) -> bool:
-    """Problems Orbit fixes by itself (parts it can download)."""
+    """Problems Nyvorra fixes by itself (parts it can download)."""
     if not problem:
         return False
     return "downloaded yet" in problem or ("PyTorch" in problem and apple_chip())
@@ -3224,7 +3326,7 @@ def auto_fixable(problem: str) -> bool:
 
 def scan_picture_parts(kind: str) -> dict:
     """The picture model and filter files already on this computer: from a download that finished but wasn't
-    noted, from an earlier Orbit, or copied in by hand."""
+    noted, from an earlier Nyvorra, or copied in by hand."""
     out = {}
     cands = list(IMAGE_MODELS.get(kind, []))
     dirs = [(c, MODELS / "image" / c["repo"].replace("/", "--")) for c in cands]
@@ -3399,9 +3501,9 @@ def image_copy_problem(d: Path, copied: list[str]) -> str:
     return ""
 
 
-# ---- giving pictures to the other Orbit computers on the Wi-Fi ----
+# ---- giving pictures to the other Nyvorra computers on the Wi-Fi ----
 def picture_share_list() -> dict | None:
-    """The picture files this Orbit can give another Orbit on the same Wi-Fi."""
+    """The picture files this Nyvorra can give another Nyvorra on the same Wi-Fi."""
     if FAKE_IMAGE or picture_problem():
         return None
     now = time.time()
@@ -3420,7 +3522,7 @@ def picture_share_list() -> dict | None:
 
 
 def shareable_pictures() -> str:
-    """The kind of picture model this Orbit can give the others ("" = none)."""
+    """The kind of picture model this Nyvorra can give the others ("" = none)."""
     try:
         d = picture_share_list()
     except Exception:
@@ -3439,7 +3541,7 @@ async def api_share_pictures(request: Request):
         return JSONResponse({"error": "Only for computers on the same Wi-Fi."}, status_code=403)
     d = await run_in_threadpool(picture_share_list)
     if not d:
-        return JSONResponse({"error": "This Orbit doesn't have pictures set up."}, status_code=404)
+        return JSONResponse({"error": "This Nyvorra doesn't have pictures set up."}, status_code=404)
     return d
 
 
@@ -3454,9 +3556,9 @@ async def api_share_pictures_file(request: Request, part: str = "", path: str = 
     return FileResponse(base / path, media_type="application/octet-stream")
 
 
-# ---- getting pictures from another Orbit ----
+# ---- getting pictures from another Nyvorra ----
 def picture_peers(kind: str | None = None) -> list[dict]:
-    """Other Orbit computers on the Wi-Fi that have the picture model this one needs and haven't been asked yet."""
+    """Other Nyvorra computers on the Wi-Fi that have the picture model this one needs and haven't been asked yet."""
     kind = kind or wanted_kind()
     now = time.time()
     ps = [p for p in list(PEERS.values())
@@ -3466,7 +3568,7 @@ def picture_peers(kind: str | None = None) -> list[dict]:
 
 
 def _fetch(cl: httpx.Client, url: str, params: dict, size: int, dest: Path, progress) -> None:
-    """Copies one file from another Orbit, carrying on where an earlier copy stopped."""
+    """Copies one file from another Nyvorra, carrying on where an earlier copy stopped."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists() and dest.stat().st_size == size:
         progress(size)
@@ -3505,7 +3607,7 @@ def _fetch(cl: httpx.Client, url: str, params: dict, size: int, dest: Path, prog
 
 
 def copy_pictures_from_peer(peer: dict, kind: str) -> bool:
-    """Copies the picture model and the filter from another Orbit on the Wi-Fi, then checks them."""
+    """Copies the picture model and the filter from another Nyvorra on the Wi-Fi, then checks them."""
     addr = str(peer.get("addr") or "")
     host = addr.rsplit(":", 1)[0]
     if not private_ip(host):
@@ -3571,7 +3673,7 @@ def copy_pictures_from_peer(peer: dict, kind: str) -> bool:
 
 def _copy_from_peers(kind: str) -> bool:
     try:
-        asyncio.run(scan_peers(not CFG.get("peers")))        # a quick look for the other Orbit computers
+        asyncio.run(scan_peers(not CFG.get("peers")))        # a quick look for the other Nyvorra computers
     except Exception:
         pass
     for peer in picture_peers(kind):
@@ -3596,7 +3698,7 @@ def _kill(proc) -> None:
 
 def _watch_download(proc, kind: str) -> str:
     """Watches the download. Stops it when nothing arrives for 5 minutes (it then starts again and carries on),
-    or when another Orbit with pictures turns up (copying from it is much faster)."""
+    or when another Nyvorra with pictures turns up (copying from it is much faster)."""
     last, since, peer_check = -1.0, time.time(), time.time()
     while proc.poll() is None:
         time.sleep(2)
@@ -3616,7 +3718,7 @@ def _watch_download(proc, kind: str) -> str:
 
 
 def _clear_unfinished_copies() -> None:
-    """Half-copied files from another Orbit (the internet download doesn't use them)."""
+    """Half-copied files from another Nyvorra (the internet download doesn't use them)."""
     for d in (MODELS / "image", MODELS / "safety"):
         if d.exists():
             for f in d.rglob("*.part"):
@@ -3694,7 +3796,7 @@ def _setup_pictures(auto: bool) -> None:
             PIC.update(state="error", message=f"The picture engine is missing. Run '{INSTALLER}' again.")
             return
         if not _install_torch():
-            PIC.update(state="error", message="PyTorch couldn't be installed. Orbit tries again by itself in "
+            PIC.update(state="error", message="PyTorch couldn't be installed. Nyvorra tries again by itself in "
                                               f"{int(RETRY_MINUTES)} minutes, or press Try again.")
             return
     PIC["message"] = "Looking for the picture files"
@@ -3706,7 +3808,7 @@ def _setup_pictures(auto: bool) -> None:
         PIC.update(state="done", message="Pictures are ready.", gb=max(PIC.get("gb") or 0, PIC.get("total") or 0))
         update_log(f"pictures ready: {(CFG.get('image') or {}).get('label')}")
     else:
-        PIC.update(state="error", message="The download didn't finish. Orbit tries again by itself every "
+        PIC.update(state="error", message="The download didn't finish. Nyvorra tries again by itself every "
                                           f"{int(RETRY_MINUTES)} minutes and carries on where it stopped. "
                                           "Or press Try again.")
 
@@ -3725,11 +3827,11 @@ def picture_setup_job(auto: bool = False) -> None:
 
 
 def picture_auto_loop() -> None:
-    """Sets up pictures by itself a minute after Orbit starts, and tries again every 20 minutes until it works.
-    It starts straight away when another Orbit with pictures turns up on the Wi-Fi."""
+    """Sets up pictures by itself a minute after Nyvorra starts, and tries again every 20 minutes until it works.
+    It starts straight away when another Nyvorra with pictures turns up on the Wi-Fi."""
     auto = SETTINGS.get("auto_pictures", True)
     if auto and auto_fixable(picture_problem()):
-        PIC.update(state="waiting", message="Orbit sets up pictures by itself in a minute.")
+        PIC.update(state="waiting", message="Nyvorra sets up pictures by itself in a minute.")
     _pic_wake.wait(timeout=float(os.environ.get("ORBIT_PIC_DELAY", "60")))
     _pic_wake.clear()
     while True:
@@ -4201,7 +4303,7 @@ async def api_fix_prepare(request: Request):
     b = await request.json()
     out = fixer.prepare(str(b.get("id") or ""))
     if not out:
-        return JSONResponse({"error": "Orbit doesn't have that fix."}, status_code=404)
+        return JSONResponse({"error": "Nyvorra doesn't have that fix."}, status_code=404)
     return out
 
 
@@ -4250,7 +4352,7 @@ async def api_fix_ask(request: Request):
     except Exception as e:
         job_end(job, "error")
         return JSONResponse({"error": f"The AI on this {DEVICE} didn't answer ({type(e).__name__}). Check that "
-                                      "Orbit's engine is running, then try again."}, status_code=500)
+                                      "Nyvorra's engine is running, then try again."}, status_code=500)
     job_end(job, "done")
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
     answer, fixes = fixer.split_answer(text)
@@ -4408,7 +4510,7 @@ def song_local_problem() -> str:
 
 
 def engines_offer() -> dict:
-    """What this Orbit can make for the other Orbit computers on the Wi-Fi: "ready", "can" (after a setup) or ""."""
+    """What this Nyvorra can make for the other Nyvorra computers on the Wi-Fi: "ready", "can" (after a setup) or ""."""
     song = "" if song_local_problem() else ("ready" if (SONG.installed() or FAKE_SONG) else "can")
     vp = video_problem()
     video = "ready" if not vp and not IS_MAC else ("can" if not IS_MAC and (
@@ -4436,7 +4538,7 @@ def remote_target(kind: str) -> dict | None:
 
 
 def pair_candidates(kind: str) -> list[dict]:
-    """Other Orbit computers that could make this, not paired yet."""
+    """Other Nyvorra computers that could make this, not paired yet."""
     paired = CFG.get("remotes") or {}
     now = time.time()
     return [{"id": p["id"], "name": p.get("name"), "device": p.get("device"), "state": p["engines"][kind]}
@@ -4507,7 +4609,7 @@ async def write_lyrics(o: dict, choice: str) -> tuple[str, str]:
                 return title or "My song", lyrics[:3500]
         except Exception:
             pass
-    raise RuntimeError("Orbit couldn't write the lyrics. Try again, or type your own lyrics with [Verse] and "
+    raise RuntimeError("Nyvorra couldn't write the lyrics. Try again, or type your own lyrics with [Verse] and "
                        "[Chorus] lines.")
 
 
@@ -4583,7 +4685,7 @@ async def make_song(b: dict, job: dict) -> dict:
     if song_local_problem():
         r = remote_target("song")
         if not r:
-            raise RuntimeError(song_local_problem() + " Open Orbit on your PC (same Wi-Fi) and connect it in Music "
+            raise RuntimeError(song_local_problem() + " Open Nyvorra on your PC (same Wi-Fi) and connect it in Music "
                                                       "mode, and your PC makes the songs for this computer.")
         SONG_PROGRESS["where"] = r["name"]
         res = await remote_call(r, "song", b, job, phase)
@@ -4900,7 +5002,7 @@ async def api_pair_start(request: Request):
         if r.status_code != 200:
             return JSONResponse({"error": f"{p.get('name')} said no ({r.status_code})."}, status_code=502)
     except Exception:
-        return JSONResponse({"error": f"Couldn't reach {p.get('name')}. Is Orbit open on it?"}, status_code=502)
+        return JSONResponse({"error": f"Couldn't reach {p.get('name')}. Is Nyvorra open on it?"}, status_code=502)
     MY_PAIRING[p["id"]] = {"secret": secret, "addr": p["addr"], "name": p.get("name"), "time": time.time()}
     return {"ok": True, "name": p.get("name")}
 
@@ -4968,7 +5070,7 @@ async def remote_call(r: dict, kind: str, b: dict, job: dict, phase) -> dict:
                     raise RuntimeError(f"Couldn't copy the {kind} from {r['name']}.")
                 (SONGS_DIR if k == "song" else VIDEOS).joinpath(safe_name(name)).write_bytes(f.content)
     except httpx.HTTPError:
-        raise RuntimeError(f"Lost the connection to {r['name']}. Check that Orbit is still open on it.")
+        raise RuntimeError(f"Lost the connection to {r['name']}. Check that Nyvorra is still open on it.")
     finally:
         m.cancel()
     d["made_on"] = r["name"]
@@ -5038,10 +5140,10 @@ async def api_remote_file(kind: str = "", name: str = ""):
     return FileResponse(p) if p.exists() else Response(status_code=404)
 
 
-# ---------------- Apps (App mode: small desktop apps Orbit writes and checks) ----------------
+# ---------------- Apps (App mode: small desktop apps Nyvorra writes and checks) ----------------
 APPS = DATA / "apps"
 KIT_SRC = APP / "appkit.py"
-APP_PYTHON = os.environ.get("ORBIT_APP_PYTHON") or sys.executable     # Orbit's own Python (it has tkinter)
+APP_PYTHON = os.environ.get("ORBIT_APP_PYTHON") or sys.executable     # Nyvorra's own Python (it has tkinter)
 
 
 def _app_dir(app_id: str) -> Path | None:
@@ -5211,7 +5313,7 @@ async def api_app_build(request: Request):
         finally:
             shutil.rmtree(work, ignore_errors=True)
         if not best:
-            yield ev({"error": "Orbit tried 4 times but the app still had problems: " + "; ".join(problems[:2])
+            yield ev({"error": "Nyvorra tried 4 times but the app still had problems: " + "; ".join(problems[:2])
                                + " Try describing it a bit differently, or pick a stronger model.",
                       "code": code})
             return
@@ -5374,7 +5476,7 @@ async def models_pull(request: Request):
 @app.delete("/api/models/{name:path}")
 async def models_delete(name: str):
     if name in (CFG.get("models") or {}).values():
-        return JSONResponse({"error": "That's one of Orbit's main models. Pick a different default first."},
+        return JSONResponse({"error": "That's one of Nyvorra's main models. Pick a different default first."},
                             status_code=400)
     async with httpx.AsyncClient(timeout=30) as cl:
         r = await cl.request("DELETE", ollama_host() + "/api/delete", json={"model": name, "name": name})
@@ -5762,7 +5864,7 @@ def main() -> None:
         return
     if a.setup:
         sys.exit(run_setup(a))
-    if a.get_video:                    # the video model, for the Orbit that started this download
+    if a.get_video:                    # the video model, for the Nyvorra that started this download
         sys.exit(0 if download_video_model() else 2)
     if a.get_hd:                       # the HD picture model, for the app that started this download
         out = download_hd_model()
@@ -5770,9 +5872,9 @@ def main() -> None:
         sys.exit(0 if out else 2)
     if a.finish or a.finish_json:      # download whatever is still missing (the picture model)
         code, parts = finish_setup(save=a.finish)
-        if a.finish_json:              # for the Orbit that started this download
+        if a.finish_json:              # for the Nyvorra that started this download
             save_json(DATA / "picture-setup-result.json", {"code": code, "parts": parts})
-            print("ORBIT-FINISH " + json.dumps({"code": code, "parts": parts}), flush=True)
+            print("NYVORRA-FINISH " + json.dumps({"code": code, "parts": parts}), flush=True)
         sys.exit(code)
 
     import uvicorn
@@ -5787,7 +5889,7 @@ def main() -> None:
         except (OSError, ValueError):
             pass
     want = a.port or int(CFG.get("port") or 7860)
-    if restarted:      # an update restart: wait for the old Orbit to let go of its address
+    if restarted:      # an update restart: wait for the old Nyvorra to let go of its address
         for _ in range(60):
             with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
                 if not IS_WIN:
@@ -5802,15 +5904,15 @@ def main() -> None:
     print("  Starting the AI engine ...", end=" ", flush=True)
     print("ready" if start_ollama() else "not found (chat won't work until it is installed)")
     local = f"http://127.0.0.1:{PORT}"
-    print(f"\n  Orbit is running.  Keep this window open while you use it.")
+    print(f"\n  Nyvorra is running.  Keep this window open while you use it.")
     print(f"  On this {DEVICE:<3}: {local}")
-    print(f"  On a phone : press the phone button in Orbit and scan the QR code")
+    print(f"  On a phone : press the phone button in Nyvorra and scan the QR code")
     print(f"               (phone on the same Wi-Fi; link: {phone_url()})")
     print("  To quit    : " + ("press Control-C or close this window.\n" if IS_MAC else "close this window.\n"))
     if a.open and not restarted:
         threading.Timer(1.2, open_window, args=(local,)).start()
     if restarted:
-        print(f"  Updated to Orbit {VERSION}. Your open Orbit pages reconnect by themselves.\n")
+        print(f"  Updated to Nyvorra {VERSION}. Your open Nyvorra pages reconnect by themselves.\n")
     threading.Thread(target=background_checks, daemon=True).start()
     threading.Thread(target=peer_loop, daemon=True).start()
     threading.Thread(target=github_loop, daemon=True).start()
@@ -5826,14 +5928,14 @@ def main() -> None:
 
 
 def fix_shortcuts() -> str:
-    """Points the Orbit shortcuts (desktop, Start menu) at this copy of Orbit."""
+    """Points the Nyvorra shortcuts (desktop, Start menu) at this copy of Nyvorra."""
     if not IS_WIN:
         return ""
     target = str(ROOT / "Start Orbit.bat").replace("'", "''")
     root = str(ROOT).replace("'", "''")
     ps = ("$ws = New-Object -ComObject WScript.Shell; $out = @(); "
           "foreach ($d in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) { "
-          "  if (-not $d) { continue }; $p = Join-Path $d 'Orbit.lnk'; "
+          "  if (-not $d) { continue }; $p = Join-Path $d 'Nyvorra.lnk'; "
           "  if (Test-Path $p) { $l = $ws.CreateShortcut($p); "
           f"    if ($l.TargetPath -ne '{target}') {{ $l.TargetPath = '{target}'; $l.WorkingDirectory = '{root}'; "
           f"      $l.IconLocation = '{root}\\app\\ui\\orbit.ico,0'; $l.Save(); $out += $p }} }} }}; $out -join ';'")

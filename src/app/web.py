@@ -1,10 +1,10 @@
 """
-Orbit web access: search the web and read pages.
+Nyvorra web access: search the web and read pages.
 
 Two ways to search:
-  1. Through Ollama's web search (best results). Needs the free Ollama account Orbit Heavy uses.
+  1. Through Ollama's web search (best results). Needs the free Ollama account Nyvorra Heavy uses.
      The local Ollama server signs the request, so no API key is needed.
-  2. Without an account: Orbit reads the normal results pages of DuckDuckGo, Mojeek, Brave
+  2. Without an account: Nyvorra reads the normal results pages of DuckDuckGo, Mojeek, Brave
      and Yahoo, plus Wikipedia, and uses whichever works.
 """
 from __future__ import annotations
@@ -368,7 +368,7 @@ class Web:
         self.order = [e for e in working if e in ENGINES] + [e for e in DEFAULT_ORDER if e not in working]
 
     async def ollama_search(self, query: str, n: int) -> list[dict] | None:
-        """Ollama's own web search (needs the free account Orbit Heavy uses). None means unavailable."""
+        """Ollama's own web search (needs the free account Nyvorra Heavy uses). None means unavailable."""
         try:
             async with httpx.AsyncClient(timeout=25) as cl:
                 r = await cl.post(self.ollama_host() + "/api/experimental/web_search",

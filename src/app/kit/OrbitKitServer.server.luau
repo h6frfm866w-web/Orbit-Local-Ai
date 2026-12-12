@@ -1,6 +1,6 @@
 --!strict
 -- OrbitKitServer: loads OrbitKit on the server so its on-screen messages work, and (only while you
--- test in Roblox Studio) shows script errors on screen so you can paste them into Orbit to get them fixed.
+-- test in Roblox Studio) shows script errors on screen so you can paste them into Nyvorra to get them fixed.
 -- Lives in ServerScriptService. Nothing to change here.
 local RunService = game:GetService("RunService")
 local ScriptContext = game:GetService("ScriptContext")

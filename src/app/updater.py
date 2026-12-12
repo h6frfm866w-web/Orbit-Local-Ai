@@ -1,14 +1,14 @@
 """
-Orbit updates.
+Nyvorra updates.
 
-An update is a zip made by Orbit's author. It holds the new files, a list of them with their fingerprints
-(orbit-update.json), and a signature of that list (orbit-update.sig). Orbit only installs an update when
-the signature matches Orbit's update key below, so a changed or fake update file is refused.
+An update is a zip made by Nyvorra's author. It holds the new files, a list of them with their fingerprints
+(orbit-update.json), and a signature of that list (orbit-update.sig). Nyvorra only installs an update when
+the signature matches Nyvorra's update key below, so a changed or fake update file is refused.
 
 Updates arrive three ways:
   - Settings, Updates, "Install an update file" (on the computer or from the phone),
-  - automatically from another Orbit on the same Wi-Fi that already has a newer version,
-  - the Mac installer, when it finds an older Orbit on the Mac.
+  - automatically from another Nyvorra on the same Wi-Fi that already has a newer version,
+  - the Mac installer, when it finds an older Nyvorra on the Mac.
 
 Before anything is replaced, the new version is test-started in a temporary folder. The old files are kept
 in app/backup-<old version>/.
@@ -137,28 +137,28 @@ def newer(a: str, b: str) -> bool:
 def read_package(data: bytes) -> tuple[dict, dict[str, bytes]]:
     """Checks an update file. Returns (manifest, {path: contents}) or raises UpdateError."""
     if len(data) > MAX_SIZE:
-        raise UpdateError("That file is too big to be an Orbit update.")
+        raise UpdateError("That file is too big to be a Nyvorra update.")
     try:
         z = zipfile.ZipFile(io.BytesIO(data))
         names = set(z.namelist())
     except zipfile.BadZipFile:
-        raise UpdateError("That isn't an Orbit update file (it isn't a zip).")
+        raise UpdateError("That isn't a Nyvorra update file (it isn't a zip).")
     if MANIFEST not in names or SIGNATURE not in names:
-        raise UpdateError("That isn't an Orbit update file. Use an Orbit update file (Orbit-<version>.zip), "
-                          "not the full Orbit download.")
+        raise UpdateError("That isn't a Nyvorra update file. Use a Nyvorra update file (Orbit-<version>.zip), "
+                          "not the full Nyvorra download.")
     raw = z.read(MANIFEST)
     try:
         sig = bytes.fromhex(z.read(SIGNATURE).decode("ascii").strip())
     except ValueError:
         sig = b""
     if not ed25519_verify(PUBLIC_KEY, raw, sig):
-        raise UpdateError("This update file isn't signed with Orbit's update key, so it wasn't installed. "
+        raise UpdateError("This update file isn't signed with Nyvorra's update key, so it wasn't installed. "
                           "It may have been changed or damaged. Download it again.")
     man = json.loads(raw.decode("utf-8"))
     files: dict[str, bytes] = {}
     for path, info in (man.get("files") or {}).items():
         if not ALLOWED.match(path) or ".." in path:
-            raise UpdateError(f"The update contains a file Orbit doesn't allow ({path}).")
+            raise UpdateError(f"The update contains a file Nyvorra doesn't allow ({path}).")
         if path not in names:
             raise UpdateError(f"The update file is missing {path}. Download it again.")
         body = z.read(path)
@@ -183,7 +183,7 @@ def target(root: Path, path: str) -> Path | None:
 
 # ------------------------------------------------------------------------------------------ installing
 def test_start(root: Path, files: dict[str, bytes], python: str) -> tuple[bool, str]:
-    """Copies Orbit's code plus the new files into a temporary folder and checks the new version starts."""
+    """Copies Nyvorra's code plus the new files into a temporary folder and checks the new version starts."""
     tmp = Path(tempfile.mkdtemp(prefix="orbit-update-"))
     try:
         app = root / "app"
@@ -246,8 +246,8 @@ def apply(root: Path, man: dict, files: dict[str, bytes], old_version: str) -> d
                     dest.write_bytes(old)
             except OSError:
                 pass
-        raise UpdateError(f"Couldn't replace Orbit's files ({e}). Nothing was changed. Close other programs "
-                          "that might be using the Orbit folder and try again.")
+        raise UpdateError(f"Couldn't replace Nyvorra's files ({e}). Nothing was changed. Close other programs "
+                          "that might be using the Nyvorra folder and try again.")
     return {"changed": changed, "requirements_changed": req_changed, "backup": str(backup)}
 
 
@@ -275,7 +275,7 @@ def save_package(root: Path, data: bytes) -> Path:
 
 def pack_folder(folder: Path, out: Path) -> bool:
     """Rebuilds the signed update from an unzipped copy of it (the one-file download unzipped on a Mac), so
-    this Orbit can pass its version on to the others. Only works when every file is still exactly as signed."""
+    this Nyvorra can pass its version on to the others. Only works when every file is still exactly as signed."""
     try:
         raw = (folder / MANIFEST).read_bytes()
         sig = (folder / SIGNATURE).read_bytes()
@@ -296,7 +296,7 @@ def pack_folder(folder: Path, out: Path) -> bool:
 
 
 def current_package(root: Path, version: str) -> bytes | None:
-    """The signed update for the running version, if this Orbit has one."""
+    """The signed update for the running version, if this Nyvorra has one."""
     p = root / "app" / "update" / "current.zip"
     try:
         data = p.read_bytes()

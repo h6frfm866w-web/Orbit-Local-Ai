@@ -1,8 +1,8 @@
 """
-Orbit PC helper: finds common Windows problems and offers a short list of safe fixes.
+Nyvorra PC helper: finds common Windows problems and offers a short list of safe fixes.
 
 Rules this file keeps:
-  - Orbit only ever runs the fixes listed in fix_catalog(). The AI can suggest one by its id; it can never
+  - Nyvorra only ever runs the fixes listed in fix_catalog(). The AI can suggest one by its id; it can never
     write a command of its own.
   - Every fix says exactly what it will do before it runs, and the person waits 5 seconds and then agrees.
     The wait is checked here too, so it can't be skipped.
@@ -29,7 +29,7 @@ NO_WINDOW = 0x08000000 if IS_WIN else 0
 WAIT_SECONDS = 5
 TEMP_AGE_HOURS = 24
 
-# Pages of Windows Settings that Orbit may open. Opening a page changes nothing by itself.
+# Pages of Windows Settings that Nyvorra may open. Opening a page changes nothing by itself.
 PAGES = {
     "storage": ("ms-settings:storagesense", "Storage"),
     "startup": ("ms-settings:startupapps", "Startup apps"),
@@ -61,23 +61,23 @@ def temp_dir() -> Path:
 
 
 def fix_catalog() -> dict:
-    """Every fix Orbit can run: id -> {title, does}. Nothing outside this list ever runs."""
+    """Every fix Nyvorra can run: id -> {title, does}. Nothing outside this list ever runs."""
     out = {}
     for key, (_uri, name) in PAGES.items():
         out["open:" + key] = {
             "title": f"Open {name} in Windows Settings",
-            "does": f"Orbit opens the \"{name}\" page of Windows Settings on this PC. It doesn't change any "
+            "does": f"Nyvorra opens the \"{name}\" page of Windows Settings on this PC. It doesn't change any "
                     "setting. You decide what to press on that page.",
         }
     out["clean_temp"] = {
         "title": "Clear old temporary files",
-        "does": f"Orbit deletes files that are more than {TEMP_AGE_HOURS} hours old from your own Temp folder "
+        "does": f"Nyvorra deletes files that are more than {TEMP_AGE_HOURS} hours old from your own Temp folder "
                 f"({temp_dir()}). These are leftovers that apps no longer need. Files that are in use are "
                 "skipped. Nothing outside that folder is touched.",
     }
     out["flush_dns"] = {
         "title": "Clear the saved website addresses (DNS cache)",
-        "does": "Orbit runs the Windows command \"ipconfig /flushdns\". It clears the list of website addresses "
+        "does": "Nyvorra runs the Windows command \"ipconfig /flushdns\". It clears the list of website addresses "
                 "Windows remembers, which fixes some \"can't reach this site\" problems. Nothing else changes.",
     }
     return out
@@ -132,7 +132,7 @@ _fake_opened: list[str] = []
 def run(fix_id: str) -> dict:
     """Runs one fix from the catalog. Anything else is refused."""
     if fix_id not in fix_catalog():
-        return {"ok": False, "message": "Orbit doesn't have that fix."}
+        return {"ok": False, "message": "Nyvorra doesn't have that fix."}
     try:
         if fix_id.startswith("open:"):
             uri, name = PAGES[fix_id[5:]]
@@ -159,7 +159,7 @@ def run(fix_id: str) -> dict:
             return {"ok": True, "message": "Cleared the saved website addresses."}
     except Exception as e:
         return {"ok": False, "message": f"That didn't work: {type(e).__name__}: {e}"}
-    return {"ok": False, "message": "Orbit doesn't have that fix."}
+    return {"ok": False, "message": "Nyvorra doesn't have that fix."}
 
 
 def _temp_ok(d: Path) -> bool:
@@ -200,7 +200,7 @@ def temp_size() -> tuple[int, int]:
 def clean_temp() -> tuple[int, int, int]:
     d = temp_dir()
     if not _temp_ok(d):
-        raise RuntimeError("the Temp folder isn't where Orbit expects it, so nothing was deleted")
+        raise RuntimeError("the Temp folder isn't where Nyvorra expects it, so nothing was deleted")
     cutoff, n, freed, skipped = time.time() - TEMP_AGE_HOURS * 3600, 0, 0, 0
     for root, dirs, files in os.walk(d, topdown=False, followlinks=False):
         for f in files:
@@ -466,7 +466,7 @@ def with_fixes(result: dict) -> dict:
     return result
 
 
-ASK_SYSTEM = """You are Orbit's Windows helper. Someone has a problem on their own Windows PC and you help them fix it.
+ASK_SYSTEM = """You are Nyvorra's Windows helper. Someone has a problem on their own Windows PC and you help them fix it.
 
 About this PC: {facts}
 
@@ -477,7 +477,7 @@ How to answer:
 - Never tell them to edit the registry, delete files in the Windows or Program Files folders, turn off antivirus or the firewall, or download "driver updater", "cleaner" or "optimizer" tools.
 - If a step could lose their data, say so in that step. If it needs the app's maker or a repair shop, say so.
 
-Orbit has these ready-made fixes it can do for them after they agree:
+Nyvorra has these ready-made fixes it can do for them after they agree:
 {fixes}
 If one or more of these would really help with this problem, add one last line that starts with FIXES: followed by the ids, separated by commas (3 at most). If none fit, leave that line out."""
 

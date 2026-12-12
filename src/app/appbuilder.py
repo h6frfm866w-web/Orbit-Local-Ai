@@ -1,4 +1,4 @@
-"""App mode: Orbit writes small desktop apps in Python (tkinter windows) and checks them before saving.
+"""App mode: Nyvorra writes small desktop apps in Python (tkinter windows) and checks them before saving.
 
 Apps change files only through the kit (appkit.py, copied next to each app as orbit_appkit.py), which never
 deletes or overwrites anything and can undo every change. The checks here make sure the code sticks to that,
@@ -18,9 +18,9 @@ from pathlib import Path
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 KIT_DOC = """\
-import orbit_appkit as kit      # Orbit's kit. Use it for the window and for ANY change to files.
+import orbit_appkit as kit      # Nyvorra's kit. Use it for the window and for ANY change to files.
 
-Window and look (dark, like Orbit):
+Window and look (dark, like Nyvorra):
   root = kit.window("Title", "900x600")       # a tk.Tk() already styled; end main() with root.mainloop()
   kit.header(parent, "Big title", "one line explaining the app")   # packs itself at the top
   kit.button(parent, "Text", command, primary=False)   # returns a ttk.Button (you pack/grid it)
@@ -54,7 +54,7 @@ Changing files (never deletes or overwrites, every change can be undone):
 APP_SYSTEM = f"""You build small, good-looking desktop apps for Windows and Mac with Python 3 and tkinter.
 Write ONE complete Python file in a single ```python code block, then one short sentence on how to use the app.
 
-Rules (Orbit checks every one and refuses the app otherwise):
+Rules (Nyvorra checks every one and refuses the app otherwise):
 - Only Python's built-in modules plus orbit_appkit. No pip packages (no PIL, pandas, requests, PyQt ...).
 - Everything happens inside functions. The file ends with:
       if __name__ == "__main__":
@@ -66,7 +66,7 @@ Rules (Orbit checks every one and refuses the app otherwise):
 - Before moving, removing or renaming files: show the plan with kit.preview(root, plan) and only go ahead if it
   returns True. Offer an Undo button that calls kit.undo_last().
 - No internet, no subprocess, no os.system, no eval/exec.
-- Use ttk widgets, kit.window(), kit.header() and kit.button() so the app looks like Orbit: dark, clean, with
+- Use ttk widgets, kit.window(), kit.header() and kit.button() so the app looks like Nyvorra: dark, clean, with
   clear labels, a primary button for the main action, and a status line. Keep the window resizable.
 - Long jobs: update a status label and call root.update_idletasks() now and then so the window stays alive.
 - Write clear, working code: every name you use must be defined or imported; pick ONE of pack or grid inside
@@ -76,7 +76,7 @@ The kit:
 {KIT_DOC}"""
 
 FIX_SYSTEM = APP_SYSTEM + """
-You are fixing an app that didn't pass Orbit's checks. Return the WHOLE corrected file in one ```python block.
+You are fixing an app that didn't pass Nyvorra's checks. Return the WHOLE corrected file in one ```python block.
 Fix every problem listed. Keep everything else that works."""
 
 # What apps may not use (the kit does these things safely instead).
@@ -274,8 +274,8 @@ except Exception:
     lines = [l for l in tb.splitlines() if 'File "' + app + '"' in l or not l.startswith("  File")]
     problems.append("\n".join(lines[-8:]))
 for p in problems:
-    print("ORBIT-APP-PROBLEM " + p.replace("\n", "\\n"))
-print("ORBIT-APP-CHECKED")
+    print("NYVORRA-APP-PROBLEM " + p.replace("\n", "\\n"))
+print("NYVORRA-APP-CHECKED")
 """
 
 
@@ -293,9 +293,9 @@ def run_check(app_file: Path, kit_dir: Path, python: str, timeout: int = 40) -> 
                 "waiting forever; start long jobs from a button instead."]
     finally:
         script.unlink(missing_ok=True)
-    probs = [ln[len("ORBIT-APP-PROBLEM "):].replace("\\n", "\n") for ln in out.splitlines()
-             if ln.startswith("ORBIT-APP-PROBLEM ")]
-    if "ORBIT-APP-CHECKED" not in out and not probs:
+    probs = [ln[len("NYVORRA-APP-PROBLEM "):].replace("\\n", "\n") for ln in out.splitlines()
+             if ln.startswith("NYVORRA-APP-PROBLEM ")]
+    if "NYVORRA-APP-CHECKED" not in out and not probs:
         tail = "\n".join(out.strip().splitlines()[-6:])
         probs = [f"The app crashed while starting:\n{tail}" if tail else "The app crashed while starting."]
     nice = []
@@ -352,7 +352,7 @@ def fix_messages(ask: str, code: str, problems: list[str]) -> list[dict]:
     probs = "\n".join(f"- {p}" for p in problems)
     return [{"role": "system", "content": FIX_SYSTEM},
             {"role": "user", "content": f"The app should do this: {ask}\n\nThe file (line numbers on the left, "
-                                        f"not part of the code):\n{numbered}\n\nProblems Orbit found:\n{probs}\n\n"
+                                        f"not part of the code):\n{numbered}\n\nProblems Nyvorra found:\n{probs}\n\n"
                                         "Return the whole fixed file in one ```python block."}]
 
 
@@ -380,7 +380,7 @@ def save_app(apps_dir: Path, title: str, ask: str, code: str, kit_src: Path, int
     meta_file.write_text(json.dumps(meta, indent=1), encoding="utf-8")
     (d / "How to open.txt").write_text(textwrap.dedent(f"""\
         {title}
-        Made by Orbit. Open it from Orbit (App mode, My apps), or with Python 3:
+        Made by Nyvorra. Open it from Nyvorra (App mode, My apps), or with Python 3:
             python app.py
         Keep orbit_appkit.py next to app.py. The app never deletes files, and Undo puts its changes back.
         """), encoding="utf-8")
@@ -432,7 +432,7 @@ def app_zip(app_dir: Path) -> bytes:
 
 
 def starter_apps() -> dict[str, dict]:
-    """Apps that come with Orbit."""
+    """Apps that come with Nyvorra."""
     here = Path(__file__).resolve().parent
     return {"file-organizer": {"title": "File Organizer", "file": here / "starter_file_organizer.py",
                                "ask": "A file organizer that sorts a folder into Pictures, Videos, Music, Documents "

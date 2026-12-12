@@ -1,5 +1,5 @@
 """
-Orbit's 3D maker: the AI writes an OpenSCAD design, OpenSCAD turns it into an STL you can 3D print.
+Nyvorra's 3D maker: the AI writes an OpenSCAD design, OpenSCAD turns it into an STL you can 3D print.
 OpenSCAD (about 22 MB) downloads itself the first time 3D is used.
 """
 from __future__ import annotations
@@ -40,9 +40,9 @@ LANGUAGE_RULES = """How the OpenSCAD language works (it is NOT like Python or Ja
 - Loops: `for (i = [0 : 3])` or `for (p = [[0, 0], [5, 5]])`. if / else can choose between shapes.
 - Draw the final model at the end of the file by calling your modules."""
 
-# Ready-made, tested parts. Orbit adds this file to every design before building it, so the AI only has to
+# Ready-made, tested parts. Nyvorra adds this file to every design before building it, so the AI only has to
 # pick a part and its settings instead of inventing the shape (that's where designs used to go wrong).
-LIBRARY = r'''// ---------------------------------------------------------------- Orbit parts (built in)
+LIBRARY = r'''// ---------------------------------------------------------------- Nyvorra parts (built in)
 // Everything here sits on z = 0 and is centred on x = 0, y = 0. Vehicles face +X.
 
 // A box with all edges rounded (r = edge radius).
@@ -244,7 +244,7 @@ module orbit_rocket(height = 120, fins = 4) {
 }
 
 // A keychain tag with raised text and a ring hole. Lies flat.
-module orbit_keychain(text = "ORBIT", length = 60, height = 20, thickness = 3) {
+module orbit_keychain(text = "NYVORRA", length = 60, height = 20, thickness = 3) {
     difference() {
         union() {
             orbit_rounded_slab([length, height, thickness], height * 0.3);
@@ -267,10 +267,10 @@ module orbit_phone_stand(angle = 60, width = 80, phone_thickness = 12) {
         translate([x0 - 45 * lean - 1, -width * 0.15, 45]) cube([3, width * 0.3, 3]);
     }
 }
-// ---------------------------------------------------------------- end of Orbit parts
+// ---------------------------------------------------------------- end of Nyvorra parts
 '''
 
-PARTS_DOC = """Orbit has ready-made parts that always look right and print in one piece. ALWAYS use them for these
+PARTS_DOC = """Nyvorra has ready-made parts that always look right and print in one piece. ALWAYS use them for these
 things instead of building them yourself (they are already in the file, don't define them again):
   orbit_car(length = 120, style = "sports", width = 0, height = 0, wheel_d = 0,
             spoiler = undef, roof_rack = undef, bull_bar = undef, spare_wheel = undef)
@@ -278,7 +278,7 @@ things instead of building them yourself (they are already in the file, don't de
       0 or undef means "pick a good value". spoiler/roof_rack/bull_bar/spare_wheel: true or false.
   orbit_plane(length = 120, wing_span = 0, style = "jet")        style: "jet" or "prop"
   orbit_rocket(height = 120, fins = 4)
-  orbit_keychain(text = "ORBIT", length = 60, height = 20, thickness = 3)
+  orbit_keychain(text = "NYVORRA", length = 60, height = 20, thickness = 3)
   orbit_phone_stand(angle = 60, width = 80, phone_thickness = 12)
   orbit_wheel(d = 24, w = 10, spokes = 5)            a wheel with its axle along Y, centred on the origin
   orbit_rounded_box([x, y, z], r)   orbit_rounded_slab([x, y, z], r)   centred on x and y, from z = 0 up
@@ -323,7 +323,7 @@ Printing rules:
 Reply with one short sentence about the model, then the WHOLE file in one ```openscad code block.
 When asked for a change, send the complete updated file again."""
 
-FIX_SYSTEM = """You fix OpenSCAD files so they build in OpenSCAD 2021.01. Orbit's ready-made parts
+FIX_SYSTEM = """You fix OpenSCAD files so they build in OpenSCAD 2021.01. Nyvorra's ready-made parts
 (orbit_car, orbit_plane, orbit_rocket, orbit_keychain, orbit_phone_stand, orbit_wheel, orbit_rounded_box,
 orbit_rounded_slab) are already available; keep using them, don't define them again.
 Reply with ONLY the complete fixed file in one ```openscad code block.

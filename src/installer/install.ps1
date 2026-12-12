@@ -1,10 +1,10 @@
-# Orbit installer. Started by "Install Orbit.bat".
+# Nyvorra installer. Started by "Install Nyvorra.bat".
 # Safe to run again: every step checks what is already done and carries on from there.
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
-try { $Host.UI.RawUI.WindowTitle = 'Orbit installer' } catch {}
+try { $Host.UI.RawUI.WindowTitle = 'Nyvorra installer' } catch {}
 
 $Root = Split-Path -Parent $PSScriptRoot
 $App  = Join-Path $Root 'app'
@@ -52,9 +52,9 @@ Write-Host ' | | | | `__\ \ / / _ \ \/ / ' -ForegroundColor Magenta
 Write-Host ' | |_| | |   \ V /  __/>  <  ' -ForegroundColor Magenta
 Write-Host '  \___/|_|    \_/ \___/_/\_\   installer' -ForegroundColor White
 Write-Host ''
-Say '  This sets up Orbit, a local AI that runs on this PC. It downloads about 25 GB,'
+Say '  This sets up Nyvorra, a local AI that runs on this PC. It downloads about 25 GB,'
 Say '  so it can take an hour or more on slower internet. You can stop at any time and'
-Say '  run "Install Orbit.bat" again later: it carries on where it stopped.'
+Say '  run "Install Nyvorra.bat" again later: it carries on where it stopped.'
 
 # ------------------------------------------------------------------------------------------
 # Use at your own risk: asked once, before anything is downloaded.
@@ -63,7 +63,7 @@ $agreedBefore = (Test-Path $settingsFile) -and ((Get-Content $settingsFile -Raw 
 if (-not $agreedBefore) {
     Write-Host ''
     Say '  BEFORE YOU INSTALL - PLEASE READ' 'Yellow'
-    Say '  Orbit is free software provided AS IS, with NO WARRANTY. You use it at your own risk.'
+    Say '  Nyvorra is free software provided AS IS, with NO WARRANTY. You use it at your own risk.'
     Say '  - AI answers can be wrong or made up. Do not rely on them for medical, legal, money or safety decisions.'
     Say '  - It downloads 10 to 30 GB of AI models from other websites, each with its own licence.'
     Say '  - Making pictures and songs works the PC hard and makes it hot.'
@@ -83,23 +83,23 @@ if (-not $agreedBefore) {
 
 # ------------------------------------------------------------------------------------------
 Step 1 'Checking your PC'
-if (-not [Environment]::Is64BitOperatingSystem) { Quit 'Orbit needs 64-bit Windows 10 or 11.' }
+if (-not [Environment]::Is64BitOperatingSystem) { Quit 'Nyvorra needs 64-bit Windows 10 or 11.' }
 $build = [Environment]::OSVersion.Version.Build
-if ($build -lt 17763) { Quit 'Orbit needs Windows 10 (version 1809 or newer) or Windows 11.' }
+if ($build -lt 17763) { Quit 'Nyvorra needs Windows 10 (version 1809 or newer) or Windows 11.' }
 $drive = (Get-Item $Root).PSDrive
 $freeGB = [math]::Round($drive.Free / 1GB, 1)
-Say "  Orbit folder: $Root"
+Say "  Nyvorra folder: $Root"
 Say "  Free space on drive $($drive.Name): $freeGB GB"
 $already = 0
 try { $already = [math]::Round(((Get-ChildItem $Root -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum) / 1GB, 1) } catch {}
 if (($freeGB + $already) -lt 32) {
-    Say '  Orbit needs about 30 GB of free space when it is finished.' 'Yellow'
-    if (-not (Ask 'Continue anyway?')) { Quit 'Not enough free space. Move the Orbit folder to a drive with more room and run the installer again.' }
+    Say '  Nyvorra needs about 30 GB of free space when it is finished.' 'Yellow'
+    if (-not (Ask 'Continue anyway?')) { Quit 'Not enough free space. Move the Nyvorra folder to a drive with more room and run the installer again.' }
 }
 if ($Root -match 'OneDrive') {
     Say '  This folder is inside OneDrive, which would try to upload 25 GB of AI models.' 'Yellow'
-    Say '  It is better to move the Orbit folder somewhere like C:\Orbit first.' 'Yellow'
-    if (-not (Ask 'Install here anyway?')) { Quit 'Move the Orbit folder out of OneDrive (for example to C:\Orbit) and run the installer again.' }
+    Say '  It is better to move the Nyvorra folder somewhere like C:\Nyvorra first.' 'Yellow'
+    if (-not (Ask 'Install here anyway?')) { Quit 'Move the Nyvorra folder out of OneDrive (for example to C:\Nyvorra) and run the installer again.' }
 }
 
 # ------------------------------------------------------------------------------------------
@@ -153,7 +153,7 @@ if ($isNvidia -and $driver) {
 }
 
 # ------------------------------------------------------------------------------------------
-Step 3 'Getting a private copy of Python (only Orbit uses it)'
+Step 3 'Getting a private copy of Python (only Nyvorra uses it)'
 $uvDir = Join-Path $RT 'uv'
 $uv = Join-Path $uvDir 'uv.exe'
 if (-not (Test-Path $uv)) {
@@ -185,7 +185,7 @@ if (-not (Test-Path $py)) {
     & $uv python install 3.12 --python-preference only-managed
     if ($LASTEXITCODE -ne 0) { Quit 'Python could not be downloaded. Check your internet connection and run the installer again.' }
     & $uv venv $venv --python 3.12 --python-preference only-managed
-    if ($LASTEXITCODE -ne 0) { Quit 'Could not set up Python for Orbit.' }
+    if ($LASTEXITCODE -ne 0) { Quit 'Could not set up Python for Nyvorra.' }
 }
 Say '  Python is ready.' 'Green'
 
@@ -262,38 +262,38 @@ if ($setupCode -eq 1) { Quit 'The AI engine would not start. Look in app\data\ol
 if ($setupCode -ne 0 -and $setupCode -ne 2) { Quit "Downloading the models failed (code $setupCode)." }
 
 # ------------------------------------------------------------------------------------------
-Step 7 'Adding Orbit to your desktop and Start menu'
+Step 7 'Adding Nyvorra to your desktop and Start menu'
 try {
     $ws = New-Object -ComObject WScript.Shell
     foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
         if (-not $dir) { continue }
-        $lnk = $ws.CreateShortcut((Join-Path $dir 'Orbit.lnk'))
+        $lnk = $ws.CreateShortcut((Join-Path $dir 'Nyvorra.lnk'))
         $lnk.TargetPath = Join-Path $Root 'Start Orbit.bat'
         $lnk.WorkingDirectory = $Root
         $lnk.IconLocation = (Join-Path $App 'ui\orbit.ico') + ',0'
         $lnk.WindowStyle = 7
-        $lnk.Description = 'Orbit, local AI on your PC'
+        $lnk.Description = 'Nyvorra, local AI on your PC'
         $lnk.Save()
     }
-    Say '  Shortcut added: look for Orbit on your desktop.' 'Green'
-} catch { Say '  Could not add the shortcut. You can start Orbit with "Start Orbit.bat" instead.' 'Yellow' }
+    Say '  Shortcut added: look for Nyvorra on your desktop.' 'Green'
+} catch { Say '  Could not add the shortcut. You can start Nyvorra with "Start Orbit.bat" instead.' 'Yellow' }
 
 $size = 0
 try { $size = ((Get-ChildItem $Root -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum) / 1GB } catch {}
 Write-Host ''
 if ($setupCode -eq 2) {
-    Say '  Orbit is installed, but some downloads did not finish (see the messages above).' 'Yellow'
-    Say '  Run "Install Orbit.bat" again later to finish them. Everything else already works.' 'Yellow'
+    Say '  Nyvorra is installed, but some downloads did not finish (see the messages above).' 'Yellow'
+    Say '  Run "Install Nyvorra.bat" again later to finish them. Everything else already works.' 'Yellow'
 } else {
-    Say '  All done. Orbit is installed.' 'Green'
+    Say '  All done. Nyvorra is installed.' 'Green'
 }
-Say ("  Orbit uses {0:N1} GB in {1}" -f $size, $Root)
+Say ("  Nyvorra uses {0:N1} GB in {1}" -f $size, $Root)
 if ($bundled -eq 0) { Say '  (Its chat models are stored by your existing Ollama install, in your user folder.)' }
-Say '  Tip: the first time Orbit starts, Windows may ask about the firewall. Tick "Private networks"'
+Say '  Tip: the first time Nyvorra starts, Windows may ask about the firewall. Tick "Private networks"'
 Say '  and click Allow, so your phone can connect.'
 try { Stop-Transcript | Out-Null } catch {}
 Write-Host ''
-if (Ask 'Start Orbit now?') {
+if (Ask 'Start Nyvorra now?') {
     Start-Process -FilePath (Join-Path $Root 'Start Orbit.bat') -WorkingDirectory $Root -WindowStyle Minimized
 }
 exit 0
