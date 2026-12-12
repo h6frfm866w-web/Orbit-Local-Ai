@@ -67,6 +67,9 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .ed-badge.beta{display:inline-block;color:#fff;background:linear-gradient(135deg,#7c3aed,#a855f7);box-shadow:0 0 12px #8b5cf688}
 .ed-badge.alpha{display:inline-block;position:relative;color:#fff;background:#000;border:1px solid #fff;animation:edflash 1.1s steps(1) infinite}
 .ed-badge.admin{display:inline-block;color:#fff;background:linear-gradient(135deg,#dc2626,#f97316);box-shadow:0 0 12px #f9731688}
+.ed-badge.admin.am{background:linear-gradient(135deg,#9a3412,#c2410c);box-shadow:none}
+.ed-badge.admin.ap{background:linear-gradient(135deg,#7f1d1d,#dc2626 50%,#f97316);box-shadow:0 0 14px #ef4444aa}
+.ed-badge.c0z{display:inline-block;color:#fff;background:linear-gradient(120deg,#22d3ee,#8b5cf6,#ec4899,#f59e0b);box-shadow:0 0 16px #8b5cf6aa;letter-spacing:.14em}
 @keyframes edflash{50%{background:#fff;color:#000;border-color:#000}}
 .mem{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}.mem td,.mem th{padding:6px 5px;border-bottom:1px solid #ffffff14;text-align:left;vertical-align:top}.mem th{color:var(--muted,#999);font-weight:500}
 .mem .off{opacity:.5;text-decoration:line-through}
@@ -606,6 +609,24 @@ body.nx .modal.page .modal-body{padding:18px 28px 40px;scroll-behavior:smooth}
 .nx-web .bar{display:flex;gap:6px}
 .nx-web .bar .inp{flex:1}
 .nx-web iframe{flex:1;width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;min-height:60vh}
+/* Studio */
+body .modal.page.studio{grid-template-columns:1fr !important}
+.st{display:flex;flex-direction:column;gap:10px;height:100%}
+.st-top{display:flex;gap:8px;flex-wrap:wrap}.st-top select{flex:1;min-width:180px}
+.st-main{display:grid;grid-template-columns:170px 1fr 1fr;gap:10px;flex:1;min-height:340px}
+.st-files{border:1px solid var(--line);border-radius:12px;padding:6px;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.st-f{display:block;text-align:left;padding:6px 8px;border-radius:8px;font:12.5px var(--mono);color:var(--soft);word-break:break-all}
+.st-f:hover,.st-f.on{background:var(--hover);color:var(--text)}
+.st-edit{display:flex;flex-direction:column;min-width:0}
+.st-name{font:600 12px var(--mono);color:var(--muted);margin:0 0 4px}
+.st-edit textarea{flex:1;min-height:300px;width:100%;resize:none;font:13px/1.5 var(--mono);background:#0a0c10;color:#e6e6e6;border:1px solid var(--line);border-radius:12px;padding:10px;tab-size:2;white-space:pre;overflow:auto}
+.st-prev{display:flex;flex-direction:column;min-width:0}
+.st-prev iframe{flex:1;width:100%;min-height:300px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.st-ai{border-top:1px solid var(--line);padding-top:8px}
+.st-log{max-height:170px;overflow:auto;font-size:13.5px;display:grid;gap:6px;margin-bottom:6px}
+.st-log .md{font-size:13.5px}
+.st-you{color:var(--soft)}
+@media (max-width:900px){.st-main{grid-template-columns:1fr}.st-files{flex-direction:row;flex-wrap:wrap;max-height:90px}}
 </style>
 </head>
 <body>
@@ -622,7 +643,8 @@ body.nx .modal.page .modal-body{padding:18px 28px 40px;scroll-behavior:smooth}
     <button class="side-item" id="openTasks" data-i="pulse"><span>Task manager</span></button>
     <button class="side-item" id="openFix" data-i="wrench" hidden><span>Fix my PC</span></button>
     <button class="side-item" id="openWebWin" data-i="globe" hidden><span>Web window</span><span class="hint nx-tag">ADMIN</span></button>
-    <button class="side-item" id="openBios" data-i="gear" hidden><span>AI BIOS</span><span class="hint nx-tag">ADMIN</span></button>
+    <button class="side-item" id="openStudio" data-i="code" hidden><span>Studio</span><span class="hint nx-tag" style="color:var(--acc)">ALPHA</span></button>
+    <button class="side-item" id="openHelper" data-i="pulse" hidden><span>Helper</span><span class="hint nx-tag" style="color:#ef4444">ADMIN+</span></button>
     <div class="history" id="history"></div>
     <div class="side-foot">
       <button class="side-item" id="openPhone" data-i="phone"><span>Use on your phone</span></button>
@@ -698,7 +720,8 @@ body.nx .modal.page .modal-body{padding:18px 28px 40px;scroll-behavior:smooth}
               <button type="button" class="chip search-tog" id="talkBtn" data-i="mic" aria-pressed="false" title="Talk with Nyvorra out loud: it listens, answers, and listens again"><span class="lbl">Talk</span></button>
               <button type="button" class="chip search-tog nx-only" id="presetBtn" data-i="sparkles" title="Pick a preset: how the AI should answer" hidden><span class="lbl">Normal</span></button>
               <button type="button" class="chip search-tog nx-only" id="sourcesBtn" data-i="link" aria-pressed="false" title="Let the AI read your sources" hidden><span class="lbl">Sources</span></button>
-              <button type="button" class="chip search-tog nx-only" id="atBtn" title="Use a connector (@weather, @wiki, @gmail…)" hidden><b style="font-weight:700">@</b><span class="lbl">Connect</span></button>
+              <button type="button" class="chip search-tog nx-only" id="styleBtn" data-i="edit" title="Pick a style: how answers sound" hidden><span class="lbl">Style</span></button>
+              <button type="button" class="chip search-tog nx-only" id="atBtn" title="Ask with your Cyclone fan and temperature readings" hidden><b style="font-weight:700">@</b><span class="lbl">Cyclone</span></button>
               <input type="file" id="photoIn" accept="image/*" capture="environment" hidden>
               <div class="modes" id="modes" role="tablist" aria-label="Mode"></div>
               <button type="submit" class="send" id="sendBtn" aria-label="Send" disabled></button>
@@ -1604,7 +1627,7 @@ async function runAssistant(){
     const nx = !!(S.info && S.info.features);
     const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
       body: JSON.stringify({ mode: sm, messages: historyForModel(sm), choice: currentChoice(), search: useSearch, voice: Talk.on || undefined,
-        preset: nx && typeof NX !== 'undefined' ? NX.preset : undefined, sources: nx && typeof NX !== 'undefined' && NX.sources ? true : undefined }) });
+        preset: nx && typeof NX !== 'undefined' ? NX.preset : undefined, style: nx && typeof NX !== 'undefined' ? NX.style : undefined, sources: nx && typeof NX !== 'undefined' && NX.sources ? true : undefined }) });
     if (res.status === 401){ location.reload(); return; }
     await readEvents(res, d => {
       if (d.error){ m.error = d.error; if (d.signin) m.signin = true; return; }
@@ -2517,7 +2540,7 @@ async function openGames(){
 
 
 /* ============================== editions: Nyvorra, Beta, Alpha ============================== */
-const ED_BADGE = { 'standard': ['', ''], beta: ['beta', 'BETA'], alpha: ['alpha', 'ALPHA'], admin: ['admin', 'ADMIN'] };
+const ED_BADGE = { 'standard': ['', ''], beta: ['beta', 'BETA'], alpha: ['alpha', 'ALPHA'], 'admin-': ['admin am', 'ADMIN-'], admin: ['admin', 'ADMIN'], 'admin+': ['admin ap', 'ADMIN+'], c0z: ['c0z', 'C-0Z'] };
 const edBadge = ed => { const [c, t] = ED_BADGE[ed] || ['', '']; return t ? `<span class="ed-badge ${c}" style="display:inline-block">${t}</span>` : ''; };
 function applyEdition(){
   const ed = (S.info && S.info.edition) || 'standard';
@@ -2531,7 +2554,7 @@ function applyEdition(){
   if (!pics && S.mode === 'imagine' && typeof setMode === 'function'){ try{ setMode('chat'); }catch(e){} }
   if (typeof nxApply === 'function') nxApply();
 }
-const LEVEL_NAME = { alpha: 'Nyvorra Alpha', 'admin-': 'Nyvorra Alpha', admin: 'Nyvorra Admin' };
+const LEVEL_NAME = { alpha: 'Nyvorra Alpha', 'admin-': 'Nyvorra Admin-', admin: 'Nyvorra Admin', 'admin+': 'Nyvorra Admin+', c0z: 'Nyvorra C-0Z' };
 const fmtDate = t => t ? new Date(t * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'never';
 function inviteMail(m, e){
   const lvl = LEVEL_NAME[m.level] || 'Nyvorra Alpha';
@@ -2554,7 +2577,7 @@ function inviteMail(m, e){
 async function drawEdition(body){
   const box = body.querySelector('#edField'); if (!box) return;
   let e; try{ e = await api('/api/edition'); }catch(err){ box.innerHTML = ''; return; }
-  const rankOf = k => ['standard', 'beta', 'alpha', 'admin'].indexOf(k);
+  const rankOf = k => ['standard', 'beta', 'alpha', 'admin-', 'admin', 'admin+', 'c0z'].indexOf(k);
   const card = (k, title, txt) => `<div class="ed-card ${e.edition === k ? 'on' : ''}"><b>${title}${e.edition === k ? ' &middot; yours' : ''}</b>${txt}</div>`;
   const codeInfo = e.code ? (e.code.level ? `Your code gives <b style="color:var(--text)">${esc(LEVEL_NAME[e.code.level] || e.code.level)}</b>${e.code.expires ? ` until ${fmtDate(e.code.expires)}` : ''}.` : `<span style="color:#f87171">${esc(e.code.message)}</span>`) : '';
   box.innerHTML = `<div class="lbl">Nyvorra v${esc(e.display_version)}</div>
@@ -2563,7 +2586,10 @@ async function drawEdition(body){
       ${card('standard', 'Nyvorra', 'Chat, code, songs, games and apps.')}
       ${card('beta', 'Beta ' + edBadge('beta'), 'Free. Adds the picture and video maker.')}
       ${card('alpha', 'Alpha ' + edBadge('alpha'), 'Adds Fix my PC and the 3D maker. Needs an access code.')}
-      ${card('admin', 'Admin ' + edBadge('admin'), 'Everything in Alpha, plus Sovrix (the strongest model your computer can run), speed modes and no wait in Fix my PC. Needs an admin code.')}
+      ${card('admin-', 'Admin- ' + edBadge('admin-'), 'Alpha, plus Sovrix (the strongest model your computer can run) and speed modes.')}
+      ${card('admin', 'Admin ' + edBadge('admin'), 'Admin-, plus no wait in Fix my PC, real model names, what the AI did, and the web window.')}
+      ${card('admin+', 'Admin+ ' + edBadge('admin+'), 'Admin, plus the Helper: tasks that run by themselves at a set time.')}
+      ${card('c0z', 'C-0Z ' + edBadge('c0z'), 'The top rank: everything Nyvorra has.')}
     </div>
     <div class="row" style="flex-wrap:wrap;gap:10px">
       ${e.edition === 'standard' ? '<button class="btn primary" id="edBeta">Join Beta (free)</button>' : ''}
@@ -2586,7 +2612,7 @@ async function drawEdition(body){
       <div class="lbl">Owner tools</div>
       <p class="help">Make Alpha or Admin codes, see who has access, take it away, and email invites. Codes are signed with your owner key, which is only on this computer.</p>
       <div class="row" style="gap:8px;flex-wrap:wrap">
-        <select id="ownLevel"><option value="alpha">Alpha code</option><option value="admin">Admin code (Sovrix)</option></select>
+        <select id="ownLevel"><option value="alpha">Alpha code</option><option value="admin-">Admin- code</option><option value="admin">Admin code</option><option value="admin+">Admin+ code</option><option value="c0z">C-0Z code (top rank)</option></select>
         <select id="ownKind"><option value="invite">Email invite (first computer)</option><option value="id">For one Computer ID</option></select>
         <select id="ownDays"><option value="0">Access forever</option><option value="1">1 day</option><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="365">1 year</option></select>
       </div>
@@ -2620,7 +2646,7 @@ async function drawEdition(body){
     q('#ownList').innerHTML = `<table class="mem"><tr><th>Who</th><th>Level</th><th>Computer</th><th>Ends</th><th></th></tr>` + ms.map(m => {
       const ended = m.expires && m.expires < r.now;
       const state = m.revoked ? 'withdrawn' : ended ? 'ended' : 'active';
-      return `<tr class="${state !== 'active' ? 'off' : ''}"><td>${esc(m.name || '—')}<br><small>${esc(m.email || '')}</small></td><td>${edBadge(m.level === 'admin' ? 'admin' : 'alpha')}</td>
+      return `<tr class="${state !== 'active' ? 'off' : ''}"><td>${esc(m.name || '—')}<br><small>${esc(m.email || '')}</small></td><td>${edBadge(ED_BADGE[m.level] ? m.level : 'alpha')}</td>
         <td><small>${m.computer_id ? esc(m.computer_id) : 'invite' + (m.use_by ? ', use by ' + fmtDate(m.use_by) : '')}</small></td><td><small>${fmtDate(m.expires)}<br>${state}</small></td>
         <td style="white-space:nowrap"><button class="chip sm" data-copy="${esc(m.id)}">Copy</button> ${m.email ? `<a class="chip sm" data-mail="${esc(m.id)}" target="_blank" rel="noopener">Email</a>` : ''} <button class="chip sm" data-rev="${esc(m.id)}" data-to="${m.revoked ? 0 : 1}">${m.revoked ? 'Give back' : 'Withdraw'}</button></td></tr>`;
     }).join('') + '</table>';
@@ -2708,7 +2734,8 @@ async function openSettings(){
     <div class="field"><div class="lbl">About Nyvorra</div>
       <p class="help">Nyvorra is free, made by one person, and provided as is with no warranty: you agreed to use it at your own risk${st.agreed && st.agreed.when ? ' on ' + esc(String(st.agreed.when).replace('T', ' ')) : ''}. AI can be wrong, so check what it makes.</p>
       <div class="row" style="flex-wrap:wrap;gap:10px">
-        <a class="btn" href="https://h6frfm866w-web.github.io/Orbit-Local-Ai/" target="_blank" rel="noopener">Website</a>
+        ${info.local && (info.platform === 'win32' || info.platform === 'darwin') ? `<button class="btn primary" id="pinBtn">${I.plus}${info.platform === 'darwin' ? 'Keep in Dock' : 'Pin to taskbar'}</button>` : ''}
+        <a class="btn" href="https://h6frfm866w-web.github.io/nyvorra/" target="_blank" rel="noopener">Website</a>
         <a class="btn" href="https://h6frfm866w-web.github.io/Orbit-Local-Ai/terms.html" target="_blank" rel="noopener">Terms</a>
         <a class="btn" href="https://h6frfm866w-web.github.io/Orbit-Local-Ai/privacy.html" target="_blank" rel="noopener">Privacy</a>
         <a class="btn" href="https://ko-fi.com/voltbench" target="_blank" rel="noopener" style="background:#ff5e5b;color:#fff;border:0">&#9749; Support me on Ko-fi</a>
@@ -2738,6 +2765,8 @@ async function openSettings(){
       ${info.fix && info.fix.available ? `<br><button class="chip sm" style="margin-top:10px" id="openFixSet">${I.wrench}Fix my PC (Windows helper)</button>` : ''}
     </div>`;
   api('/api/storage').then(r => { const el = body.querySelector('#gb'); if (el) el.textContent = r.gb; }).catch(() => {});
+  if (body.querySelector('#pinBtn')) body.querySelector('#pinBtn').onclick = async () => {
+    try{ const r = await api('/api/pin', { method: 'POST', body: {} }); modal('Pin Nyvorra', `<p class="help" style="font-size:15px">${esc(r.how)}</p>`); }catch(e){ toast(e.message); } };
   if (S.info && S.info.features) nxSettingsPage(body);
   drawEdition(body); drawFeedback(body);
   const save = async patch => { try{ const s2 = await api('/api/settings', { method: 'PUT', body: patch }); S.info.settings = s2; }catch(e){ toast(e.message); } };
@@ -3262,7 +3291,7 @@ async function init(){
 init();
 
 /* ============================== v1.7: Alpha and Admin features ============================== */
-var NX = { x: null, preset: store.get('nxPreset', 'none'), sources: !!store.get('nxSources', false), loading: false };
+var NX = { x: null, preset: store.get('nxPreset', 'none'), style: store.get('nxStyle', 'normal'), sources: !!store.get('nxSources', false), loading: false };
 const nxF = () => !!(S.info && S.info.features), nxA = () => !!(S.info && S.info.admin);
 async function nxLoad(){
   if (!nxF()){ NX.x = null; return; }
@@ -3281,12 +3310,19 @@ function nxApply(){
   document.querySelectorAll('.nx-only').forEach(x => x.hidden = !f);
   document.querySelectorAll('#modes [data-mode="web"],#modes [data-mode="photo"]').forEach(x => x.hidden = !f);
   if (!f && (S.mode === 'web' || S.mode === 'photo')){ try{ setMode('chat'); }catch(e){} }
-  const ww = $('#openWebWin'), bb = $('#openBios'); if (ww) ww.hidden = !a; if (bb) bb.hidden = !a;
+  $('#openWebWin').hidden = !a; $('#openStudio').hidden = !f; $('#openHelper').hidden = !(S.info && S.info.admin_plus);
   if (f && !NX.x && !NX.loading){ NX.loading = true; nxLoad().finally(() => { NX.loading = false; }); }
   nxSyncChips();
 }
 function nxPresetName(){ const p = ((NX.x && NX.x.presets) || []).find(x => x.id === NX.preset); return p ? p.name : 'Normal'; }
+function nxStyleName(){ const p = ((NX.x && NX.x.styles) || []).find(x => x.id === NX.style); return p && p.id !== 'normal' ? p.name : 'Style'; }
+function nxStylePick(){
+  const ps = (NX.x && NX.x.styles) || [];
+  nxPop($('#styleBtn'), '<div class="pop-note">How should answers sound?</div>' + ps.map(p => `<button class="it ${p.id === NX.style ? 'on' : ''}" data-s="${esc(p.id)}"><b>${esc(p.name)}</b><small>${esc(p.blurb)}</small></button>`).join(''),
+    pop => pop.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { NX.style = b.dataset.s; store.set('nxStyle', NX.style); nxSyncChips(); pop.remove(); toast(`Style: ${b.querySelector('b').textContent}`); }));
+}
 function nxSyncChips(){
+  const yb = $('#styleBtn'); if (yb){ yb.querySelector('.lbl').textContent = nxStyleName(); yb.setAttribute('aria-pressed', NX.style !== 'normal'); }
   const pb = $('#presetBtn'); if (pb){ pb.querySelector('.lbl').textContent = nxPresetName(); pb.setAttribute('aria-pressed', NX.preset !== 'none'); }
   const sb = $('#sourcesBtn'); if (sb){ const n = ((NX.x && NX.x.sources) || []).filter(s => s.on !== false).length; sb.querySelector('.lbl').textContent = `Sources${n ? ' ' + n : ''}`; sb.setAttribute('aria-pressed', NX.sources); }
 }
@@ -3307,20 +3343,10 @@ function nxPresetPick(){
     pop => pop.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { NX.preset = b.dataset.p; store.set('nxPreset', NX.preset); nxSyncChips(); pop.remove(); toast(`Preset: ${nxPresetName()}`); }));
 }
 function nxConnPick(){
-  const cat = (NX.x && NX.x.catalog) || [];
-  const draw = (pop, q) => {
-    const ql = (q || '').toLowerCase();
-    const list = cat.filter(c => !ql || (c.id + ' ' + c.name + ' ' + c.desc + ' ' + c.cat).toLowerCase().includes(ql)).slice(0, 80);
-    pop.querySelector('.list').innerHTML = list.map(c => `<button class="it" data-c="${esc(c.id)}"><b>@${esc(c.id)} · ${esc(c.name)}</b><small>${esc(c.desc)}</small></button>`).join('') || '<div class="pop-note">No connector matches.</div>';
-    pop.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
-      const inp = $('#input'); inp.value = `@${b.dataset.c} ` + inp.value.replace(/^\s*@\w+\s*/, ''); inp.focus(); autoGrow(); updateSend(); pop.remove();
-    });
-  };
-  nxPop($('#atBtn'), `<input class="inp" placeholder="Search ${cat.length} connectors" id="nxConnQ"><div class="list"></div>`, pop => {
-    draw(pop, ''); const qi = pop.querySelector('#nxConnQ'); qi.focus(); qi.oninput = () => draw(pop, qi.value);
-  });
+  const inp = $('#input'); inp.value = '@cyclone ' + inp.value.replace(/^\s*@\w+\s*/, ''); inp.focus(); autoGrow(); updateSend();
+  toast('Ask about your fans or temperatures. Cyclone has to be open.');
 }
-const NX_KIND = { model: 'Model', preset: 'Preset', connector: 'Connector', source: 'Source', see: 'Seeing' };
+const NX_KIND = { model: 'Model', preset: 'Preset', connector: 'Connector', source: 'Source', see: 'Seeing', check: 'Checked' };
 function nxTraceHtml(m, streaming){
   if (!nxA() || m.role !== 'assistant') return '';
   const items = (m.trace || []).map(t => `<li><i>${esc(NX_KIND[t.kind] || t.kind)}</i><span>${esc(t.text)}${t.detail ? `<pre>${esc(t.detail)}</pre>` : ''}</span></li>`);
@@ -3348,8 +3374,6 @@ async function nxSettingsPage(body){
   const provs = (x.providers || []).map(p => `<div class="nx-card"><b>${esc(p.name)}</b><small>${esc(p.blurb)}</small>
       <div class="nx-row"><input class="inp" type="password" placeholder="${p.key ? 'Saved: ' + esc(p.key) : 'Paste your free key'}" data-key="${esc(p.id)}" autocomplete="off"></div>
       <div class="nx-row"><button class="chip sm" data-save="${esc(p.id)}">Save</button>${p.key ? `<button class="chip sm" data-del="${esc(p.id)}">Remove</button><small class="nx-ok">${p.models} models</small>` : `<a class="chip sm" href="${esc(p.key_url)}" target="_blank" rel="noopener">Get a free key</a>`}</div></div>`).join('');
-  const cats = {}; (x.catalog || []).filter(c => c.cat !== 'Your accounts').forEach(c => (cats[c.cat] = cats[c.cat] || []).push(c));
-  const catalog = Object.entries(cats).map(([k, list]) => `<div class="nx-cat">${esc(k.toUpperCase())} · ${list.length}</div><div class="nx-grid">${list.map(c => `<div class="nx-card"><b>@${esc(c.id)}</b><small>${esc(c.desc)}</small></div>`).join('')}</div>`).join('');
   const srcs = (x.sources || []).map(s => `<div class="nx-card ${s.on !== false ? 'on' : ''}"><b>${esc(s.title || s.value)}</b><small>${s.kind === 'url' ? esc(s.value) : 'Note'} · ${s.chars.toLocaleString()} characters</small>
       <div class="nx-row"><button class="chip sm" data-stog="${esc(s.id)}">${s.on !== false ? 'Turn off' : 'Turn on'}</button><button class="chip sm" data-sdel="${esc(s.id)}">Delete</button></div></div>`).join('') || '<p class="help">No sources yet.</p>';
   const pics = ((x.pictures && x.pictures.models) || []).map(m => `<div class="nx-card ${x.pictures.current === m.repo ? 'on' : ''}"><b>${esc(m.label)}</b><small>${esc(m.blurb)}${a ? ' · ' + esc(m.repo) : ''}</small>
@@ -3361,17 +3385,12 @@ async function nxSettingsPage(body){
     + nxSec('sources', 'Sources', `<p class="help">Links or notes the AI reads before answering, when the Sources button under the message box is on. Pages are read once when you add them.</p>
       <div class="nx-row"><input class="inp" id="nxSrcVal" placeholder="Paste a link (https://...) or type a note"><button class="btn primary" id="nxSrcAdd">Add</button></div><div class="nx-grid" style="margin-top:12px">${srcs}</div>`)
     + nxSec('ai', 'More AI (other companies, free)', `<p class="help">Free AI from other companies. Make a free account, get a key, paste it here. Their models then show up in the model menu. Messages to these models go to that company's servers, not just your ${DEV()}. Free plans have daily limits.</p><div class="nx-grid">${provs}</div>`)
-    + nxSec('connectors', 'Connectors', `<p class="help">Type <b>@name</b> at the start of a message (or press <b>@ Connect</b>) and the AI gets fresh info from that connector, like <b>@weather Moncton</b> or <b>@wiki black holes</b>. ${(x.catalog || []).length} connectors.</p>
-      <div class="nx-cat">YOUR ACCOUNTS</div><div class="nx-grid">
-        <div class="nx-card"><b>Gmail ${x.gmail && x.gmail.connected ? '<span class="nx-ok">· connected</span>' : ''}</b><small>Reads only: Nyvorra never sends or deletes email. Use an <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">app password</a> (needs 2-step verification), not your normal password. It's saved only on this ${DEV()}.</small>
-          <div class="nx-row"><input class="inp" id="nxGmUser" placeholder="you@gmail.com" value="${esc((x.gmail && x.gmail.user) || '')}"></div>
-          <div class="nx-row"><input class="inp" id="nxGmPw" type="password" placeholder="16-letter app password" autocomplete="off"></div>
-          <div class="nx-row"><button class="chip sm" id="nxGmSave">Connect</button>${x.gmail && x.gmail.connected ? '<button class="chip sm" id="nxGmDel">Disconnect</button>' : ''}</div></div>
-        <div class="nx-card"><b>Cyclone</b><small>Fan speeds and temperatures from your Cyclone app on this ${DEV()}. Cyclone has to be open.</small><div class="nx-row"><button class="chip sm" id="nxCyc">Test it</button><small id="nxCycOut"></small></div></div>
-      </div>${catalog}`)
+    + nxSec('styles', 'Styles', `<p class="help">How answers sound. Pick one here or with the Style button under the message box.</p><div class="nx-grid">${(x.styles || []).map(p => `<button class="nx-card ${p.id === NX.style ? 'on' : ''}" data-style="${esc(p.id)}" style="text-align:left"><b>${esc(p.name)}</b><small>${esc(p.blurb)}</small></button>`).join('')}</div>`)
+    + nxSec('connectors', 'Connector: Cyclone', `<p class="help">Type <b>@cyclone</b> at the start of a message (or press the <b>@ Cyclone</b> button) and the AI gets your fan speeds and temperatures from Cyclone on this ${DEV()}.</p>
+      <div class="nx-grid"><div class="nx-card"><b>Cyclone</b><small>Cyclone has to be open.</small><div class="nx-row"><button class="chip sm" id="nxCyc">Test it</button><small id="nxCycOut"></small></div></div></div>`)
     + nxSec('pictures', 'Picture models', `<p class="help">Switch the picture maker. A new model downloads once (2-4 GB). The safe-picture filter is used with every model. <span id="nxPicState">${x.pictures && x.pictures.message ? esc(x.pictures.message) : ''}</span></p><div class="nx-grid">${pics}</div>`)
     + nxSec('which', a ? 'Which model is which' : 'Your models', `<p class="help">${a ? 'The real model behind each name, and which company made it.' : 'The models in your model menu.'}</p><div class="nx-grid">${which}</div>`)
-    + (a ? nxSec('admintools', 'Admin tools', `<p class="help">Raw engine settings, and a web window that loads pages through this ${DEV()} (it works from your phone too, no Chrome or Edge needed).</p><div class="nx-row"><button class="btn primary" id="nxOpenBios">${I.gear}Open the AI BIOS</button><button class="btn" id="nxOpenWeb">${I.globe}Open the web window</button></div>`, true) : '');
+    + (a ? nxSec('admintools', 'Admin tools', `<p class="help">A web window that loads pages through this ${DEV()} (it works from your phone too, no Chrome or Edge needed).</p><div class="nx-row"><button class="btn" id="nxOpenWeb">${I.globe}Open the web window</button></div>`, true) : '');
   const wrap = document.createElement('div'); wrap.innerHTML = html;
   body.prepend(...wrap.children);
   // the side menu
@@ -3398,15 +3417,12 @@ async function nxSettingsPage(body){
     b.disabled = true; b.textContent = 'Checking';
     try{ const r = await api('/api/x/key', { method: 'POST', body: { provider: b.dataset.save, key: k } }); redo(`Key works: ${r.models} models added to the model menu`); }catch(e){ toast(e.message); b.disabled = false; b.textContent = 'Save'; } });
   body.querySelectorAll('[data-del]').forEach(b => b.onclick = () => api('/api/x/key', { method: 'POST', body: { provider: b.dataset.del, key: '' } }).then(() => redo('Key removed')).catch(e => toast(e.message)));
-  q('#nxGmSave').onclick = async () => { const b = q('#nxGmSave'); b.disabled = true; b.textContent = 'Checking';
-    try{ await api('/api/x/gmail', { method: 'POST', body: { user: q('#nxGmUser').value, pw: q('#nxGmPw').value } }); redo('Gmail connected. Try: @gmail newest'); }catch(e){ toast(e.message); b.disabled = false; b.textContent = 'Connect'; } };
-  if (q('#nxGmDel')) q('#nxGmDel').onclick = () => api('/api/x/gmail', { method: 'POST', body: { remove: true } }).then(() => redo('Gmail disconnected'));
+  body.querySelectorAll('[data-style]').forEach(b => b.onclick = () => { NX.style = b.dataset.style; store.set('nxStyle', NX.style); nxSyncChips(); body.querySelectorAll('[data-style]').forEach(x => x.classList.toggle('on', x === b)); toast('Style saved'); });
   q('#nxCyc').onclick = async () => { const o = q('#nxCycOut'); o.textContent = 'Checking…';
     try{ const r = await api('/api/x/connector', { method: 'POST', body: { id: 'cyclone' } }); const d = JSON.parse(r.text); const mt = d.metrics || {};
       o.innerHTML = `<span class="nx-ok">Connected.</span> CPU ${mt.cpu_temp ?? '?'}°C, GPU ${mt.gpu_temp ?? '?'}°C, ${(d.fans || []).length} fans`; }catch(e){ o.innerHTML = `<span class="nx-bad">${esc(e.message)}</span>`; } };
   body.querySelectorAll('[data-pic]').forEach(b => b.onclick = async () => { b.disabled = true;
     try{ const r = await api('/api/x/picture', { method: 'POST', body: { repo: b.dataset.pic } }); if (r.switched){ redo('Picture model switched'); refreshInfo(); } else { toast('Downloading the picture model. It switches by itself when it finishes.'); nxPicPoll(body); } }catch(e){ toast(e.message); b.disabled = false; } });
-  if (q('#nxOpenBios')) q('#nxOpenBios').onclick = () => nxBios();
   if (q('#nxOpenWeb')) q('#nxOpenWeb').onclick = () => nxWebWindow();
 }
 async function nxPicPoll(body){
@@ -3416,25 +3432,6 @@ async function nxPicPoll(body){
     const el = body.querySelector('#nxPicState'); if (el) el.textContent = x.pictures.message || '';
     if (x.pictures.state !== 'running'){ NX.x = x; refreshInfo(); return; }
   }
-}
-
-/* ---------- Admin: AI BIOS ---------- */
-async function nxBios(){
-  await nxLoad(); const x = NX.x || {}; const b = x.bios || {}; const f = x.bios_fields || {};
-  const info = S.info || {};
-  const { body, close } = modal('NYVORRA AI BIOS SETUP UTILITY', `<div class="bios">
-    <div class="hint">${esc(DEV())}: ${esc((info.gpu && info.gpu.name) || 'no NVIDIA card')} · ${Math.round(info.memory_gb || 0)} GB usable · v${esc(info.display_version || '')} (${esc(info.version || '')})<br>Empty = Nyvorra decides. These only change how answers are made. They can make answers slower or the PC run out of memory.</div>
-    <div class="bios-grid">${Object.entries(f).map(([k, label]) => `<label for="bios_${k}">${esc(label)}</label><input id="bios_${k}" data-b="${k}" value="${b[k] ?? ''}" inputmode="decimal">`).join('')}</div>
-    <label style="display:block;margin-top:12px;color:#ffff7a">Extra instructions for every answer</label>
-    <textarea id="bios_sys" maxlength="4000">${esc(b.system_extra || '')}</textarea>
-    <div class="hint">F10 = Save &amp; Exit · F9 = Defaults · Esc = Exit</div>
-    <div class="row" style="gap:10px"><button class="bios-btn" id="biosSave">F10 Save &amp; Exit</button><button class="bios-btn" id="biosReset">F9 Load defaults</button></div></div>`);
-  body.closest('.modal').classList.add('bios');
-  const save = async () => { const o = { system_extra: body.querySelector('#bios_sys').value }; body.querySelectorAll('[data-b]').forEach(i => o[i.dataset.b] = i.value.trim());
-    try{ await api('/api/x/admin/bios', { method: 'POST', body: o }); toast('BIOS saved'); nxLoad(); close(); }catch(e){ toast(e.message); } };
-  const reset = async () => { try{ await api('/api/x/admin/bios', { method: 'POST', body: { reset: true } }); toast('BIOS defaults loaded'); nxLoad(); close(); }catch(e){ toast(e.message); } };
-  body.querySelector('#biosSave').onclick = save; body.querySelector('#biosReset').onclick = reset;
-  body.closest('.modal').addEventListener('keydown', e => { if (e.key === 'F10'){ e.preventDefault(); save(); } if (e.key === 'F9'){ e.preventDefault(); reset(); } });
 }
 
 /* ---------- Admin: web window ---------- */
@@ -3451,6 +3448,112 @@ function nxWebWindow(start){
   if (start) go(); else inp.focus();
 }
 
+/* ---------- Studio (Alpha and up): web games, websites and Python apps with live preview ---------- */
+const ST = { pid: null, files: {}, cur: null, preview: '', kind: 'webgame' };
+async function nxStudio(){
+  const { body } = modal('Studio', `<div class="st">
+    <div class="st-top"><select id="stProj" class="inp"></select><button class="chip sm" id="stNew">${I.plus}New project</button><button class="chip sm" id="stZip">${I.download}Download zip</button><button class="chip sm" id="stDel">${I.trash}Delete</button></div>
+    <div class="st-main">
+      <div class="st-files"><div id="stFiles"></div><button class="chip sm" id="stAddFile">${I.plus}File</button></div>
+      <div class="st-edit"><div class="st-name" id="stName"></div><textarea id="stCode" spellcheck="false" wrap="off"></textarea>
+        <div class="nx-row"><button class="btn" id="stSave">Save</button><small id="stSaved" class="help">Ctrl+S saves. Tab adds spaces.</small></div></div>
+      <div class="st-prev"><div class="nx-row" style="margin:0 0 6px"><b style="flex:1">Preview</b><button class="chip sm" id="stRun">${I.play}Run</button><button class="chip sm" id="stBig">${I.expand}Big</button></div>
+        <iframe id="stFrame" sandbox="allow-scripts allow-pointer-lock allow-modals" title="Preview"></iframe></div>
+    </div>
+    <div class="st-ai"><div class="st-log" id="stLog"><div class="help">Tell the AI what to build. It writes and changes the files, then the preview runs it. You can edit any file yourself too.</div></div>
+      <div class="nx-row"><textarea class="inp" id="stAsk" rows="2" placeholder="Like: make a space shooter with 3 enemy types and a boss"></textarea><button class="btn primary" id="stGo">${I.sparkles}Build</button></div></div></div>`);
+  const m = body.closest('.modal'); m.classList.add('page', 'studio');
+  const q = s => body.querySelector(s);
+  const log = (h, cls) => { const d = document.createElement('div'); d.className = cls || ''; d.innerHTML = h; q('#stLog').appendChild(d); q('#stLog').scrollTop = 1e9; return d; };
+  const kinds = (NX.x && NX.x.studio_kinds) || { webgame: 'Web game', website: 'Website', python: 'Python app' };
+  const drawFiles = () => {
+    q('#stFiles').innerHTML = Object.keys(ST.files).map(f => `<button class="st-f ${f === ST.cur ? 'on' : ''}" data-f="${esc(f)}">${esc(f)}</button>`).join('') || '<div class="help">No files</div>';
+    q('#stFiles').querySelectorAll('[data-f]').forEach(b => b.onclick = () => openFile(b.dataset.f));
+  };
+  const openFile = f => { ST.cur = f; q('#stName').textContent = f || ''; q('#stCode').value = f ? ST.files[f] : ''; drawFiles(); };
+  const run = () => {
+    if (ST.kind === 'python'){ q('#stFrame').srcdoc = `<body style="font:15px system-ui;padding:20px;color:#333">Python apps run on your computer, not in the preview.<br><br>Press <b>Download zip</b>, unzip it, then run <b>main.py</b> with Python. Nyvorra checks Python files for errors every time the AI changes them.</body>`; return; }
+    q('#stFrame').removeAttribute('srcdoc'); q('#stFrame').src = ST.preview + 'index.html?t=' + Date.now();
+  };
+  const load = async pid => {
+    const d = await api('/api/x/studio/' + pid); ST.pid = pid; ST.files = d.files; ST.preview = d.preview; ST.kind = d.meta.kind;
+    store.set('stProj', pid); openFile(ST.files['index.html'] != null ? 'index.html' : Object.keys(ST.files)[0]); run();
+  };
+  const list = async (want) => {
+    const d = await api('/api/x/studio');
+    if (!d.projects.length){ const r = await api('/api/x/studio', { method: 'POST', body: { kind: 'webgame', name: 'My first game' } }); return list(r.id); }
+    q('#stProj').innerHTML = d.projects.map(p => `<option value="${esc(p.id)}">${esc(p.name)} · ${esc(kinds[p.kind] || p.kind)}</option>`).join('');
+    const pick = want || store.get('stProj', '') ; const pid = d.projects.some(p => p.id === pick) ? pick : d.projects[0].id;
+    q('#stProj').value = pid; await load(pid);
+  };
+  const save = async (quiet) => { if (!ST.cur) return; ST.files[ST.cur] = q('#stCode').value;
+    try{ await api(`/api/x/studio/${ST.pid}/file`, { method: 'POST', body: { path: ST.cur, content: ST.files[ST.cur] } }); q('#stSaved').textContent = 'Saved ' + new Date().toLocaleTimeString(); if (!quiet) run(); }catch(e){ toast(e.message); } };
+  q('#stProj').onchange = () => load(q('#stProj').value);
+  q('#stNew').onclick = () => {
+    nxPop(q('#stNew'), '<div class="pop-note">New project</div>' + Object.entries(kinds).map(([k, v]) => `<button class="it" data-k="${k}"><b>${esc(v)}</b></button>`).join(''), pop =>
+      pop.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => { pop.remove(); const name = prompt('Project name', kinds[b.dataset.k]) || kinds[b.dataset.k];
+        const r = await api('/api/x/studio', { method: 'POST', body: { kind: b.dataset.k, name } }); list(r.id); }));
+  };
+  q('#stZip').onclick = () => { location.href = `/api/x/studio/${ST.pid}/zip`; };
+  q('#stDel').onclick = async () => { if (!confirm('Delete this project and all its files?')) return; await api(`/api/x/studio/${ST.pid}/delete`, { method: 'POST', body: {} }); store.set('stProj', ''); list(); };
+  q('#stAddFile').onclick = async () => { const n = (prompt('File name, like enemies.js or css/menu.css') || '').trim(); if (!n) return;
+    try{ await api(`/api/x/studio/${ST.pid}/file`, { method: 'POST', body: { path: n, content: '' } }); ST.files[n] = ''; openFile(n); }catch(e){ toast(e.message); } };
+  q('#stSave').onclick = () => save();
+  q('#stRun').onclick = () => { save(true).then(run); };
+  q('#stBig').onclick = () => { if (ST.kind !== 'python') window.open(ST.preview + 'index.html', '_blank', 'noopener'); };
+  q('#stCode').onkeydown = e => {
+    if (e.key === 'Tab'){ e.preventDefault(); const t = e.target, a = t.selectionStart; t.setRangeText('  ', a, t.selectionEnd, 'end'); }
+    if ((e.ctrlKey || e.metaKey) && e.key === 's'){ e.preventDefault(); save(); }
+  };
+  q('#stGo').onclick = async () => {
+    const ask = q('#stAsk').value.trim(); if (!ask || ST.busy) return; if (ST.cur) await save(true);
+    ST.busy = true; q('#stGo').disabled = true; q('#stAsk').value = '';
+    log(`<b>You:</b> ${esc(ask)}`, 'st-you'); const out = log('<i>Thinking…</i>', 'st-ai-msg'); let txt = '';
+    try{
+      const res = await fetch(`/api/x/studio/${ST.pid}/ai`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ request: ask, choice: currentChoice(), style: NX.style }) });
+      await readEvents(res, d => {
+        if (d.error){ out.innerHTML = `<span class="nx-bad">${esc(d.error)}</span>`; }
+        if (d.model) log(`<small class="help">Building with ${esc(d.model)}${d.real && nxA() ? ' · ' + esc(d.real) + ' · ' + esc(d.company || '') : ''}</small>`);
+        if (d.t){ txt += d.t; const shown = txt.replace(/=== FILE: *(.+?) *===[\s\S]*?(=== END ===|$)/g, (m0, f) => `📄 ${f}`); out.innerHTML = md(shown); q('#stLog').scrollTop = 1e9; }
+        if (d.applied){ ST.files = d.files; log(d.applied.length || d.deleted.length ? `<span class="nx-ok">Changed: ${d.applied.concat(d.deleted.map(x => x + ' (deleted)')).map(esc).join(', ')}</span>` : '<span class="nx-bad">The AI didn\'t send any files. Try asking again more simply.</span>');
+          openFile(d.applied[0] || ST.cur); run(); }
+      });
+    }catch(e){ out.innerHTML = `<span class="nx-bad">Lost the connection.</span>`; }
+    ST.busy = false; q('#stGo').disabled = false;
+  };
+  q('#stAsk').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); q('#stGo').click(); } };
+  list().catch(e => toast(e.message));
+}
+
+/* ---------- Helper (Admin+): tasks that run by themselves ---------- */
+async function nxHelper(){
+  const { body } = modal('Helper', '<div class="empty-note">Loading</div>', { wide: true });
+  const draw = async () => {
+    let d; try{ d = await api('/api/x/helper'); }catch(e){ body.innerHTML = `<p class="nx-bad">${esc(e.message)}</p>`; return; }
+    const ps = (NX.x && NX.x.presets) || [];
+    const dayName = { daily: 'every day', weekdays: 'weekdays', weekends: 'weekends', once: 'once' };
+    body.innerHTML = `<p class="help">Give Nyvorra a job and a time, like "at 10:00, make the next update for my space game". It runs by itself while Nyvorra is open on this ${DEV()}, and the result shows up as a new chat.</p>
+      <div class="nx-sec"><h3>New task</h3>
+        <textarea class="inp" id="hWhat" rows="3" style="width:100%" placeholder="What should it do? Like: Write a new level and a new enemy for a browser space shooter, as the complete game file."></textarea>
+        <div class="nx-row"><label>At <input class="inp" type="time" id="hAt" value="10:00" style="min-width:0;width:120px"></label>
+          <select class="inp" id="hDays" style="flex:0 1 auto"><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekends">Weekends</option><option value="once">Just once</option></select>
+          <select class="inp" id="hMode" style="flex:0 1 auto"><option value="chat">Chat</option><option value="code">Code</option><option value="game">Game</option></select>
+          <select class="inp" id="hPreset" style="flex:0 1 auto">${ps.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select>
+          <button class="btn primary" id="hAdd">Add task</button></div></div>
+      <div class="nx-sec"><h3>Tasks</h3>${(d.tasks || []).map(t => `<div class="nx-card ${t.on !== false ? 'on' : ''}" style="margin:8px 0"><b>${esc(t.at)} · ${esc(dayName[t.days] || t.days)} · ${esc(t.mode)}${t.on === false ? ' · off' : ''}</b><small>${esc(t.what)}</small>
+          <div class="nx-row"><button class="chip sm" data-run="${esc(t.id)}">${I.play}Run now</button><button class="chip sm" data-tog="${esc(t.id)}">${t.on === false ? 'Turn on' : 'Turn off'}</button><button class="chip sm" data-del="${esc(t.id)}">Delete</button></div></div>`).join('') || '<p class="help">No tasks yet.</p>'}</div>
+      <div class="nx-sec"><h3>Results</h3>${(d.results || []).map(r => `<div class="nx-card" style="margin:8px 0"><b>${new Date(r.time * 1000).toLocaleString()} · ${r.ok ? '<span class="nx-ok">done</span>' : '<span class="nx-bad">failed</span>'}</b><small>${esc(r.what)}${r.ok ? ' · ' + esc(r.model || '') : ' · ' + esc(r.error || '')}</small>${r.ok ? `<div class="nx-row"><button class="chip sm" data-open="${esc(r.chat)}">Open the chat</button></div>` : ''}</div>`).join('') || '<p class="help">Nothing has run yet.</p>'}</div>`;
+    const post = (b, msg) => api('/api/x/helper', { method: 'POST', body: b }).then(r => { if (msg) toast(msg); draw(); return r; }).catch(e => toast(e.message));
+    body.querySelector('#hAdd').onclick = () => { const what = body.querySelector('#hWhat').value.trim(); if (!what) return toast('Say what it should do');
+      post({ what, at: body.querySelector('#hAt').value, days: body.querySelector('#hDays').value, mode: body.querySelector('#hMode').value, preset: body.querySelector('#hPreset').value, choice: currentChoice() }, 'Task added'); };
+    body.querySelectorAll('[data-run]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = 'Running…'; const r = await post({ run: b.dataset.run }); if (r && r.ok) toast("Done. Open the chat in Results."); loadChats(); });
+    body.querySelectorAll('[data-tog]').forEach(b => b.onclick = () => post({ toggle: b.dataset.tog }));
+    body.querySelectorAll('[data-del]').forEach(b => b.onclick = () => post({ delete: b.dataset.del }, 'Deleted'));
+    body.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { document.querySelectorAll('.modal-back').forEach(x => x.remove()); openChat(b.dataset.open); });
+  };
+  draw();
+}
+
 function nxInit(){
   $('#presetBtn').onclick = nxPresetPick;
   $('#sourcesBtn').onclick = () => { NX.sources = !NX.sources; store.set('nxSources', NX.sources); nxSyncChips(); toast(NX.sources ? 'The AI will read your sources' : 'Sources off'); };
@@ -3461,7 +3564,9 @@ function nxInit(){
     if (S.mode === 'photo' && S.attach.length) send();
   };
   $('#openWebWin').onclick = () => { closeSide(); nxWebWindow(); };
-  $('#openBios').onclick = () => { closeSide(); nxBios(); };
+  $('#styleBtn').onclick = nxStylePick;
+  $('#openStudio').onclick = () => { closeSide(); nxStudio(); };
+  $('#openHelper').onclick = () => { closeSide(); nxHelper(); };
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', nxTheme);
 }
 nxInit();

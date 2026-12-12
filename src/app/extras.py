@@ -1,15 +1,10 @@
-"""Nyvorra v1.7 extras (Alpha and Admin): AI presets, sources, connectors (100+ free info connectors, Gmail,
-Cyclone), free AI from other companies (API keys), model makers, the AI BIOS and the web window."""
+"""Nyvorra extras (Alpha and up): presets, styles, sources, the Cyclone connector, free AI from other companies
+(API keys), model makers, the web window and Studio (multi-file projects)."""
 from __future__ import annotations
 
-import datetime as dt
-import email
-import email.header
 import hashlib
-import imaplib
 import ipaddress
 import json
-import math
 import re
 import socket
 import time
@@ -66,6 +61,22 @@ PRESETS = {
 }
 
 
+STYLES = {
+    "normal": ("Normal", "The usual way.", ""),
+    "concise": ("Concise", "Shorter answers.", "Keep answers short: the key points only, no filler."),
+    "explanatory": ("Explanatory", "Teaches as it goes.", "Explain the why behind things, step by step, with a small example."),
+    "simple": ("Simple", "Easy words, like for a 12-year-old.", "Use simple everyday words and short sentences, like explaining to a 12-year-old."),
+    "formal": ("Formal", "Polished and professional.", "Write in a polished, professional tone. No slang or emoji."),
+    "friendly": ("Friendly", "Warm and chatty.", "Be warm and chatty, like a friend who knows a lot. A little humor is fine."),
+    "hype": ("Hype", "Energetic, with emoji.", "Be energetic and upbeat. A few emoji are fine. Keep the facts right."),
+}
+
+
+def style_prompt(sid: str) -> str:
+    st = STYLES.get(sid or "normal")
+    return st[2] if st else ""
+
+
 def preset_prompt(pid: str) -> str:
     p = PRESETS.get(pid or "none")
     return p[2] if p else ""
@@ -73,6 +84,10 @@ def preset_prompt(pid: str) -> str:
 
 def presets_public() -> list[dict]:
     return [{"id": k, "name": v[0], "blurb": v[1]} for k, v in PRESETS.items()]
+
+
+def styles_public() -> list[dict]:
+    return [{"id": k, "name": v[0], "blurb": v[1]} for k, v in STYLES.items()]
 
 
 # ------------------------------------------------------------------ model makers ("which company")
@@ -278,242 +293,16 @@ def _compact(data, limit=5000) -> str:
     return s[:limit] + ("…" if len(s) > limit else "")
 
 
-# ------------------------------------------------------------------ 100+ free info connectors
-# (id, name, category, what it does, url). {q} = what you type after @id, {qp} = the same for a web path.
-C = [
-    # Weather & places
-    ("weather", "Weather", "Weather & places", "Current weather and 3-day forecast for a place", "special"),
-    ("air", "Air quality", "Weather & places", "Air quality and UV for a place", "special"),
-    ("sun", "Sunrise & sunset", "Weather & places", "Sunrise, sunset and day length for a place", "special"),
-    ("moon", "Moon phase", "Weather & places", "Tonight's moon phase (worked out on your PC)", "special"),
-    ("geocode", "Find a place", "Weather & places", "Coordinates and country of a place", "https://geocoding-api.open-meteo.com/v1/search?name={q}&count=5"),
-    ("time", "Time zone clock", "Weather & places", "Current time in a time zone, like America/Toronto", "https://timeapi.io/api/time/current/zone?timeZone={q}"),
-    ("quakes", "Earthquakes", "Weather & places", "Big earthquakes this week (USGS)", "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/significant_week.geojson"),
-    ("country", "Countries", "Weather & places", "Facts about a country", "https://restcountries.com/v3.1/name/{q}"),
-    ("holidays", "Holidays", "Weather & places", "Public holidays this year, by country code like CA", "https://date.nager.at/api/v3/PublicHolidays/{year}/{q}"),
-    ("zip", "Postal codes (US)", "Weather & places", "Places for a US ZIP code", "https://api.zippopotam.us/us/{q}"),
-    ("ukpost", "Postcodes (UK)", "Weather & places", "Details of a UK postcode", "https://api.postcodes.io/postcodes/{q}"),
-    ("iplookup", "IP lookup", "Weather & places", "Where an internet address is", "http://ip-api.com/json/{q}"),
-    ("universities", "Universities", "Weather & places", "Universities by name", "http://universities.hipolabs.com/search?name={q}"),
-    # Knowledge
-    ("wiki", "Wikipedia", "Knowledge", "Wikipedia summary of a topic", "https://en.wikipedia.org/api/rest_v1/page/summary/{qp}"),
-    ("wikisearch", "Wikipedia search", "Knowledge", "Search Wikipedia", "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={q}&format=json&srlimit=6"),
-    ("wikidata", "Wikidata", "Knowledge", "Find things in Wikidata", "https://www.wikidata.org/w/api.php?action=wbsearchentities&search={q}&language=en&format=json"),
-    ("onthisday", "On this day", "Knowledge", "What happened on today's date in history", "https://api.wikimedia.org/feed/v1/wikipedia/en/onthisday/events/{mm}/{dd}"),
-    ("dictionary", "Dictionary", "Knowledge", "Meaning of an English word", "https://api.dictionaryapi.dev/api/v2/entries/en/{qp}"),
-    ("synonyms", "Synonyms", "Knowledge", "Words that mean the same", "https://api.datamuse.com/words?rel_syn={q}&max=20"),
-    ("rhymes", "Rhymes", "Knowledge", "Words that rhyme", "https://api.datamuse.com/words?rel_rhy={q}&max=30"),
-    ("meanslike", "Means like", "Knowledge", "Words that mean something like a phrase", "https://api.datamuse.com/words?ml={q}&max=20"),
-    ("translate", "Translate", "Knowledge", "Translate: text | language code, like hello | fr", "special"),
-    ("numbers", "Number facts", "Knowledge", "A fact about a number", "http://numbersapi.com/{qp}"),
-    ("datefact", "Date facts", "Knowledge", "A fact about a date like 12/25", "http://numbersapi.com/{qp}/date"),
-    ("math", "Calculator", "Knowledge", "Work out a math expression", "https://api.mathjs.org/v4/?expr={q}"),
-    ("chemistry", "Chemicals", "Knowledge", "Formula and weight of a chemical (PubChem)", "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/{qp}/property/MolecularFormula,MolecularWeight,IUPACName/JSON"),
-    ("color", "Colour info", "Knowledge", "Name and values of a hex colour like 1e90ff", "https://www.thecolorapi.com/id?hex={q}"),
-    ("palette", "Colour palette", "Knowledge", "A colour scheme from a hex colour", "https://www.thecolorapi.com/scheme?hex={q}&count=5"),
-    ("bible", "Bible verse", "Knowledge", "A verse like John 3:16 (public-domain translation)", "https://bible-api.com/{qp}"),
-    # Books & study
-    ("books", "Open Library", "Books & study", "Find books", "https://openlibrary.org/search.json?q={q}&limit=5"),
-    ("googlebooks", "Google Books", "Books & study", "Find books on Google Books", "https://www.googleapis.com/books/v1/volumes?q={q}&maxResults=5"),
-    ("gutenberg", "Free classic books", "Books & study", "Free public-domain books (Project Gutenberg)", "https://gutendex.com/books/?search={q}"),
-    ("arxiv", "Science papers (arXiv)", "Books & study", "Search science papers", "http://export.arxiv.org/api/query?search_query=all:{q}&max_results=5"),
-    ("crossref", "Research papers", "Books & study", "Search published research (Crossref)", "https://api.crossref.org/works?query={q}&rows=5"),
-    ("archive", "Internet Archive", "Books & study", "Search the Internet Archive", "https://archive.org/advancedsearch.php?q={q}&fl[]=identifier&fl[]=title&fl[]=year&rows=8&output=json"),
-    ("wayback", "Wayback Machine", "Books & study", "Old saved copy of a website", "https://archive.org/wayback/available?url={q}"),
-    ("trivia", "Trivia questions", "Books & study", "5 random trivia questions", "https://opentdb.com/api.php?amount=5"),
-    # Space
-    ("apod", "NASA picture of the day", "Space", "NASA's astronomy picture of the day", "https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY"),
-    ("iss", "Where is the ISS", "Space", "The space station's position now", "http://api.open-notify.org/iss-now.json"),
-    ("astronauts", "People in space", "Space", "Who is in space right now", "http://api.open-notify.org/astros.json"),
-    ("launches", "Rocket launches", "Space", "Upcoming rocket launches", "https://ll.thespacedevs.com/2.2.0/launch/upcoming/?limit=5&mode=list"),
-    ("spacex", "SpaceX", "Space", "SpaceX's latest launch", "https://api.spacexdata.com/v5/launches/latest"),
-    ("planets", "Planets & moons", "Space", "Facts about a planet or moon", "https://api.le-systeme-solaire.net/rest/bodies?filter[]=englishName,eq,{q}"),
-    ("spacenews", "Space news", "Space", "Latest space news", "https://api.spaceflightnewsapi.net/v4/articles/?limit=6&search={q}"),
-    # Money & crypto (information only)
-    ("currency", "Exchange rates", "Money", "Exchange rates from a currency like CAD", "https://open.er-api.com/v6/latest/{q}"),
-    ("frankfurter", "Euro rates", "Money", "Official ECB rates from a currency", "https://api.frankfurter.app/latest?from={q}"),
-    ("crypto", "Crypto prices", "Money", "Price of a coin like bitcoin", "https://api.coingecko.com/api/v3/simple/price?ids={q}&vs_currencies=usd,cad&include_24hr_change=true"),
-    ("cryptotrend", "Trending coins", "Money", "Coins people are searching for", "https://api.coingecko.com/api/v3/search/trending"),
-    ("btcheight", "Bitcoin block height", "Money", "Newest Bitcoin block number", "https://mempool.space/api/blocks/tip/height"),
-    ("btcfees", "Bitcoin fees", "Money", "Bitcoin fees right now", "https://mempool.space/api/v1/fees/recommended"),
-    ("btchash", "Bitcoin hashrate", "Money", "Bitcoin network hashrate and difficulty", "https://mempool.space/api/v1/mining/hashrate/3d"),
-    ("btcdiff", "Bitcoin difficulty", "Money", "Next difficulty change", "https://mempool.space/api/v1/difficulty-adjustment"),
-    # Coding & tech
-    ("github", "GitHub user", "Coding & tech", "A GitHub profile", "https://api.github.com/users/{qp}"),
-    ("ghrepo", "GitHub repo", "Coding & tech", "A repository like owner/name", "https://api.github.com/repos/{q}"),
-    ("ghsearch", "GitHub search", "Coding & tech", "Search GitHub repositories", "https://api.github.com/search/repositories?q={q}&per_page=6"),
-    ("ghreleases", "GitHub releases", "Coding & tech", "Latest release of owner/name", "https://api.github.com/repos/{q}/releases/latest"),
-    ("npm", "npm package", "Coding & tech", "A JavaScript package", "https://registry.npmjs.org/{qp}/latest"),
-    ("pypi", "Python package", "Coding & tech", "A Python package on PyPI", "https://pypi.org/pypi/{qp}/json"),
-    ("crates", "Rust crate", "Coding & tech", "A Rust package", "https://crates.io/api/v1/crates/{qp}"),
-    ("hf", "Hugging Face models", "Coding & tech", "Search AI models on Hugging Face", "https://huggingface.co/api/models?search={q}&limit=8&sort=downloads"),
-    ("stackoverflow", "Stack Overflow", "Coding & tech", "Search programming questions", "https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q={q}&site=stackoverflow&pagesize=6"),
-    ("hn", "Hacker News search", "Coding & tech", "Search tech news", "https://hn.algolia.com/api/v1/search?query={q}&tags=story&hitsPerPage=8"),
-    ("hnfront", "Hacker News front page", "Coding & tech", "Top tech news now", "https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=10"),
-    ("devto", "DEV articles", "Coding & tech", "Programming articles by tag, like python", "https://dev.to/api/articles?tag={q}&per_page=6"),
-    ("dns", "DNS lookup", "Coding & tech", "The addresses of a website name", "https://dns.google/resolve?name={q}"),
-    ("rdap", "Domain info", "Coding & tech", "Who registered a domain and when", "https://rdap.org/domain/{q}"),
-    ("siteup", "Is it up?", "Coding & tech", "Check if a website answers", "special"),
-    ("uuid", "UUID maker", "Coding & tech", "A new random UUID", "https://www.uuidtools.com/api/generate/v4"),
-    ("fakeuser", "Fake test user", "Coding & tech", "A made-up person for testing apps", "https://randomuser.me/api/"),
-    ("lorem", "Placeholder text", "Coding & tech", "Lorem ipsum filler text", "https://loripsum.net/api/2/short/plaintext"),
-    # Games
-    ("roblox", "Roblox players", "Games", "Search Roblox usernames", "https://users.roblox.com/v1/users/search?keyword={q}&limit=10"),
-    ("mcserver", "Minecraft server", "Games", "Is a Minecraft server online", "https://api.mcsrvstat.us/3/{qp}"),
-    ("mcplayer", "Minecraft player", "Games", "A Minecraft player's ID", "https://api.mojang.com/users/profiles/minecraft/{qp}"),
-    ("steam", "Steam games", "Games", "Find a game on Steam", "https://steamcommunity.com/actions/SearchApps/{qp}"),
-    ("deals", "Game deals", "Games", "Cheapest prices for a PC game", "https://www.cheapshark.com/api/1.0/deals?title={q}&pageSize=6"),
-    ("giveaways", "Free game giveaways", "Games", "Free games right now", "https://www.gamerpower.com/api/giveaways?sort-by=date"),
-    ("f2p", "Free-to-play games", "Games", "Free games by type, like shooter", "https://www.freetogame.com/api/games?category={q}"),
-    ("chesscom", "Chess.com player", "Games", "A Chess.com player's ratings", "https://api.chess.com/pub/player/{qp}/stats"),
-    ("lichess", "Lichess player", "Games", "A Lichess player's ratings", "https://lichess.org/api/user/{qp}"),
-    ("pokemon", "Pokémon", "Games", "Stats for a Pokémon", "https://pokeapi.co/api/v2/pokemon/{lower}"),
-    ("dnd", "D&D spells", "Games", "A Dungeons & Dragons spell, like fireball", "https://www.dnd5eapi.co/api/spells/{lower}"),
-    ("mtg", "Magic cards", "Games", "A Magic: The Gathering card", "https://api.scryfall.com/cards/named?fuzzy={q}"),
-    ("cards", "Deck of cards", "Games", "Draw 5 random playing cards", "https://deckofcardsapi.com/api/deck/new/draw/?count=5"),
-    # Movies, TV & music
-    ("tv", "TV shows", "Movies, TV & music", "Find a TV show", "https://api.tvmaze.com/search/shows?q={q}"),
-    ("tvtoday", "On TV today", "Movies, TV & music", "TV schedule in Canada today", "https://api.tvmaze.com/schedule?country=CA"),
-    ("anime", "Anime", "Movies, TV & music", "Find an anime", "https://api.jikan.moe/v4/anime?q={q}&limit=3&sfw=true"),
-    ("manga", "Manga", "Movies, TV & music", "Find a manga", "https://api.jikan.moe/v4/manga?q={q}&limit=3&sfw=true"),
-    ("starwars", "Star Wars", "Movies, TV & music", "Star Wars characters", "https://swapi.dev/api/people/?search={q}"),
-    ("rickmorty", "Rick and Morty", "Movies, TV & music", "Rick and Morty characters", "https://rickandmortyapi.com/api/character/?name={q}"),
-    ("artist", "Music artists", "Movies, TV & music", "Facts about a band or singer", "https://musicbrainz.org/ws/2/artist/?query={q}&fmt=json&limit=3"),
-    ("itunes", "Songs & albums", "Movies, TV & music", "Find songs and albums", "https://itunes.apple.com/search?term={q}&limit=6"),
-    ("podcasts", "Podcasts", "Movies, TV & music", "Find podcasts", "https://itunes.apple.com/search?term={q}&media=podcast&limit=6"),
-    ("art", "Art museum", "Movies, TV & music", "Artworks at the Art Institute of Chicago", "https://api.artic.edu/api/v1/artworks/search?q={q}&limit=5&fields=title,artist_display,date_display,medium_display"),
-    ("xkcd", "xkcd comic", "Movies, TV & music", "Today's xkcd comic", "https://xkcd.com/info.0.json"),
-    # Sports
-    ("nhl", "NHL scores", "Sports", "Today's NHL games", "https://api-web.nhle.com/v1/score/now"),
-    ("nhlstand", "NHL standings", "Sports", "NHL standings now", "https://api-web.nhle.com/v1/standings/now"),
-    ("mlb", "MLB games", "Sports", "Today's baseball games", "https://statsapi.mlb.com/api/v1/schedule?sportId=1"),
-    ("f1", "Formula 1", "Sports", "Latest F1 race results", "https://api.jolpi.ca/ergast/f1/current/last/results.json"),
-    ("team", "Sports teams", "Sports", "Facts about a sports team", "https://www.thesportsdb.com/api/v1/json/3/searchteams.php?t={q}"),
-    # Food
-    ("recipe", "Recipes", "Food", "Find a recipe", "https://www.themealdb.com/api/json/v1/1/search.php?s={q}"),
-    ("randommeal", "Random recipe", "Food", "A random recipe idea", "https://www.themealdb.com/api/json/v1/1/random.php"),
-    ("food", "Food facts", "Food", "Nutrition facts for a food product", "https://world.openfoodfacts.org/cgi/search.pl?search_terms={q}&search_simple=1&json=1&page_size=3"),
-    ("barcode", "Barcode lookup", "Food", "A food product by its barcode number", "https://world.openfoodfacts.org/api/v0/product/{qp}.json"),
-    # Animals & fun
-    ("dogbreeds", "Dog breeds", "Animals & fun", "All dog breeds", "https://dog.ceo/api/breeds/list/all"),
-    ("dogpic", "Random dog", "Animals & fun", "A random dog picture link", "https://dog.ceo/api/breeds/image/random"),
-    ("catfact", "Cat facts", "Animals & fun", "A cat fact", "https://catfact.ninja/fact"),
-    ("dogfact", "Dog facts", "Animals & fun", "A dog fact", "https://dogapi.dog/api/v2/facts"),
-    ("fox", "Random fox", "Animals & fun", "A random fox picture link", "https://randomfox.ca/floof/"),
-    ("joke", "Jokes", "Animals & fun", "A random clean joke", "https://v2.jokeapi.dev/joke/Any?safe-mode"),
-    ("dadjoke", "Dad jokes", "Animals & fun", "A dad joke", "https://icanhazdadjoke.com/"),
-    ("punchline", "Setup & punchline", "Animals & fun", "A joke with a punchline", "https://official-joke-api.appspot.com/random_joke"),
-    ("advice", "Advice", "Animals & fun", "A random piece of advice", "https://api.adviceslip.com/advice"),
-    ("quote", "Quotes", "Animals & fun", "A random quote", "https://zenquotes.io/api/random"),
-    ("bored", "I'm bored", "Animals & fun", "Something to do", "https://bored-api.appbrewery.com/random"),
-    ("yesno", "Yes or no", "Animals & fun", "A random yes or no", "https://yesno.wtf/api"),
-    ("funfact", "Useless facts", "Animals & fun", "A random fun fact", "https://uselessfacts.jsph.pl/api/v2/facts/random"),
-    ("emoji", "Random emoji", "Animals & fun", "A random emoji", "https://emojihub.yurace.pro/api/random"),
-    ("agify", "Name age guess", "Animals & fun", "Guess an age from a first name (for fun)", "https://api.agify.io?name={q}"),
-]
-CONNECTORS = {c[0]: {"id": c[0], "name": c[1], "cat": c[2], "desc": c[3], "url": c[4]} for c in C}
-# Connectors that need setting up (listed separately in Settings)
+# ------------------------------------------------------------------ connectors (v1.8: only Cyclone)
+CONNECTORS: dict = {}
 SPECIAL = {
-    "gmail": {"id": "gmail", "name": "Gmail", "cat": "Your accounts", "desc": "Read and search your recent emails (@gmail newest, or @gmail what to find)"},
-    "cyclone": {"id": "cyclone", "name": "Cyclone", "cat": "Your accounts", "desc": "Fan speeds and temperatures from Cyclone on this PC (@cyclone)"},
-    "sources": {"id": "sources", "name": "My sources", "cat": "Your accounts", "desc": "The links and notes you added under Sources"},
+    "cyclone": {"id": "cyclone", "name": "Cyclone", "cat": "Your apps",
+                "desc": "Fan speeds and temperatures from Cyclone on this PC (type @cyclone)"},
 }
 
 
 def catalog() -> list[dict]:
-    return list(SPECIAL.values()) + list(CONNECTORS.values())
-
-
-def _fill(url: str, q: str) -> str:
-    now = dt.date.today()
-    return (url.replace("{qp}", quote(q.strip().replace(" ", "_") if "wikipedia" in url else q.strip(), safe=""))
-            .replace("{lower}", quote(q.strip().lower().replace(" ", "-"), safe=""))
-            .replace("{q}", quote(q.strip(), safe=""))
-            .replace("{year}", str(now.year)).replace("{mm}", f"{now.month:02d}").replace("{dd}", f"{now.day:02d}"))
-
-
-async def _get(cl, url, **kw):
-    r = await cl.get(url, headers={**UA, **kw.pop("headers", {})}, follow_redirects=True, **kw)
-    ct = r.headers.get("content-type", "")
-    if r.status_code >= 400:
-        raise RuntimeError(f"the service answered {r.status_code}")
-    if "json" in ct or r.text[:1] in "[{":
-        try:
-            return r.json()
-        except Exception:
-            pass
-    return r.text
-
-
-async def _place(cl, q):
-    d = await _get(cl, f"https://geocoding-api.open-meteo.com/v1/search?name={quote(q)}&count=1")
-    res = (d or {}).get("results") or []
-    if not res:
-        raise RuntimeError(f"couldn't find a place called {q}")
-    return res[0]
-
-
-def moon_phase(day: dt.date | None = None) -> dict:
-    day = day or dt.date.today()
-    days = (dt.datetime(day.year, day.month, day.day) - dt.datetime(2000, 1, 6, 18, 14)).total_seconds() / 86400
-    age = days % 29.530588853
-    names = ["New moon", "Waxing crescent", "First quarter", "Waxing gibbous", "Full moon", "Waning gibbous",
-             "Last quarter", "Waning crescent"]
-    idx = int((age / 29.530588853) * 8 + 0.5) % 8
-    lit = round((1 - math.cos(2 * math.pi * age / 29.530588853)) / 2 * 100)
-    return {"date": str(day), "phase": names[idx], "age_days": round(age, 1), "lit_percent": lit}
-
-
-async def run_connector(cid: str, q: str) -> tuple[str, str]:
-    """(title, text for the AI). Raises RuntimeError with a friendly reason."""
-    c = CONNECTORS.get(cid)
-    if not c:
-        raise RuntimeError(f"there's no connector called @{cid}")
-    q = (q or "").strip()
-    needs_q = any(t in c["url"] for t in ("{q}", "{qp}", "{lower}")) or cid in ("weather", "air", "sun", "translate", "siteup")
-    if needs_q and not q:
-        raise RuntimeError(f"@{cid} needs something after it, for example: @{cid} {c['desc'].split(',')[0][:30].lower()}")
-    async with httpx.AsyncClient(timeout=20) as cl:
-        if cid == "weather":
-            p = await _place(cl, q)
-            d = await _get(cl, "https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s&current=temperature_2m,"
-                               "apparent_temperature,relative_humidity_2m,precipitation,weather_code,wind_speed_10m"
-                               "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code,uv_index_max"
-                               "&forecast_days=3&timezone=auto" % (p["latitude"], p["longitude"]))
-            return f"Weather in {p['name']}, {p.get('country', '')}", _compact({"place": p.get("name"), "region": p.get("admin1"), **d}) \
-                + "\n(weather_code: 0 clear, 1-3 cloudy, 45-48 fog, 51-67 drizzle/rain, 71-77 snow, 80-82 showers, 95-99 thunder)"
-        if cid == "air":
-            p = await _place(cl, q)
-            d = await _get(cl, "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%s&longitude=%s"
-                               "&current=us_aqi,pm2_5,pm10,ozone,uv_index&timezone=auto" % (p["latitude"], p["longitude"]))
-            return f"Air quality in {p['name']}", _compact(d)
-        if cid == "sun":
-            p = await _place(cl, q)
-            d = await _get(cl, "https://api.sunrise-sunset.org/json?lat=%s&lng=%s&formatted=0&tzid=%s"
-                               % (p["latitude"], p["longitude"], quote(p.get("timezone") or "UTC")))
-            return f"Sunrise and sunset in {p['name']}", _compact(d)
-        if cid == "moon":
-            return "Moon phase", _compact(moon_phase())
-        if cid == "translate":
-            text, _, lang = q.rpartition("|") if "|" in q else (q, "", "fr")
-            d = await _get(cl, f"https://api.mymemory.translated.net/get?q={quote(text.strip())}&langpair=en|{quote(lang.strip() or 'fr')}")
-            return f"Translation to {lang.strip() or 'fr'}", _compact((d or {}).get("responseData") or d)
-        if cid == "siteup":
-            url = q if q.startswith("http") else "https://" + q
-            if not public_url(url):
-                raise RuntimeError("that isn't a public website address")
-            t0 = time.time()
-            try:
-                r = await cl.get(url, headers=UA, follow_redirects=True)
-                return f"Is {q} up?", f"{url} answered {r.status_code} in {round((time.time() - t0) * 1000)} ms."
-            except httpx.HTTPError as e:
-                return f"Is {q} up?", f"{url} did not answer ({type(e).__name__})."
-        extra = {"headers": {"Accept": "application/json"}} if cid == "dadjoke" else {}
-        data = await _get(cl, _fill(c["url"], q), **extra)
-    if isinstance(data, str) and "<" in data[:200]:
-        data = re.sub(r"<[^>]+>", " ", data)
-        data = re.sub(r"\s+", " ", data)
-    return c["name"] + (f": {q}" if q else ""), _compact(data)
+    return list(SPECIAL.values())
 
 
 MENTION = re.compile(r"^\s*@([a-z0-9]+)\b[\s:,-]*(.*)$", re.I | re.S)
@@ -521,74 +310,9 @@ MENTION = re.compile(r"^\s*@([a-z0-9]+)\b[\s:,-]*(.*)$", re.I | re.S)
 
 def parse_mention(text: str) -> tuple[str, str] | None:
     m = MENTION.match(text or "")
-    if not m:
-        return None
-    cid = m.group(1).lower()
-    if cid in CONNECTORS or cid in SPECIAL:
-        return cid, m.group(2).strip()
+    if m and m.group(1).lower() in SPECIAL:
+        return m.group(1).lower(), m.group(2).strip()
     return None
-
-
-# ------------------------------------------------------------------ Gmail (IMAP with an app password)
-def _dec(s) -> str:
-    try:
-        return str(email.header.make_header(email.header.decode_header(s or "")))
-    except Exception:
-        return str(s or "")
-
-
-def _body(msg) -> str:
-    if msg.is_multipart():
-        for part in msg.walk():
-            if part.get_content_type() == "text/plain" and "attachment" not in str(part.get("Content-Disposition") or ""):
-                try:
-                    return part.get_payload(decode=True).decode(part.get_content_charset() or "utf-8", "replace")
-                except Exception:
-                    continue
-        for part in msg.walk():
-            if part.get_content_type() == "text/html":
-                try:
-                    h = part.get_payload(decode=True).decode(part.get_content_charset() or "utf-8", "replace")
-                    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h))
-                except Exception:
-                    continue
-        return ""
-    try:
-        return msg.get_payload(decode=True).decode(msg.get_content_charset() or "utf-8", "replace")
-    except Exception:
-        return str(msg.get_payload())
-
-
-def gmail_fetch(user: str, app_pw: str, query: str = "", n: int = 8) -> list[dict]:
-    """Read only. Never sends, deletes or marks anything (opens the inbox read-only)."""
-    if not user or not app_pw:
-        raise RuntimeError("Gmail isn't connected. Add your address and an app password in Settings, Connectors.")
-    try:
-        M = imaplib.IMAP4_SSL("imap.gmail.com", 993, timeout=25)
-        M.login(user, app_pw.replace(" ", ""))
-    except imaplib.IMAP4.error:
-        raise RuntimeError("Gmail refused the login. Use an app password (not your normal password).")
-    except OSError as e:
-        raise RuntimeError(f"Couldn't reach Gmail ({type(e).__name__}).")
-    try:
-        M.select("INBOX", readonly=True)
-        if query and query.lower() not in ("newest", "latest", "recent", "new"):
-            typ, data = M.search(None, "X-GM-RAW", '"' + query.replace('"', "") + '"')
-        else:
-            typ, data = M.search(None, "ALL")
-        ids = (data[0] or b"").split()[-n:][::-1]
-        out = []
-        for i in ids:
-            typ, md = M.fetch(i, "(BODY.PEEK[])")
-            msg = email.message_from_bytes(md[0][1])
-            out.append({"from": _dec(msg.get("From")), "subject": _dec(msg.get("Subject")), "date": msg.get("Date"),
-                        "text": re.sub(r"\s+", " ", _body(msg))[:600]})
-        return out
-    finally:
-        try:
-            M.logout()
-        except Exception:
-            pass
 
 
 # ------------------------------------------------------------------ Cyclone (fan app on the same PC)
@@ -622,43 +346,6 @@ async def cyclone_state() -> dict:
             "profile": (d.get("settings") or {}).get("profile")}
 
 
-# ------------------------------------------------------------------ the AI BIOS (Admin)
-BIOS_FIELDS = {
-    "num_ctx": ("Memory (context) in tokens", int, 512, 131072),
-    "temperature": ("Creativity (temperature)", float, 0, 2),
-    "top_p": ("Top P", float, 0, 1),
-    "top_k": ("Top K", int, 1, 500),
-    "repeat_penalty": ("Repeat penalty", float, 0.5, 2),
-    "num_predict": ("Longest answer (tokens, -1 = no limit)", int, -1, 65536),
-    "num_gpu": ("Layers on the graphics card (-1 = automatic)", int, -1, 999),
-    "seed": ("Seed (0 = random)", int, 0, 2 ** 31 - 1),
-}
-
-
-def bios_clean(b: dict) -> dict:
-    out = {}
-    for k, (_, typ, lo, hi) in BIOS_FIELDS.items():
-        v = b.get(k)
-        if v in (None, ""):
-            continue
-        try:
-            v = typ(v)
-        except Exception:
-            continue
-        v = max(lo, min(hi, v))
-        if k == "num_gpu" and v == -1:
-            continue
-        if k == "seed" and v == 0:
-            continue
-        out[k] = v
-    sp = str(b.get("system_extra") or "").strip()[:4000]
-    if sp:
-        out["system_extra"] = sp
-    if b.get("show_raw"):
-        out["show_raw"] = True
-    return out
-
-
 # ------------------------------------------------------------------ web window (Admin): pages loaded by this PC
 STRIP = re.compile(r"<(script|noscript|iframe|object|embed|frame|frameset)\b.*?</\1\s*>|<(script|iframe|object|embed|meta[^>]+http-equiv)[^>]*/?>",
                    re.I | re.S)
@@ -680,3 +367,68 @@ def rewrite_page(html: str, base: str, viewer: str) -> str:
     html = re.sub(r"\bsrcset=([\"']).*?\1", "", html, flags=re.I | re.S)
     head = f'<meta name="referrer" content="no-referrer"><style>body{{max-width:100%;overflow-x:hidden}}</style>'
     return re.sub(r"<head[^>]*>", lambda m: m.group(0) + head, html, count=1, flags=re.I) if "<head" in html.lower() else head + html
+
+
+# ------------------------------------------------------------------ Studio: multi-file projects the AI edits
+STUDIO_KINDS = {
+    "webgame": ("Web game", {"index.html": """<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My game</title><link rel="stylesheet" href="style.css"></head>
+<body><canvas id="game"></canvas><script src="game.js"></script></body></html>
+""", "style.css": "html,body{margin:0;height:100%;background:#0b0d12;overflow:hidden}\ncanvas{display:block;width:100vw;height:100vh}\n",
+        "game.js": """const c = document.getElementById('game'), g = c.getContext('2d');
+function fit(){ c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; }
+addEventListener('resize', fit); fit();
+let t0 = performance.now();
+function loop(t){ const dt = Math.min(0.05, (t - t0) / 1000); t0 = t;
+  g.fillStyle = '#0b0d12'; g.fillRect(0, 0, c.width, c.height);
+  g.fillStyle = '#8b7bff'; g.font = `${40 * devicePixelRatio}px system-ui`; g.textAlign = 'center';
+  g.fillText('Ask the AI to build your game', c.width / 2, c.height / 2);
+  requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+"""}),
+    "website": ("Website", {"index.html": """<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My site</title><link rel="stylesheet" href="style.css"></head>
+<body><main><h1>My site</h1><p>Ask the AI to build this page.</p></main><script src="app.js"></script></body></html>
+""", "style.css": "body{font:16px/1.6 system-ui,sans-serif;margin:0;background:#f6f6f3;color:#1c1c22}\nmain{max-width:760px;margin:40px auto;padding:0 18px}\n",
+        "app.js": "// Your JavaScript goes here\n"}),
+    "python": ("Python app", {"main.py": "def main():\n    print(\"Hello from Nyvorra Studio\")\n\n\nif __name__ == \"__main__\":\n    main()\n"}),
+}
+
+STUDIO_SYSTEM = """You are the coding AI inside Nyvorra Studio, a small code editor with live preview.
+The user's project files are below. Change the project to do what the user asks.
+RULES:
+- First write 1-3 short lines: what you'll change (a mini plan).
+- Then send EVERY file you create or change, each one COMPLETE, in exactly this format:
+=== FILE: path/name.ext ===
+(the whole file)
+=== END ===
+- Never send part of a file, "...", or "rest unchanged". Files you don't send stay as they are.
+- To delete a file, send: === DELETE: path/name.ext ===
+- Web projects: index.html is the start page; keep CSS in .css files and JS in .js files linked from index.html.
+  No outside libraries, fonts or images unless the user asks: draw with canvas/CSS. Games need keyboard AND touch
+  controls, requestAnimationFrame with delta time, a start screen, score and restart.
+- Write clean, working code. Before you answer, check it in your head: every variable defined, every element id
+  matches, no syntax errors, events wired up.
+- End with one short line on how to try it."""
+
+FILE_RE = re.compile(r"^=== FILE: *(.+?) *===\s*\n(.*?)\n=== END ===", re.S | re.M)
+DEL_RE = re.compile(r"^=== DELETE: *(.+?) *===", re.M)
+SAFE_PATH = re.compile(r"^[A-Za-z0-9_\-][A-Za-z0-9_\-./]{0,120}$")
+
+
+def parse_files(text: str) -> tuple[dict, list]:
+    files, dels = {}, []
+    for m in FILE_RE.finditer(text or ""):
+        path = m.group(1).strip().lstrip("/")
+        body = m.group(2)
+        body = re.sub(r"^```[a-zA-Z0-9]*\n", "", body)
+        body = re.sub(r"\n```\s*$", "", body)
+        if SAFE_PATH.match(path) and ".." not in path:
+            files[path] = body + ("\n" if not body.endswith("\n") else "")
+    for m in DEL_RE.finditer(text or ""):
+        path = m.group(1).strip().lstrip("/")
+        if SAFE_PATH.match(path) and ".." not in path:
+            dels.append(path)
+    return files, dels

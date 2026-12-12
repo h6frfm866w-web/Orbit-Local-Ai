@@ -51,8 +51,8 @@ CHATS = DATA / "chats"
 for _d in (DATA, IMAGES, GAMES, CHATS):
     _d.mkdir(parents=True, exist_ok=True)
 
-VERSION = "4.9.0"
-DISPLAY_VERSION = "1.7"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
+VERSION = "4.10.0"
+DISPLAY_VERSION = "1.8"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
 APP_NAME = "Nyvorra"         # the name people see. Some files keep the old "Orbit" name so older copies can still update
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
@@ -399,7 +399,7 @@ def lineup() -> dict:
         "code": {"model": m.get("code") or "qwen2.5-coder:7b", "where": "pc", "vision": False},
         "big": {"model": big, "where": "pc", "vision": has_vision(big), "slow": memory_gb() < 12},
     }
-    if is_admin():                                  # only Admin sees (and can pick) the strongest model
+    if is_admin_minus():                            # only Admin- and up see (and can pick) the strongest model
         adm = SETTINGS.get("admin_model") or admin_model()
         out["admin"] = {"model": adm, "where": "pc", "vision": has_vision(adm),
                         "slow": memory_gb() < MODEL_SIZE_GB.get(adm, 0) * 1.3}
@@ -438,7 +438,12 @@ PROMPTS = {
 Use Markdown: short paragraphs, lists when they help, and fenced code blocks with a language tag for code.""",
 
     "code": """You are also an expert programmer who writes clean, working code.
+- Think first: for anything bigger than a few lines, start with a 2-4 line plan (what files, what parts, edge cases).
 - Give complete, runnable code in fenced code blocks with the language tag (```python, ```js, ```html, ```lua ...).
+- Before you send it, check it in your head line by line: every name defined before use, imports present, ids in
+  HTML match the JS, brackets closed, no made-up library functions. Handle bad input and empty cases.
+- Prefer the standard library and well-known libraries; say the exact install command (pip install ...) if needed.
+- Keep code tidy: small functions, clear names, short comments only where they help.
 - Never leave parts out with "..." or "rest of code here". If you change a file, show the whole file.
 - Explain briefly what the code does and how to run it, in a few short lines.
 - If something is unclear, make a sensible choice and say what you chose.
@@ -454,6 +459,12 @@ RULES:
 - It has a title screen ("Press Space or tap to start"), a score, and a game-over screen with restart.
 - Controls work with keyboard (arrow keys / WASD / Space) AND touch (tap, swipe or on-screen buttons) so it works on phones.
 - Use requestAnimationFrame with delta time for smooth movement.
+- Structure the code: a state object, an update(dt) and a draw() function, input handling, and clear game states
+  (title, playing, paused with P or Escape, game over). Use simple, correct collision checks (AABB or circles).
+- Make it fun: difficulty that grows over time, levels or waves, power-ups, a combo or multiplier, and juicy
+  feedback. Balance it so the first 30 seconds are easy.
+- Before you answer, check the whole file in your head: every variable and function defined, no typos in names,
+  the game starts, the score updates, restart works.
 - Add game feel: particles, small screen shake, simple sound effects with the Web Audio API (create the AudioContext after the first key press or tap).
 - Save the high score in localStorage inside try/catch.
 - Never write "..." or "rest of code". Always send the complete file.
@@ -537,6 +548,9 @@ def resolve(choice: str | None, mode: str, has_images: bool, online_ok: bool) ->
     pc_key = "code" if mode in CODE_MODES else "orbit"
     cloud_ready = online_ok and time.time() > _heavy_cooldown["until"]
     best_online = next((k for k in ("heavy3", "heavy2", "heavy") if L[k]["available"]), None)
+    if choice == "auto" and mode in CODE_MODES and is_admin_minus() and L.get("admin") \
+            and model_installed(L["admin"]["model"]):
+        return L["admin"]["model"], "admin", ""          # the strongest model on this computer writes the code
     if choice == "auto":
         if cloud_ready and best_online:
             key = best_online if mode in CODE_MODES else ("heavy" if L["heavy"]["available"] else best_online)
@@ -1582,6 +1596,9 @@ import updater  # noqa: E402
 import editions  # noqa: E402
 from web import Web, domain, find_urls, wants_web  # noqa: E402
 import extras  # noqa: E402
+import hmac  # noqa: E402
+import io  # noqa: E402
+import zipfile  # noqa: E402
 import html as htmllib  # noqa: E402
 from urllib.parse import quote, urljoin  # noqa: E402
 
@@ -1704,15 +1721,34 @@ def code_level() -> tuple:
 
 def edition() -> str:
     if is_owner():
-        return "admin"          # the owner's own copy, so the Admin features can be tested
+        return "c0z"            # the owner's own copy has the top rank
     lvl, _ = code_level()
     if lvl:
-        return "admin" if lvl == "admin" else "alpha"      # old Admin- codes count as Alpha
+        return lvl if lvl in editions.RANK else "alpha"
     return "beta" if (SETTINGS.get("beta_joined") and SETTINGS.get("edition", "beta") != "standard") else "standard"
 
 
+def at_least(level: str) -> bool:
+    return rank() >= editions.RANK[level]
+
+
 def is_admin() -> bool:
-    return edition() == "admin"
+    """Admin and up: no Fix my PC wait, real model names, what the AI did, the web window."""
+    return at_least("admin")
+
+
+def is_admin_minus() -> bool:
+    """Admin- and up: Sovrix (the strongest model) and speed modes."""
+    return at_least("admin-")
+
+
+def is_admin_plus() -> bool:
+    """Admin+ and up: the Helper (tasks that run by themselves)."""
+    return at_least("admin+")
+
+
+def is_c0z() -> bool:
+    return edition() == "c0z"
 
 
 def features_ok() -> bool:
@@ -1750,6 +1786,8 @@ def fetch_access_list() -> None:
 def needs_edition(path: str, method: str) -> str | None:
     """Which edition a request needs: Fix my PC is Alpha; making pictures and videos is Beta (looking at old ones
     stays open)."""
+    if path.startswith("/api/x/helper"):
+        return "admin+"
     if path.startswith("/api/x/admin/"):
         return "admin"
     if path.startswith("/api/x/"):
@@ -1773,13 +1811,16 @@ async def guard(request: Request, call_next):
             return HTMLResponse(AGREE_PAGE, headers={"Cache-Control": "no-store"})
         return HTMLResponse(AGREE_REMOTE_PAGE, status_code=403)
     need = needs_edition(p, request.method)
-    if need and not (is_admin() if need == "admin" else can_fix() if need == "alpha" else can_pictures()):
+    if need and not (at_least(need) if need in ("admin", "admin+") else can_fix() if need == "alpha" else can_pictures()):
         return JSONResponse({"error": "edition", "need": need,
-                             "message": "This is part of Nyvorra Admin." if need == "admin" else
+                             "message": "This is part of Nyvorra Admin+." if need == "admin+" else
+                             "This is part of Nyvorra Admin." if need == "admin" else
                              "Fix my PC and the 3D maker are part of Nyvorra Alpha. You need an access code." if need == "alpha"
                              else "Pictures and videos are part of Nyvorra Beta. Join it for free in Settings."},
                             status_code=403)
     if is_local(request) or request.url.path in OPEN_PATHS:
+        return await call_next(request)
+    if p.startswith("/sr/"):                      # Studio preview: checked by its own token (see studio_run)
         return await call_next(request)
     if request.url.path.startswith("/api/remote/") and peer_token_ok(request):
         return await call_next(request)            # a computer this one was allowed to make songs/videos for
@@ -1801,8 +1842,9 @@ async def api_edition(request: Request):
     return {"edition": edition(), "name": editions.NAMES.get(edition()), "display_version": DISPLAY_VERSION,
             "version": VERSION, "computer_id": computer_id(), "owner": is_owner() and is_local(request),
             "beta_joined": bool(SETTINGS.get("beta_joined")), "pictures": can_pictures(), "fix": can_fix(),
-            "admin": is_admin(), "speed": speed_mode(), "speed_choice": SETTINGS.get("speed") or "balanced",
-            "admin_safe": bool(SETTINGS.get("admin_safe")), "speeds": SPEEDS if is_admin() else {},
+            "admin": is_admin_minus(), "admin_full": is_admin(), "admin_plus": is_admin_plus(), "c0z": is_c0z(),
+            "speed": speed_mode(), "speed_choice": SETTINGS.get("speed") or "balanced",
+            "admin_safe": bool(SETTINGS.get("admin_safe")), "speeds": SPEEDS if is_admin_minus() else {},
             "code": {"level": lvl, "message": why if SETTINGS.get("access_code") else "",
                      "expires": info.get("e"), "name": info.get("n")} if SETTINGS.get("access_code") else None,
             "repo": "https://github.com/h6frfm866w-web/Orbit-Local-Ai",
@@ -1834,15 +1876,9 @@ def sources_list() -> list:
 
 
 async def connector_text(cid: str, q: str) -> tuple[str, str]:
-    if cid == "gmail":
-        g = XS.get("gmail") or {}
-        mails = await run_in_threadpool(extras.gmail_fetch, g.get("user", ""), g.get("pw", ""), q, 8)
-        return f"Gmail ({q or 'newest'})", json.dumps(mails, ensure_ascii=False)[:7000]
     if cid == "cyclone":
         return "Cyclone fans and temperatures", json.dumps(await extras.cyclone_state(), default=str)[:6000]
-    if cid == "sources":
-        return "Your sources", "\n\n".join(f"{x.get('title')}: {(x.get('text') or '')[:3000]}" for x in sources_list())
-    return await extras.run_connector(cid, q)
+    raise RuntimeError(f"there's no connector called @{cid}. The only connector is @cyclone.")
 
 
 def api_models_info() -> list:
@@ -1865,7 +1901,6 @@ def api_models_info() -> list:
 async def x_info():
     adm = is_admin()
     keys = XS.get("keys") or {}
-    g = XS.get("gmail") or {}
     return {
         "admin": adm, "presets": extras.presets_public(),
         "providers": [{"id": k, "name": v["name"], "blurb": v["blurb"], "key_url": v["key_url"],
@@ -1873,12 +1908,11 @@ async def x_info():
                       for k, v in extras.PROVIDERS.items()],
         "api_models": api_models_info(),
         "catalog": extras.catalog(),
-        "gmail": {"user": g.get("user", ""), "connected": bool(g.get("pw"))},
         "sources": [{k: v for k, v in x.items() if k != "text"} | {"chars": len(x.get("text") or "")} for x in sources_list()],
         "pictures": {"models": EXTRA_PICTURE_MODELS, "current": (CFG.get("image") or {}).get("repo"),
                      "ready": picture_problem() == "", **XPIC},
-        "bios": (SETTINGS.get("bios") or {}) if adm else None,
-        "bios_fields": {k: v[0] for k, v in extras.BIOS_FIELDS.items()} if adm else None,
+        "styles": extras.styles_public(), "studio_kinds": {k: v[0] for k, v in extras.STUDIO_KINDS.items()},
+        "helper": is_admin_plus(),
         "lineup_real": {k: {"model": v["model"], "company": extras.company(v["model"])} for k, v in lineup().items()
                         if v.get("model")} if adm else None,
     }
@@ -1909,21 +1943,6 @@ async def x_key(request: Request):
     XS.d.update(keys=keys, models=models)
     XS.save()
     return {"ok": True, "models": len(ids)}
-
-
-@app.post("/api/x/gmail")
-async def x_gmail(request: Request):
-    b = await request.json()
-    if b.get("remove"):
-        XS.set("gmail", {})
-        return {"ok": True}
-    user, pw = str(b.get("user") or "").strip(), str(b.get("pw") or "").strip()
-    try:
-        mails = await run_in_threadpool(extras.gmail_fetch, user, pw, "", 1)
-    except RuntimeError as e:
-        return JSONResponse({"ok": False, "message": str(e)}, status_code=400)
-    XS.set("gmail", {"user": user, "pw": pw})
-    return {"ok": True, "newest": (mails[0]["subject"] if mails else "")}
 
 
 @app.post("/api/x/connector")
@@ -2003,15 +2022,6 @@ async def x_picture(request: Request):
     return {"ok": True, "started": True}
 
 
-# ---------------- Admin: AI BIOS ----------------
-@app.post("/api/x/admin/bios")
-async def x_bios(request: Request):
-    b = await request.json()
-    SETTINGS["bios"] = {} if b.get("reset") else extras.bios_clean(b)
-    save_settings()
-    return {"ok": True, "bios": SETTINGS["bios"]}
-
-
 # ---------------- Admin: web window (pages are loaded by this computer, scripts removed) ----------------
 WEB_VIEW_CSP = "default-src * data: blob:; script-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'"
 
@@ -2066,10 +2076,428 @@ async def x_web(request: Request):
     return HTMLResponse(page, headers={"Content-Security-Policy": WEB_VIEW_CSP, "X-Nyvorra-Url": str(r.url)})
 
 
+# ---------------- v1.8: check Python code in answers, and fix it once ----------------
+def python_problems(code: str) -> list[str]:
+    """Syntax errors and undefined names (pyflakes). Unused imports and the like don't count."""
+    try:
+        compile(code, "answer.py", "exec")
+    except SyntaxError as e:
+        return [f"line {e.lineno}: syntax error: {e.msg}"]
+    try:
+        import pyflakes.api
+        import pyflakes.reporter
+
+        class R(pyflakes.reporter.Reporter):
+            def __init__(self):
+                self.out = []
+
+            def unexpectedError(self, filename, msg):
+                pass
+
+            def syntaxError(self, filename, msg, lineno, offset, text):
+                self.out.append(f"line {lineno}: syntax error: {msg}")
+
+            def flake(self, message):
+                t = message.message % message.message_args
+                if "undefined name" in t or "referenced before assignment" in t:
+                    self.out.append(f"line {message.lineno}: {t}")
+        r = R()
+        pyflakes.api.check(code, "answer.py", r)
+        return r.out[:8]
+    except Exception:
+        return []
+
+
+async def check_and_fix_code(model: str, messages: list, opts: dict, answer: str, admin: bool):
+    blocks = re.findall(r"```(?:python|py)\n(.*?)```", answer, re.S)
+    problems = []
+    for b in blocks:
+        problems += await run_in_threadpool(python_problems, b)
+    if not blocks:
+        return
+    if not problems:
+        if admin:
+            yield ev({"trace": {"kind": "check", "text": f"Checked {len(blocks)} Python block(s): no errors found"}})
+        return
+    yield ev({"trace": {"kind": "check", "text": "Found: " + "; ".join(problems)}})
+    yield ev({"t": "\n\n---\n*Nyvorra checked this code and found a problem (" + "; ".join(problems[:3]) +
+                   "). Here is the fixed version:*\n\n"})
+    fix = messages + [{"role": "assistant", "content": answer},
+                      {"role": "user", "content": "Your code has these errors: " + "; ".join(problems) +
+                       ". Send the complete fixed code (the whole file) with one short line on what you fixed."}]
+    async for e in llm_stream(model, fix, opts):
+        if "t" in e:
+            yield ev(e)
+        if "fail" in e:
+            yield ev({"t": "\n\n(The fix didn't finish: " + str(e.get("text", ""))[:120] + ")"})
+            return
+
+
+# ---------------- v1.8: Helper (Admin+): tasks that run by themselves at a set time ----------------
+HELPER_FILE = DATA / "helper.json"
+HELPER_LOCK = threading.Lock()
+
+
+def helper_load() -> dict:
+    return load_json(HELPER_FILE, {}) or {"tasks": [], "results": []}
+
+
+def helper_save(d: dict) -> None:
+    save_json(HELPER_FILE, d)
+
+
+async def helper_run(task: dict) -> dict:
+    mode = task.get("mode") if task.get("mode") in ("chat", "code", "game") else "chat"
+    online = await run_in_threadpool(online_ok)
+    model, key, _ = await run_in_threadpool(resolve, task.get("choice") or "auto", mode, False, online)
+    if not model.startswith("api:"):
+        await ensure_engine()
+    sysp = system_prompt(mode, key) + "\n\nThis task was set up earlier by the user and runs by itself, so do the " \
+        "whole job now without asking questions."
+    if task.get("preset") and task["preset"] != "none":
+        sysp += "\n\n" + extras.preset_prompt(task["preset"])
+    msgs = [{"role": "system", "content": sysp}, {"role": "user", "content": task["what"]}]
+    text, fail = await llm_text(model, msgs, {"temperature": 0.4, "num_ctx": ctx_for(mode, model)})
+    if fail and not text:
+        raise RuntimeError(friendly_error(model, fail["fail"], fail["text"]))
+    cid = "helper-" + secrets.token_hex(5)
+    now = int(time.time())
+    save_json(CHATS / f"{cid}.json", {
+        "id": cid, "title": "Helper: " + task["what"][:40], "mode": mode, "created": now, "updated": now,
+        "messages": [{"role": "user", "content": task["what"]},
+                     {"role": "assistant", "content": text, "mode": mode, "label": key_info(key)["label"]}]})
+    return {"chat": cid, "model": key_info(key)["label"]}
+
+
+def helper_due(task: dict, now: datetime) -> bool:
+    if not task.get("on", True) or not re.match(r"^\d{1,2}:\d{2}$", task.get("at") or ""):
+        return False
+    hh, mm = (int(x) for x in task["at"].split(":"))
+    if (now.hour, now.minute) < (hh, mm):
+        return False
+    today = now.strftime("%Y-%m-%d")
+    if task.get("last_day") == today:
+        return False
+    days = task.get("days") or "daily"
+    if days == "weekdays" and now.weekday() >= 5:
+        return False
+    if days == "weekends" and now.weekday() < 5:
+        return False
+    return (now.hour, now.minute) <= (hh, mm + 5) or days == "once"     # missed by a lot: wait for the next day
+
+
+def helper_loop() -> None:
+    while True:
+        time.sleep(30)
+        try:
+            if not is_admin_plus():
+                continue
+            now = datetime.now()
+            with HELPER_LOCK:
+                d = helper_load()
+                due = [t for t in d["tasks"] if helper_due(t, now)]
+                for t in due:
+                    t["last_day"] = now.strftime("%Y-%m-%d")
+                    if (t.get("days") or "daily") == "once":
+                        t["on"] = False
+                helper_save(d)
+            for t in due:
+                helper_exec(t)
+        except Exception:
+            pass
+
+
+def helper_exec(task: dict) -> dict:
+    started = time.time()
+    try:
+        out = asyncio.run(helper_run(task))
+        res = {"task": task["id"], "what": task["what"], "time": started, "ok": True, **out}
+    except Exception as e:
+        res = {"task": task["id"], "what": task["what"], "time": started, "ok": False, "error": str(e)[:300]}
+    with HELPER_LOCK:
+        d = helper_load()
+        d["results"] = ([res] + d.get("results", []))[:40]
+        helper_save(d)
+    return res
+
+
+@app.get("/api/x/helper")
+async def x_helper():
+    return helper_load()
+
+
+@app.post("/api/x/helper")
+async def x_helper_set(request: Request):
+    b = await request.json()
+    with HELPER_LOCK:
+        d = helper_load()
+        if b.get("delete"):
+            d["tasks"] = [t for t in d["tasks"] if t["id"] != b["delete"]]
+        elif b.get("toggle"):
+            for t in d["tasks"]:
+                if t["id"] == b["toggle"]:
+                    t["on"] = not t.get("on", True)
+        elif b.get("what"):
+            at = str(b.get("at") or "")
+            if not re.match(r"^\d{1,2}:\d{2}$", at):
+                return JSONResponse({"ok": False, "message": "Pick a time like 10:00."}, status_code=400)
+            d["tasks"].append({"id": secrets.token_hex(4), "what": str(b["what"])[:2000], "at": at,
+                               "days": b.get("days") if b.get("days") in ("daily", "weekdays", "weekends", "once") else "daily",
+                               "mode": b.get("mode") if b.get("mode") in ("chat", "code", "game") else "chat",
+                               "choice": str(b.get("choice") or "auto"), "preset": str(b.get("preset") or "none"),
+                               "on": True, "created": time.time()})
+            d["tasks"] = d["tasks"][-30:]
+        helper_save(d)
+    if b.get("run"):
+        t = next((t for t in helper_load()["tasks"] if t["id"] == b["run"]), None)
+        if not t:
+            return JSONResponse({"ok": False, "message": "That task is gone."}, status_code=404)
+        res = await run_in_threadpool(helper_exec, t)
+        return {"ok": res["ok"], "result": res}
+    return {"ok": True}
+
+
+# ---------------- v1.8: Studio (Alpha and up): multi-file web games, websites and Python apps ----------------
+STUDIO = DATA / "studio"
+PID = re.compile(r"^[a-f0-9]{10}$")
+TEXT_EXT = re.compile(r"\.(html?|css|js|mjs|json|txt|md|py|svg|csv|xml|lua)$", re.I)
+
+
+def studio_token(pid: str) -> str:
+    return hmac.new(str(CFG.get("key")).encode(), pid.encode(), hashlib.sha256).hexdigest()[:20]
+
+
+def studio_files(pid: str) -> dict:
+    base = STUDIO / pid / "files"
+    out = {}
+    for f in sorted(base.rglob("*")):
+        if f.is_file() and TEXT_EXT.search(f.name) and f.stat().st_size < 600_000:
+            out[f.relative_to(base).as_posix()] = f.read_text("utf-8", "replace")
+    return out
+
+
+def studio_write(pid: str, path: str, content: str | None) -> None:
+    base = (STUDIO / pid / "files").resolve()
+    dest = (base / path).resolve()
+    if base not in dest.parents or not extras.SAFE_PATH.match(path) or ".." in path:
+        raise ValueError("bad file name")
+    if content is None:
+        dest.unlink(missing_ok=True)
+        return
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(content, "utf-8")
+
+
+@app.get("/api/x/studio")
+async def x_studio_list():
+    out = []
+    if STUDIO.exists():
+        for d in STUDIO.iterdir():
+            meta = load_json(d / "project.json", None)
+            if meta:
+                out.append({k: meta.get(k) for k in ("id", "name", "kind", "updated")})
+    return {"projects": sorted(out, key=lambda x: -(x.get("updated") or 0)), "kinds": {k: v[0] for k, v in extras.STUDIO_KINDS.items()}}
+
+
+@app.post("/api/x/studio")
+async def x_studio_new(request: Request):
+    b = await request.json()
+    kind = b.get("kind") if b.get("kind") in extras.STUDIO_KINDS else "webgame"
+    pid = secrets.token_hex(5)
+    (STUDIO / pid / "files").mkdir(parents=True, exist_ok=True)
+    for path, content in extras.STUDIO_KINDS[kind][1].items():
+        studio_write(pid, path, content)
+    save_json(STUDIO / pid / "project.json", {"id": pid, "name": str(b.get("name") or extras.STUDIO_KINDS[kind][0])[:60],
+                                              "kind": kind, "created": time.time(), "updated": time.time(), "log": []})
+    return {"ok": True, "id": pid}
+
+
+def _studio_meta(pid: str) -> dict | None:
+    return load_json(STUDIO / pid / "project.json", None) if PID.match(pid or "") else None
+
+
+@app.get("/api/x/studio/{pid}")
+async def x_studio_get(pid: str):
+    meta = _studio_meta(pid)
+    if not meta:
+        return JSONResponse({"error": "No such project."}, status_code=404)
+    return {"meta": meta, "files": studio_files(pid), "preview": f"/sr/{pid}/{studio_token(pid)}/"}
+
+
+@app.post("/api/x/studio/{pid}/file")
+async def x_studio_file(pid: str, request: Request):
+    meta = _studio_meta(pid)
+    if not meta:
+        return JSONResponse({"error": "No such project."}, status_code=404)
+    b = await request.json()
+    try:
+        studio_write(pid, str(b.get("path") or ""), None if b.get("delete") else str(b.get("content") or ""))
+    except ValueError:
+        return JSONResponse({"ok": False, "message": "Use a simple file name like game.js or css/style.css."}, status_code=400)
+    meta["updated"] = time.time()
+    if b.get("rename"):
+        meta["name"] = str(b["rename"])[:60]
+    save_json(STUDIO / pid / "project.json", meta)
+    return {"ok": True}
+
+
+@app.post("/api/x/studio/{pid}/delete")
+async def x_studio_delete(pid: str):
+    if not _studio_meta(pid):
+        return JSONResponse({"error": "No such project."}, status_code=404)
+    shutil.rmtree(STUDIO / pid, ignore_errors=True)
+    return {"ok": True}
+
+
+@app.get("/api/x/studio/{pid}/zip")
+async def x_studio_zip(pid: str):
+    meta = _studio_meta(pid)
+    if not meta:
+        return JSONResponse({"error": "No such project."}, status_code=404)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for path, content in studio_files(pid).items():
+            z.writestr(path, content)
+    name = re.sub(r"[^A-Za-z0-9 _-]", "", meta.get("name") or "project").strip() or "project"
+    return Response(buf.getvalue(), media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="{name}.zip"'})
+
+
+@app.post("/api/x/studio/{pid}/ai")
+async def x_studio_ai(pid: str, request: Request):
+    meta = _studio_meta(pid)
+    if not meta:
+        return JSONResponse({"error": "No such project."}, status_code=404)
+    b = await request.json()
+    ask = str(b.get("request") or "").strip()[:6000]
+    choice = str(b.get("choice") or SETTINGS.get("choice") or "auto")
+    online = await run_in_threadpool(online_ok)
+    model, key, note = await run_in_threadpool(resolve, choice, "code", False, online)
+
+    async def stream():
+        if note == "signin":
+            yield ev({"error": "That online model needs the free account. Pick another model."})
+            return
+        try:
+            if not model.startswith("api:"):
+                await ensure_engine()
+        except RuntimeError as e:
+            yield ev({"error": str(e)})
+            return
+        files = studio_files(pid)
+        listing = "\n\n".join(f"=== FILE: {p} ===\n{c}\n=== END ===" for p, c in files.items())[:60000]
+        history = []
+        for h in (meta.get("log") or [])[-3:]:
+            history += [{"role": "user", "content": h["ask"]}, {"role": "assistant", "content": h["summary"]}]
+        sysp = extras.STUDIO_SYSTEM + f"\nProject kind: {extras.STUDIO_KINDS.get(meta.get('kind'), ('?',))[0]}."
+        if b.get("style") and b["style"] != "normal":
+            sysp += "\nWhen you explain, " + extras.style_prompt(b["style"]).lower()
+        msgs = [{"role": "system", "content": sysp}] + history + [
+            {"role": "user", "content": f"PROJECT FILES:\n{listing}\n\nWHAT I WANT:\n{ask}"}]
+        yield ev({"model": key_info(key)["label"], **({"real": model, "company": extras.company(model)} if is_admin() else {})})
+        text = ""
+        ctx = max(16384, int((CFG.get("ctx") or {}).get("code") or 8192))
+        for attempt in range(2):
+            async for e in llm_stream(model, msgs, {"temperature": 0.25, "num_ctx": ctx}):
+                if "fail" in e:
+                    yield ev({"error": friendly_error(model, e["fail"], e["text"])})
+                    return
+                if "t" in e:
+                    text += e["t"]
+                    yield ev({"t": e["t"]})
+            new, dels = extras.parse_files(text)
+            problems = []
+            for path, content in new.items():
+                if path.endswith(".py"):
+                    problems += [f"{path} {x}" for x in await run_in_threadpool(python_problems, content)]
+            if problems and attempt == 0 and new:
+                yield ev({"t": "\n\n*Nyvorra found a problem (" + "; ".join(problems[:3]) + "). Fixing it…*\n\n"})
+                msgs = msgs + [{"role": "assistant", "content": text},
+                               {"role": "user", "content": "These errors were found: " + "; ".join(problems) +
+                                ". Send the complete fixed files in the same format."}]
+                prev = new
+                text = ""
+                continue
+            if attempt == 1 and not new:
+                new = prev
+            break
+        applied = []
+        for path, content in new.items():
+            try:
+                studio_write(pid, path, content)
+                applied.append(path)
+            except ValueError:
+                pass
+        deleted = []
+        for path in dels:
+            try:
+                studio_write(pid, path, None)
+                deleted.append(path)
+            except ValueError:
+                pass
+        summary = re.sub(r"=== FILE:.*?=== END ===", "[file]", text, flags=re.S)[:1500]
+        meta["log"] = ((meta.get("log") or []) + [{"ask": ask, "summary": summary or "(changed files)"}])[-12:]
+        meta["updated"] = time.time()
+        save_json(STUDIO / pid / "project.json", meta)
+        yield ev({"applied": applied, "deleted": deleted, "files": studio_files(pid)})
+
+    return StreamingResponse(stream(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+
+@app.get("/sr/{pid}/{token}/{path:path}")
+async def studio_run(pid: str, token: str, path: str):
+    """The live preview of a Studio project (opened in a sandboxed frame, so it can't reach Nyvorra)."""
+    if not PID.match(pid) or not hmac.compare_digest(token, studio_token(pid)):
+        return Response(status_code=404)
+    path = path or "index.html"
+    base = (STUDIO / pid / "files").resolve()
+    f = (base / path).resolve()
+    if base not in f.parents or not f.is_file():
+        return Response("Not found", status_code=404)
+    ctype = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
+    return Response(f.read_bytes(), media_type=ctype, headers={"Cache-Control": "no-store"})
+
+
+# ---------------- v1.8: pin Nyvorra to the taskbar (Windows) or the Dock (Mac) ----------------
+@app.post("/api/pin")
+async def api_pin(request: Request):
+    if not is_local(request):
+        return JSONResponse({"ok": False, "message": "Do this on the computer itself."}, status_code=403)
+    if IS_WIN:
+        ps = ("$ws = New-Object -ComObject WScript.Shell; $root = '%s'; $ico = '%s';"
+              "foreach ($d in @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('Desktop'))) {"
+              " if (-not $d) { continue }; $l = $ws.CreateShortcut((Join-Path $d 'Nyvorra.lnk'));"
+              " $l.TargetPath = Join-Path $env:SystemRoot 'System32\\cmd.exe';"
+              " $l.Arguments = '/c \"' + (Join-Path $root 'Start Orbit.bat') + '\"';"
+              " $l.WorkingDirectory = $root; $l.IconLocation = $ico + ',0'; $l.WindowStyle = 7;"
+              " $l.Description = 'Nyvorra'; $l.Save() }") % (str(ROOT).replace("'", "''"), str(UI / "orbit.ico").replace("'", "''"))
+        r = await run_in_threadpool(lambda: subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps],
+                                                           capture_output=True, text=True, creationflags=NO_WINDOW, timeout=60))
+        if r.returncode != 0:
+            return JSONResponse({"ok": False, "message": "Couldn't make the shortcut: " + (r.stderr or "")[:200]}, status_code=500)
+        return {"ok": True, "how": "Done. Now open Start, find Nyvorra, right-click it and pick Pin to taskbar. "
+                                   "(Windows doesn't let apps pin themselves.)"}
+    if IS_MAC:
+        appp = next((p for p in (Path.home() / "Applications" / "Nyvorra.app", Path.home() / "Applications" / "Orbit.app")
+                     if p.exists()), None)
+        if not appp:
+            return JSONResponse({"ok": False, "message": "The Nyvorra app wasn't found in your Applications folder. "
+                                                         "Run Install Nyvorra.command again."}, status_code=404)
+        cur = subprocess.run(["defaults", "read", "com.apple.dock", "persistent-apps"], capture_output=True, text=True).stdout
+        if str(appp) not in cur:
+            tile = ("<dict><key>tile-data</key><dict><key>file-data</key><dict><key>_CFURLString</key><string>%s</string>"
+                    "<key>_CFURLStringType</key><integer>0</integer></dict></dict></dict>") % appp
+            subprocess.run(["defaults", "write", "com.apple.dock", "persistent-apps", "-array-add", tile])
+            subprocess.run(["killall", "Dock"])
+        return {"ok": True, "how": "Nyvorra is in your Dock now."}
+    return JSONResponse({"ok": False, "message": "Pinning works on Windows and Mac."}, status_code=400)
+
+
 @app.post("/api/admin/options")
 async def api_admin_options(request: Request):
-    """Admin only: speed mode and Admin safe mode."""
-    if not is_admin():
+    """Admin- and up: speed mode and Admin safe mode."""
+    if not is_admin_minus():
         return JSONResponse({"ok": False, "message": "Speed modes are part of Nyvorra Admin."}, status_code=403)
     b = await request.json()
     if b.get("speed") in SPEEDS:
@@ -2123,7 +2551,7 @@ async def api_owner_code(request: Request):
     if err:
         return err
     b = await request.json()
-    level = "admin" if b.get("level") == "admin" else "alpha"
+    level = b.get("level") if b.get("level") in editions.CODE_LEVELS else "alpha"
     cid = str(b.get("computer_id") or "").strip()
     if cid and len(re.sub(r"[^0-9a-fA-F]", "", cid)) != 12:
         return JSONResponse({"ok": False, "message": "A Computer ID looks like ABCD-1234-EF56."}, status_code=400)
@@ -2264,7 +2692,8 @@ async def api_info(request: Request):
         "library": await run_in_threadpool(model_library),
         "fix": {"available": fixer.available() and can_fix(), "local": is_local(request), "wait": fix_wait()},
         "edition": edition(), "display_version": DISPLAY_VERSION, "pictures": can_pictures(), "model3d": can_fix(),
-        "admin": is_admin(), "features": features_ok(),
+        "admin": is_admin(), "features": features_ok(), "admin_minus": is_admin_minus(), "admin_plus": is_admin_plus(),
+        "c0z": is_c0z(), "rank_name": editions.NAMES.get(edition()),
         "choice": SETTINGS.get("choice") or "auto",
         "account": _account["v"] or {"signed_in": None},
         "luau": bool(roblox.luau_compiler(ROOT)),
@@ -2408,8 +2837,8 @@ SPEEDS = {
 
 
 def speed_mode() -> str:
-    """Only Admin can change the speed. Admin safe mode locks it to Safe."""
-    if not is_admin():
+    """Only Admin- and up can change the speed. Admin safe mode locks it to Safe."""
+    if not is_admin_minus():
         return "balanced"
     if SETTINGS.get("admin_safe"):
         return "safe"
@@ -2635,7 +3064,7 @@ async def api_chat(request: Request):
     preset = str(body.get("preset") or "none") if feats else "none"
     use_sources = bool(body.get("sources")) and feats
     mention = extras.parse_mention(question) if feats else None
-    bios = (SETTINGS.get("bios") or {}) if admin else {}
+    style = str(body.get("style") or "normal") if feats else "normal"
     search = body.get("search")
     do_web = (search is True or bool(find_urls(question)) or
               (search is None and mode == "chat" and SETTINGS.get("auto_search", True) and wants_web(question)))
@@ -2718,14 +3147,14 @@ async def api_chat(request: Request):
             sysp = system_prompt(mode, key, web=do_web) + (VOICE_NOTE if voice else "")
             if preset != "none":
                 sysp += "\n\nHow to answer (the user picked this preset): " + extras.preset_prompt(preset)
-            if bios.get("system_extra"):
-                sysp += "\n\nExtra instructions from the owner of this computer: " + bios["system_extra"]
+            if style != "normal":
+                sysp += "\n\nAnswer style (the user picked it): " + extras.style_prompt(style)
             messages = [{"role": "system", "content": sysp}] + msgs
             got_text = False
             failure = None
+            answer = ""
             job["progress"] = f"Answering with {key_info(key)['label']}"
             opts = {"temperature": temp, "num_ctx": ctx}
-            opts.update({k: v for k, v in bios.items() if k in extras.BIOS_FIELDS})
             async for e in llm_stream(model, messages, opts):
                 if job.get("cancel"):
                     yield ev({"error": "Stopped from the task manager."})
@@ -2735,10 +3164,14 @@ async def api_chat(request: Request):
                     break
                 if "t" in e:
                     got_text = True
+                    answer += e["t"]
                     yield ev(e)
                 elif "think" in e:
                     yield ev(e)
                 elif e.get("done"):
+                    if mode == "code" and feats:
+                        async for x in check_and_fix_code(model, messages, opts, answer, admin):
+                            yield x
                     yield ev({"done": True, "tps": e.get("tps"), "tokens": e.get("tokens"), "model": model,
                               "label": key_info(key)["label"]})
             if not failure:
@@ -5987,6 +6420,7 @@ def main() -> None:
     threading.Thread(target=peer_loop, daemon=True).start()
     threading.Thread(target=github_loop, daemon=True).start()
     threading.Thread(target=picture_auto_loop, daemon=True).start()
+    threading.Thread(target=helper_loop, daemon=True).start()
     if not IS_WIN:
         import signal
 

@@ -268,7 +268,9 @@ try {
     foreach ($dir in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
         if (-not $dir) { continue }
         $lnk = $ws.CreateShortcut((Join-Path $dir 'Nyvorra.lnk'))
-        $lnk.TargetPath = Join-Path $Root 'Start Orbit.bat'
+        # cmd.exe as the target makes the shortcut pinnable to the taskbar (a .bat target can't be pinned)
+        $lnk.TargetPath = Join-Path $env:SystemRoot 'System32\cmd.exe'
+        $lnk.Arguments = '/c "' + (Join-Path $Root 'Start Orbit.bat') + '"'
         $lnk.WorkingDirectory = $Root
         $lnk.IconLocation = (Join-Path $App 'ui\orbit.ico') + ',0'
         $lnk.WindowStyle = 7

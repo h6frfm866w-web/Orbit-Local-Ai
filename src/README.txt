@@ -7,22 +7,20 @@ model licences: https://h6frfm866w-web.github.io/Orbit-Local-Ai/
 
 To install on Windows, double-click "Install Nyvorra.bat".
 
-ACCESS LEVELS (Settings, Nyvorra v1.7)
+ACCESS LEVELS (Settings, Nyvorra v1.8)
 --------------------------------------
   Nyvorra         Chat, code, songs, games, apps, phone.
   Beta    (free)  Adds the picture and video maker. Join in Settings.
-  Alpha   (code)  Adds Fix my PC (Windows helper) and the 3D maker. Needs a code.
-  Admin   (code)  Everything in Alpha, plus Sovrix: the strongest free model your
-                  computer can run (a big download), speed modes (Safe, Balanced,
-                  Fast, Max), no wait in Fix my PC, and Admin safe mode.
-                  Needs an admin code. The picture safety filter stays on.
-  New in v1.7 for Alpha and Admin: a new look with light and dark mode,
-  Settings as a full page, AI presets, Web mode, Photo mode, Sources,
-  free AI from other companies with your own free key (Groq, Gemini,
-  OpenRouter, Mistral, Cerebras, GitHub, Hugging Face, NVIDIA), Gmail
-  (read only), Cyclone, 100+ free @connectors and more picture models.
-  Admin also gets the AI BIOS, a web window and a panel that shows what
-  the AI did (searched, read, looked at).
+  Alpha   (code)  Adds Fix my PC, the 3D maker, Studio (web games, websites and
+                  Python apps with live preview), a new look with light mode,
+                  presets, styles, Web and Photo modes, sources, the @cyclone
+                  connector and free AI from other companies (your own key).
+  Admin-  (code)  Alpha plus Sovrix (the strongest model) and speed modes.
+  Admin   (code)  Admin- plus no wait in Fix my PC, real model names, what the
+                  AI did, and the web window.
+  Admin+  (code)  Admin plus the Helper: tasks that run by themselves.
+  C-0Z    (code)  The top rank: everything. The picture safety filter stays on.
+  Pin Nyvorra: Settings, About, Pin to taskbar (Windows) or Keep in Dock (Mac).
   Codes start with NYV-. Paste one in Settings, Access code. A code can be
   for one computer, or an email invite that works on the first computer it's
   entered on. Access can have an end date and can be withdrawn.

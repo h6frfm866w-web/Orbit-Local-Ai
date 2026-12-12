@@ -23,11 +23,11 @@ import time
 from pathlib import Path
 
 ALPHA_PUBLIC = bytes.fromhex("2a51307ff349fb93d75396a87cbad7977449b0cd150a396e37e6b751add3ad1a")
-EDITIONS = ("standard", "beta", "alpha", "admin-", "admin", "admin+")
+EDITIONS = ("standard", "beta", "alpha", "admin-", "admin", "admin+", "c0z")
 RANK = {e: i for i, e in enumerate(EDITIONS)}
-CODE_LEVELS = ("alpha", "admin-", "admin")          # what a code can give (admin+ is only the owner)
+CODE_LEVELS = ("alpha", "admin-", "admin", "admin+", "c0z")    # what a code can give
 NAMES = {"standard": "Nyvorra", "beta": "Nyvorra Beta", "alpha": "Nyvorra Alpha", "admin-": "Nyvorra Admin-",
-         "admin": "Nyvorra Admin", "admin+": "Nyvorra Admin+"}
+         "admin": "Nyvorra Admin", "admin+": "Nyvorra Admin+", "c0z": "Nyvorra C-0Z"}
 B32 = re.compile(r"[^A-Z2-7]")
 
 import hashlib  # noqa: E402
