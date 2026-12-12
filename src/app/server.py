@@ -51,8 +51,8 @@ CHATS = DATA / "chats"
 for _d in (DATA, IMAGES, GAMES, CHATS):
     _d.mkdir(parents=True, exist_ok=True)
 
-VERSION = "4.12.1"
-DISPLAY_VERSION = "2.0"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
+VERSION = "4.13.0"
+DISPLAY_VERSION = "2.1"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
 APP_NAME = "Nyvorra"         # the name people see. Some files keep the old "Orbit" name so older copies can still update
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
@@ -62,6 +62,15 @@ NO_WINDOW = 0x08000000 if IS_WIN else 0
 FAKE_IMAGE = os.environ.get("ORBIT_FAKE_IMAGE") == "1"   # testing only: draws placeholder pictures
 
 mimetypes.add_type("text/javascript", ".mjs")   # the 3D viewer's scripts
+# Windows can list .js as text/plain in its registry; the Studio preview needs the right types.
+WEB_TYPES = {".html": "text/html; charset=utf-8", ".htm": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+             ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json",
+             ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
+             ".webp": "image/webp", ".wav": "audio/wav", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".txt": "text/plain; charset=utf-8",
+             ".md": "text/plain; charset=utf-8", ".py": "text/plain; charset=utf-8", ".csv": "text/plain; charset=utf-8",
+             ".xml": "application/xml", ".lua": "text/plain; charset=utf-8", ".woff2": "font/woff2"}
+for _ext, _t in WEB_TYPES.items():
+    mimetypes.add_type(_t.split(";")[0], _ext)
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 os.environ.setdefault("HF_HOME", str(MODELS / "hf-cache"))
 os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")    # slow or busy Wi-Fi: wait longer before a file gives up
@@ -2057,7 +2066,8 @@ async def x_picture(request: Request):
 
 
 # ---------------- Admin: web window (pages are loaded by this computer, scripts removed) ----------------
-WEB_VIEW_CSP = "default-src * data: blob:; script-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'"
+WEB_VIEW_CSP = ("default-src * data: blob: 'unsafe-inline'; script-src 'none'; object-src 'none'; frame-src 'none'; "
+                "base-uri 'none'; form-action 'none'")
 
 
 def _web_page(title: str, body: str) -> HTMLResponse:
@@ -2440,6 +2450,8 @@ async def x_studio_ai(pid: str, request: Request):
                     text += e["t"]
                     yield ev({"t": e["t"]})
             new, dels = extras.parse_files(text)
+            if not new and not dels:                     # smaller models often send plain code blocks instead
+                new = extras.parse_files_loose(text, files)
             problems = []
             for path, content in new.items():
                 if path.endswith(".py"):
@@ -2494,7 +2506,7 @@ async def studio_run(pid: str, token: str, path: str):
             return Response(viewer3d.FILES[name], media_type="text/javascript",
                             headers={"Cache-Control": "max-age=3600", "Access-Control-Allow-Origin": "*"})
         return Response("Not found", status_code=404)
-    ctype = mimetypes.guess_type(f.name)[0] or "application/octet-stream"
+    ctype = WEB_TYPES.get(f.suffix.lower()) or mimetypes.guess_type(f.name)[0] or "application/octet-stream"
     data = f.read_bytes()
     if f.suffix.lower() in (".html", ".htm"):          # report errors to Studio, so the AI can fix them
         html = data.decode("utf-8", "replace")

@@ -645,6 +645,12 @@ body .modal.page.studio{grid-template-columns:1fr !important}
 .cm-code{max-height:60vh;overflow:auto;background:#0a0c10;color:#e6e6e6;padding:12px;border-radius:12px;font:12.5px/1.5 var(--mono)}
 .nx-pub{margin-top:8px}
 .mrow.off{opacity:.55;cursor:default}.mrow.off:hover{background:none}.badge.dev{background:#f59e0b22;color:#f59e0b;border:1px solid #f59e0b55;font-size:10px;padding:2px 6px;border-radius:6px;font-weight:700;letter-spacing:.04em}
+#side .side-item.tucked{display:none !important}
+.tools-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tool-tile{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:14px;border:1px solid var(--line);border-radius:14px;text-align:left;background:var(--surface,transparent);cursor:pointer}
+.tool-tile:hover{border-color:var(--line2);background:var(--hover)}
+.tool-tile svg.i{width:22px;height:22px}.tool-tile b{font-size:14px}.tool-tile small{color:var(--muted);font-size:12px;line-height:1.35}
+.tool-tile .nx-tag{margin:0}
 </style>
 </head>
 <body>
@@ -656,18 +662,19 @@ body .modal.page.studio{grid-template-columns:1fr !important}
     </div>
     <button class="side-item primary" id="newChat" data-i="plus"><span>New chat</span><span class="hint">Ctrl K</span></button>
     <label class="side-search"><span data-i="search"></span><input id="search" placeholder="Search chats" autocomplete="off"></label>
-    <button class="side-item" id="openGallery" data-i="image"><span>Gallery</span></button>
-    <button class="side-item" id="openGames" data-i="gamepad"><span>My games</span></button>
-    <button class="side-item" id="openTasks" data-i="pulse"><span>Task manager</span></button>
-    <button class="side-item" id="openFix" data-i="wrench" hidden><span>Fix my PC</span></button>
-    <button class="side-item" id="openWebWin" data-i="globe" hidden><span>Web window</span><span class="hint nx-tag">ADMIN</span></button>
+    <button class="side-item" id="openTools" data-i="apps"><span>Tools</span></button>
+    <button class="side-item tucked" id="openGallery" data-i="image"><span>Gallery</span></button>
+    <button class="side-item tucked" id="openGames" data-i="gamepad"><span>My games</span></button>
+    <button class="side-item tucked" id="openTasks" data-i="pulse"><span>Task manager</span></button>
+    <button class="side-item tucked" id="openFix" data-i="wrench" hidden><span>Fix my PC</span></button>
+    <button class="side-item tucked" id="openWebWin" data-i="globe" hidden><span>Web window</span><span class="hint nx-tag">ADMIN</span></button>
     <button class="side-item" id="openStudio" data-i="code" hidden><span>Studio</span><span class="hint nx-tag" style="color:var(--acc)">ALPHA</span></button>
-    <button class="side-item" id="openCommunity" data-i="apps" hidden><span>Community</span><span class="hint nx-tag">ADMIN</span></button>
-    <button class="side-item" id="openAccount" data-i="user" hidden><span>Account</span><span class="hint nx-tag">ADMIN</span></button>
-    <button class="side-item" id="openHelper" data-i="pulse" hidden><span>Helper</span><span class="hint nx-tag" style="color:#ef4444">ADMIN+</span></button>
+    <button class="side-item tucked" id="openCommunity" data-i="apps" hidden><span>Community</span><span class="hint nx-tag">ADMIN</span></button>
+    <button class="side-item tucked" id="openAccount" data-i="user" hidden><span>Account</span><span class="hint nx-tag">ADMIN</span></button>
+    <button class="side-item tucked" id="openHelper" data-i="pulse" hidden><span>Helper</span><span class="hint nx-tag" style="color:#ef4444">ADMIN+</span></button>
     <div class="history" id="history"></div>
     <div class="side-foot">
-      <button class="side-item" id="openPhone" data-i="phone"><span>Use on your phone</span></button>
+      <button class="side-item tucked" id="openPhone" data-i="phone"><span>Use on your phone</span></button>
       <button class="side-item" id="openSettings" data-i="gear"><span>Settings</span></button>
       <div class="engine" id="engine"><i class="dot"></i><span>Connecting</span></div>
     </div>
@@ -3419,7 +3426,7 @@ async function nxSettingsPage(body){
       <div class="nx-row">${x.pictures.current === m.repo ? '<small class="nx-ok">In use</small>' : `<button class="chip sm" data-pic="${esc(m.repo)}">Use this</button>`}</div></div>`).join('');
   const which = a && x.lineup_real ? Object.entries(x.lineup_real).map(([k, v]) => `<div class="nx-card"><b>${esc(((S.info.lineup || {})[k] || {}).label || k)}</b><small>${esc(v.model)}<br>Made by ${esc(v.company)}</small></div>`).join('')
     : Object.entries(S.info.lineup || {}).filter(([, v]) => v.label).map(([, v]) => `<div class="nx-card"><b>${esc(v.label)}</b><small>${esc(v.blurb || '')}</small></div>`).join('');
-  const html = nxSec('look', 'Look', `<p class="help">Pick light or dark. System follows your computer or phone.</p><div class="seg" id="nxTheme">${['dark', 'light', 'system'].map(t => `<button type="button" data-t="${t}" class="${theme === t ? 'on' : ''}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>`)
+  const html = (a ? nxSec('account', 'Account', '<div id="setAccount"></div>', true) : '') + nxSec('look', 'Look', `<p class="help">Pick light or dark. System follows your computer or phone.</p><div class="seg" id="nxTheme">${['dark', 'light', 'system'].map(t => `<button type="button" data-t="${t}" class="${theme === t ? 'on' : ''}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>`)
     + nxSec('presets', 'AI presets', `<p class="help">Ready-made helpers. Pick one here or with the Preset button under the message box.</p><div class="nx-grid">${(x.presets || []).map(p => `<button class="nx-card ${p.id === NX.preset ? 'on' : ''}" data-preset="${esc(p.id)}" style="text-align:left"><b>${esc(p.name)}</b><small>${esc(p.blurb)}</small></button>`).join('')}</div>`)
     + nxSec('sources', 'Sources', `<p class="help">Links or notes the AI reads before answering, when the Sources button under the message box is on. Pages are read once when you add them.</p>
       <div class="nx-row"><input class="inp" id="nxSrcVal" placeholder="Paste a link (https://...) or type a note"><button class="btn primary" id="nxSrcAdd">Add</button></div><div class="nx-grid" style="margin-top:12px">${srcs}</div>`)
@@ -3463,6 +3470,7 @@ async function nxSettingsPage(body){
   body.querySelectorAll('[data-pic]').forEach(b => b.onclick = async () => { b.disabled = true;
     try{ const r = await api('/api/x/picture', { method: 'POST', body: { repo: b.dataset.pic } }); if (r.switched){ redo('Picture model switched'); refreshInfo(); } else { toast('Downloading the picture model. It switches by itself when it finishes.'); nxPicPoll(body); } }catch(e){ toast(e.message); b.disabled = false; } });
   if (q('#nxOpenWeb')) q('#nxOpenWeb').onclick = () => nxWebWindow();
+  if (q('#setAccount')) nxAccount(null, q('#setAccount'));
 }
 async function nxPicPoll(body){
   for (let k = 0; k < 600; k++){
@@ -3477,12 +3485,13 @@ async function nxPicPoll(body){
 function nxWebWindow(start){
   const { body } = modal('Web window', `<div class="nx-web"><div class="bar"><button class="chip sm" id="wwBack" aria-label="Back">‹</button><input class="inp" id="wwUrl" placeholder="Type an address or a search" value="${esc(start || '')}"><button class="btn primary" id="wwGo">Go</button></div>
     <iframe id="wwFrame" sandbox="allow-same-origin" referrerpolicy="no-referrer" title="Web window"></iframe>
-    <p class="help" style="margin:0">Pages are loaded by your ${DEV()} with their scripts removed, so simple sites work best. Logins and videos usually don't work here.</p></div>`);
+    <p class="help" style="margin:0">Pages are loaded by your ${DEV()} with their scripts removed, so news, wikis and simple sites work best. Logins, videos and apps like YouTube don't work here. <a href="#" id="wwExt">Open this page in your browser</a></p></div>`);
   const m = body.closest('.modal'); m.classList.add('page'); m.style.gridTemplateColumns = '1fr';
   const fr = body.querySelector('#wwFrame'), inp = body.querySelector('#wwUrl');
   const go = () => { const v = inp.value.trim(); if (v) fr.src = '/api/x/admin/web?url=' + encodeURIComponent(v); };
   body.querySelector('#wwGo').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
   body.querySelector('#wwBack').onclick = () => { try{ fr.contentWindow.history.back(); }catch(e){} };
+  body.querySelector('#wwExt').onclick = e => { e.preventDefault(); const v = inp.value.trim(); if (v) window.open(/^https?:/.test(v) ? v : 'https://duckduckgo.com/?q=' + encodeURIComponent(v), '_blank', 'noopener'); };
   fr.onload = () => { try{ const u = new URL(fr.contentWindow.location.href).searchParams.get('url'); if (u) inp.value = u; }catch(e){} };
   if (start) go(); else inp.focus();
 }
@@ -3778,9 +3787,10 @@ async function nxRefreshUsage(){ if (!nxF()) return; try{ const x = await api('/
 /* ---------- Account (optional; Admin-only while it's tested) ---------- */
 const ACC = { st: null };
 async function nxAccState(){ try{ ACC.st = await api('/api/acct/state'); }catch(e){ ACC.st = { configured: false, error: e.message }; } return ACC.st; }
-async function nxAccount(tab){
-  const { body } = modal('Account', '<div class="empty-note">Loading</div>', { wide: true });
-  body.closest('.modal').classList.add('page'); body.closest('.modal').style.gridTemplateColumns = '1fr';
+async function nxAccount(tab, root){
+  let body;
+  if (root){ body = root; body.innerHTML = '<div class="empty-note">Loading</div>'; }
+  else { body = modal('Account', '<div class="empty-note">Loading</div>', { wide: true }).body; body.closest('.modal').classList.add('page'); body.closest('.modal').style.gridTemplateColumns = '1fr'; }
   const draw = async (tabNow) => {
     const st = await nxAccState(); const q = s => body.querySelector(s);
     const post = (u, b) => api(u, { method: 'POST', body: b || {} });
@@ -3874,7 +3884,7 @@ async function nxCommunity(opts = {}){
   const st = await nxAccState();
   if (!st.configured || !st.signed_in){
     body.innerHTML = `<p class="help">Community needs an account. ${st.configured ? 'Sign in to see what people made.' : 'Accounts aren\'t switched on yet.'}</p><button class="btn primary" id="cmAcc">Open Account</button>`;
-    body.querySelector('#cmAcc').onclick = () => { document.querySelectorAll('.modal-back').forEach(x => x.remove()); nxAccount(); }; return;
+    body.querySelector('#cmAcc').onclick = () => { document.querySelectorAll('.modal-back').forEach(x => x.remove()); nxSettingsOpenAt('account'); }; return;
   }
   body.innerHTML = `<div class="nx-row" style="margin:0 0 12px"><input class="inp" id="cmQ" placeholder="Search titles, prompts or usernames"><select class="inp" id="cmKind" style="flex:0 1 auto"><option value="">Everything</option>${Object.entries(KIND_NAME).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
     <label class="row" style="gap:6px"><input type="checkbox" id="cmMine" ${opts.mine ? 'checked' : ''}> Mine</label><button class="btn" id="cmGo">Search</button></div><div class="nx-grid" id="cmList"></div>`;
@@ -3915,7 +3925,7 @@ async function nxPost(id){
 }
 async function nxPublish(kind, title, prompt, content, project){
   const st = ACC.st || await nxAccState();
-  if (!st.configured || !st.signed_in){ toast('Sign in to publish'); return nxAccount(); }
+  if (!st.configured || !st.signed_in){ toast('Sign in to publish (Settings, Account)'); return nxSettingsOpenAt('account'); }
   const t = prompt === null ? null : window.prompt('Title for your post', title || '');
   if (!t) return;
   try{ await api('/api/acct/publish', { method: 'POST', body: { kind, title: t, prompt, content, project } }); toast('Published to Community'); }catch(e){ toast(e.message); }
@@ -3937,6 +3947,30 @@ function nxPublishBtn(m, i){
   return `<button class="chip sm nx-pub" data-publish="${i}">${I.share || I.upload || I.plus}Publish</button>`;
 }
 
+
+/* ---------- Tools: one launcher instead of a long sidebar (every feature is still here) ---------- */
+const TOOLS = [
+  ['openStudio', 'code', 'Studio', 'Build web games, websites and apps with live preview'],
+  ['openGallery', 'image', 'Gallery', 'Your pictures and videos'],
+  ['openGames', 'gamepad', 'My games', 'Games you made'],
+  ['openTasks', 'pulse', 'Task manager', 'Your PC, jobs and to-do list'],
+  ['openFix', 'wrench', 'Fix my PC', 'Help with Windows problems'],
+  ['openWebWin', 'globe', 'Web window', 'Open websites through your PC'],
+  ['openCommunity', 'apps', 'Community', 'See what people published'],
+  ['openHelper', 'pulse', 'Helper', 'Tasks that run at a set time'],
+  ['openPhone', 'phone', 'Use on your phone', 'Connect your phone'],
+];
+function openTools(){
+  const items = TOOLS.filter(([id]) => { const b = $('#' + id); return b && !b.hidden; });
+  const { body, close } = modal('Tools', `<div class="tools-grid">${items.map(([id, ic, name, blurb]) => {
+    const tag = ($('#' + id).querySelector('.nx-tag') || {}).outerHTML || '';
+    return `<button class="tool-tile" data-tool="${id}">${I[ic] || ''}<b>${esc(name)}</b><small>${esc(blurb)}</small>${tag}</button>`; }).join('')}</div>`);
+  body.querySelectorAll('[data-tool]').forEach(t => t.onclick = () => { close(); closeSide(); $('#' + t.dataset.tool).click(); });
+}
+function nxSettingsOpenAt(sec){
+  $('#openSettings').click();
+  let tries = 0; const t = setInterval(() => { const el = document.getElementById('nx-' + sec); if (el || ++tries > 40){ clearInterval(t); if (el) el.scrollIntoView({ block: 'start' }); } }, 100);
+}
 function nxInit(){
   $('#presetBtn').onclick = nxPresetPick;
   $('#sourcesBtn').onclick = () => { NX.sources = !NX.sources; store.set('nxSources', NX.sources); nxSyncChips(); toast(NX.sources ? 'The AI will read your sources' : 'Sources off'); };
@@ -3952,7 +3986,8 @@ function nxInit(){
   $('#openStudio').onclick = () => { closeSide(); nxStudio(); };
   $('#openHelper').onclick = () => { closeSide(); nxHelper(); };
   $('#openCommunity').onclick = () => { closeSide(); nxCommunity(); };
-  $('#openAccount').onclick = () => { closeSide(); nxAccount(); };
+  $('#openTools').onclick = openTools;
+  $('#openAccount').onclick = () => { closeSide(); nxSettingsOpenAt('account'); };
   setInterval(() => { if (!document.hidden) nxRefreshUsage(); }, 45000);
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', nxTheme);
 }

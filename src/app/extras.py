@@ -579,6 +579,31 @@ DEL_RE = re.compile(r"^=== DELETE: *(.+?) *===", re.M)
 SAFE_PATH = re.compile(r"^[A-Za-z0-9_\-][A-Za-z0-9_\-./]{0,120}$")
 
 
+FENCE = re.compile(r"(?:^|\n)(?:[#*`> ]*(?:file(?:name)?\s*[:=]\s*)?`?([\w./-]+\.(?:html|css|js|mjs|json|py|txt|md|svg))`?\**:?\s*\n)?"
+                   r"```([a-zA-Z0-9]*)[^\n]*\n(.*?)\n```", re.S | re.I)
+LANG_FILE = {"html": "index.html", "htm": "index.html", "css": "style.css", "js": "game.js", "javascript": "game.js",
+             "py": "main.py", "python": "main.py", "json": "data.json"}
+
+
+def parse_files_loose(text: str, existing: dict) -> dict:
+    """For models that don't follow the === FILE === format: code blocks, named by a heading/label or by their language."""
+    out = {}
+    js_main = next((f for f in ("game.js", "app.js", "main.js") if f in existing), "game.js")
+    for m in FENCE.finditer(text or ""):
+        name, lang, body = (m.group(1) or "").strip(), (m.group(2) or "").lower(), m.group(3)
+        if not name:
+            name = LANG_FILE.get(lang, "")
+            if name == "game.js":
+                name = js_main
+            if not name:
+                continue
+        name = name.lstrip("./")
+        if SAFE_PATH.match(name) and ".." not in name and name not in out:
+            out[name] = body + "\n"
+    # a single whole HTML page with everything inline replaces index.html
+    return out
+
+
 def parse_files(text: str) -> tuple[dict, list]:
     files, dels = {}, []
     for m in FILE_RE.finditer(text or ""):
