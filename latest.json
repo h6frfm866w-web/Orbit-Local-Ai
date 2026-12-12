@@ -1,6 +1,6 @@
 {
- "version": "4.8.1",
- "display_version": "1.6",
- "url": "https://raw.githubusercontent.com/h6frfm866w-web/Orbit-Local-Ai/main/docs/downloads/Nyvorra-Update-4.8.1.zip",
- "notes": "Nyvorra v1.6: access codes still work when they're pasted with spaces or line breaks."
+ "version": "4.9.0",
+ "display_version": "1.7",
+ "url": "https://raw.githubusercontent.com/h6frfm866w-web/Orbit-Local-Ai/main/docs/downloads/Nyvorra-Update-4.9.0.zip",
+ "notes": "Nyvorra v1.7: a new look with light and dark mode, presets, Web and Photo modes, sources and connectors for Alpha."
 }

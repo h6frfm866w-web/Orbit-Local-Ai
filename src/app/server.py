@@ -51,8 +51,8 @@ CHATS = DATA / "chats"
 for _d in (DATA, IMAGES, GAMES, CHATS):
     _d.mkdir(parents=True, exist_ok=True)
 
-VERSION = "4.8.1"
-DISPLAY_VERSION = "1.6"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
+VERSION = "4.9.0"
+DISPLAY_VERSION = "1.7"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
 APP_NAME = "Nyvorra"         # the name people see. Some files keep the old "Orbit" name so older copies can still update
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
@@ -470,6 +470,10 @@ online and are the strongest. Vyra picks one automatically."""
 
 
 def key_info(key: str) -> dict:
+    if key.startswith("api:"):
+        real = key.split(":", 2)[2] if key.count(":") >= 2 else key
+        return {"label": real if is_admin() else extras.cool_name(key), "where": "api", "model": real,
+                "vision": True, "company": extras.company(key)}
     if key.startswith("custom:"):
         m = key[7:]
         return {"label": m, "where": "cloud" if is_cloud(m) else "pc", "model": m, "vision": False}
@@ -478,7 +482,10 @@ def key_info(key: str) -> dict:
 
 def system_prompt(mode: str, key: str = "orbit", web: bool = False) -> str:
     info = key_info(key)
-    if info["where"] == "cloud":
+    if info["where"] == "api":
+        where = (f"You run on {info.get('company', 'an online service')}'s servers, reached through Nyvorra on the "
+                 "user's computer with the user's own free key.")
+    elif info["where"] == "cloud":
         where = ("You run on Ollama's cloud servers, reached through Nyvorra on the user's PC, "
                  "so you're the strongest model Nyvorra has.")
     else:
@@ -514,6 +521,10 @@ def model_installed(model: str) -> bool:
 def resolve(choice: str | None, mode: str, has_images: bool, online_ok: bool) -> tuple[str, str, str]:
     """Returns (model, lineup key, note for the user). note == "signin" means an account is needed."""
     L = lineup()
+    if choice and choice.startswith("api:"):
+        if features_ok():
+            return choice, choice, ""
+        choice = "auto"
     if choice and choice.startswith("custom:"):
         model = choice[7:]
         if is_cloud(model) and not online_ok:
@@ -1570,6 +1581,9 @@ import songs  # noqa: E402
 import updater  # noqa: E402
 import editions  # noqa: E402
 from web import Web, domain, find_urls, wants_web  # noqa: E402
+import extras  # noqa: E402
+import html as htmllib  # noqa: E402
+from urllib.parse import quote, urljoin  # noqa: E402
 
 MODELS3D = DATA / "models3d"
 MODELS3D.mkdir(parents=True, exist_ok=True)
@@ -1701,6 +1715,11 @@ def is_admin() -> bool:
     return edition() == "admin"
 
 
+def features_ok() -> bool:
+    """The v1.7 features (presets, sources, connectors, other companies' AI, new look) are Alpha and Admin."""
+    return rank() >= editions.RANK["alpha"]
+
+
 def fix_wait() -> int:
     """Seconds Fix my PC waits before a button works. Admin skips it unless Admin safe mode is on."""
     return 0 if (is_admin() and not SETTINGS.get("admin_safe")) else fixer.WAIT_SECONDS
@@ -1731,6 +1750,10 @@ def fetch_access_list() -> None:
 def needs_edition(path: str, method: str) -> str | None:
     """Which edition a request needs: Fix my PC is Alpha; making pictures and videos is Beta (looking at old ones
     stays open)."""
+    if path.startswith("/api/x/admin/"):
+        return "admin"
+    if path.startswith("/api/x/"):
+        return "alpha"
     if path.startswith("/api/fix/") or (path == "/api/model3d" and method != "GET"):
         return "alpha"
     if method != "GET" and (path.startswith("/api/image") or path.startswith("/api/video")):
@@ -1750,9 +1773,10 @@ async def guard(request: Request, call_next):
             return HTMLResponse(AGREE_PAGE, headers={"Cache-Control": "no-store"})
         return HTMLResponse(AGREE_REMOTE_PAGE, status_code=403)
     need = needs_edition(p, request.method)
-    if need and not (can_fix() if need == "alpha" else can_pictures()):
+    if need and not (is_admin() if need == "admin" else can_fix() if need == "alpha" else can_pictures()):
         return JSONResponse({"error": "edition", "need": need,
-                             "message": "Fix my PC and the 3D maker are part of Nyvorra Alpha. You need an access code." if need == "alpha"
+                             "message": "This is part of Nyvorra Admin." if need == "admin" else
+                             "Fix my PC and the 3D maker are part of Nyvorra Alpha. You need an access code." if need == "alpha"
                              else "Pictures and videos are part of Nyvorra Beta. Join it for free in Settings."},
                             status_code=403)
     if is_local(request) or request.url.path in OPEN_PATHS:
@@ -1783,6 +1807,263 @@ async def api_edition(request: Request):
                      "expires": info.get("e"), "name": info.get("n")} if SETTINGS.get("access_code") else None,
             "repo": "https://github.com/h6frfm866w-web/Orbit-Local-Ai",
             "site": "https://h6frfm866w-web.github.io/Orbit-Local-Ai/"}
+
+
+# ======================================================================================
+# Nyvorra v1.7 (Alpha and Admin): presets, sources, connectors, other companies' AI,
+# picture models, AI BIOS and the web window. See extras.py.
+# ======================================================================================
+XS = extras.Store(DATA / "extras.json")
+
+# Extra picture models people with Alpha can switch to (same safe-picture filter on every one).
+EXTRA_PICTURE_MODELS = [
+    {"repo": "Lykon/dreamshaper-8", "label": "DreamShaper 8", "kind": "sd15", "cfg": 6.5, "sampler": "dpmpp_karras",
+     "quality": {"fast": 16, "normal": 25, "best": 35}, "blurb": "All-rounder (the default)."},
+    {"repo": "Lykon/absolute-reality-1.81", "label": "Absolute Reality", "kind": "sd15", "cfg": 6.0,
+     "sampler": "dpmpp_karras", "quality": {"fast": 18, "normal": 26, "best": 36}, "blurb": "Photo-real pictures."},
+    {"repo": "prompthero/openjourney-v4", "label": "Openjourney 4", "kind": "sd15", "cfg": 7.0,
+     "sampler": "dpmpp_karras", "quality": {"fast": 18, "normal": 26, "best": 36}, "blurb": "Arty, painted look."},
+    {"repo": "stable-diffusion-v1-5/stable-diffusion-v1-5", "label": "Stable Diffusion 1.5", "kind": "sd15", "cfg": 7.0,
+     "sampler": "dpmpp_karras", "quality": {"fast": 18, "normal": 28, "best": 40}, "blurb": "The classic model."},
+]
+XPIC = {"state": "idle", "message": "", "repo": ""}
+
+
+def sources_list() -> list:
+    return XS.get("sources") or []
+
+
+async def connector_text(cid: str, q: str) -> tuple[str, str]:
+    if cid == "gmail":
+        g = XS.get("gmail") or {}
+        mails = await run_in_threadpool(extras.gmail_fetch, g.get("user", ""), g.get("pw", ""), q, 8)
+        return f"Gmail ({q or 'newest'})", json.dumps(mails, ensure_ascii=False)[:7000]
+    if cid == "cyclone":
+        return "Cyclone fans and temperatures", json.dumps(await extras.cyclone_state(), default=str)[:6000]
+    if cid == "sources":
+        return "Your sources", "\n\n".join(f"{x.get('title')}: {(x.get('text') or '')[:3000]}" for x in sources_list())
+    return await extras.run_connector(cid, q)
+
+
+def api_models_info() -> list:
+    keys = XS.get("keys") or {}
+    lists = XS.get("models") or {}
+    adm = is_admin()
+    out = []
+    for prov, ids in lists.items():
+        if not keys.get(prov) or prov not in extras.PROVIDERS:
+            continue
+        for mid in ids:
+            ch = f"api:{prov}:{mid}"
+            out.append({"choice": ch, "label": mid if adm else extras.cool_name(ch), "provider": prov,
+                        "provider_name": extras.PROVIDERS[prov]["name"] if adm else "",
+                        "company": extras.company(ch) if adm else ""})
+    return out
+
+
+@app.get("/api/x/info")
+async def x_info():
+    adm = is_admin()
+    keys = XS.get("keys") or {}
+    g = XS.get("gmail") or {}
+    return {
+        "admin": adm, "presets": extras.presets_public(),
+        "providers": [{"id": k, "name": v["name"], "blurb": v["blurb"], "key_url": v["key_url"],
+                       "key": extras.mask(keys.get(k, "")), "models": len((XS.get("models") or {}).get(k, []))}
+                      for k, v in extras.PROVIDERS.items()],
+        "api_models": api_models_info(),
+        "catalog": extras.catalog(),
+        "gmail": {"user": g.get("user", ""), "connected": bool(g.get("pw"))},
+        "sources": [{k: v for k, v in x.items() if k != "text"} | {"chars": len(x.get("text") or "")} for x in sources_list()],
+        "pictures": {"models": EXTRA_PICTURE_MODELS, "current": (CFG.get("image") or {}).get("repo"),
+                     "ready": picture_problem() == "", **XPIC},
+        "bios": (SETTINGS.get("bios") or {}) if adm else None,
+        "bios_fields": {k: v[0] for k, v in extras.BIOS_FIELDS.items()} if adm else None,
+        "lineup_real": {k: {"model": v["model"], "company": extras.company(v["model"])} for k, v in lineup().items()
+                        if v.get("model")} if adm else None,
+    }
+
+
+@app.post("/api/x/key")
+async def x_key(request: Request):
+    b = await request.json()
+    prov = str(b.get("provider") or "")
+    if prov not in extras.PROVIDERS:
+        return JSONResponse({"ok": False, "message": "Unknown service."}, status_code=400)
+    keys = dict(XS.get("keys") or {})
+    models = dict(XS.get("models") or {})
+    key = str(b.get("key") or "").strip()
+    if not key:
+        keys.pop(prov, None)
+        models.pop(prov, None)
+        XS.d.update(keys=keys, models=models)
+        XS.save()
+        return {"ok": True, "removed": True}
+    try:
+        ids = await extras.provider_models(prov, key)
+    except Exception as e:
+        return JSONResponse({"ok": False, "message": str(e) if isinstance(e, RuntimeError)
+                             else f"Couldn't check the key ({type(e).__name__}). Check the internet."}, status_code=400)
+    keys[prov] = key
+    models[prov] = ids
+    XS.d.update(keys=keys, models=models)
+    XS.save()
+    return {"ok": True, "models": len(ids)}
+
+
+@app.post("/api/x/gmail")
+async def x_gmail(request: Request):
+    b = await request.json()
+    if b.get("remove"):
+        XS.set("gmail", {})
+        return {"ok": True}
+    user, pw = str(b.get("user") or "").strip(), str(b.get("pw") or "").strip()
+    try:
+        mails = await run_in_threadpool(extras.gmail_fetch, user, pw, "", 1)
+    except RuntimeError as e:
+        return JSONResponse({"ok": False, "message": str(e)}, status_code=400)
+    XS.set("gmail", {"user": user, "pw": pw})
+    return {"ok": True, "newest": (mails[0]["subject"] if mails else "")}
+
+
+@app.post("/api/x/connector")
+async def x_connector(request: Request):
+    b = await request.json()
+    try:
+        title, text = await connector_text(str(b.get("id") or ""), str(b.get("q") or ""))
+        return {"ok": True, "title": title, "text": text}
+    except Exception as e:
+        return JSONResponse({"ok": False, "message": str(e)}, status_code=400)
+
+
+@app.post("/api/x/sources")
+async def x_sources(request: Request):
+    b = await request.json()
+    src = sources_list()
+    if b.get("delete"):
+        src = [x for x in src if x.get("id") != b["delete"]]
+    elif "toggle" in b:
+        for x in src:
+            if x.get("id") == b["toggle"]:
+                x["on"] = not x.get("on", True)
+    else:
+        value = str(b.get("value") or "").strip()
+        if not value:
+            return JSONResponse({"ok": False, "message": "Add a link or some text."}, status_code=400)
+        item = {"id": secrets.token_hex(4), "on": True, "added": time.time()}
+        if re.match(r"^https?://", value):
+            if not extras.public_url(value):
+                return JSONResponse({"ok": False, "message": "That link isn't a public website."}, status_code=400)
+            async with httpx.AsyncClient(timeout=25, follow_redirects=True) as cl:
+                from web import fetch_page
+                page = await fetch_page(cl, value, 12000)
+            if not page.get("ok"):
+                return JSONResponse({"ok": False, "message": f"Couldn't read that page ({page.get('error', 'no text')})."},
+                                    status_code=400)
+            item.update(kind="url", value=value, title=page.get("title") or value, text=page.get("text", ""))
+        else:
+            item.update(kind="text", value=value[:60], title=str(b.get("title") or value[:40]), text=value[:20000])
+        src.append(item)
+    XS.set("sources", src[-40:])
+    return {"ok": True}
+
+
+@app.post("/api/x/picture")
+async def x_picture(request: Request):
+    """Switch the picture model. The safe-picture filter is used with every model."""
+    b = await request.json()
+    cand = next((c for c in EXTRA_PICTURE_MODELS if c["repo"] == b.get("repo")), None)
+    if not cand:
+        return JSONResponse({"ok": False, "message": "Unknown picture model."}, status_code=400)
+    if not (CFG.get("safety") or {}).get("path"):
+        return JSONResponse({"ok": False, "message": "Set up pictures first (Imagine mode), then switch models."},
+                            status_code=400)
+    d = MODELS / "image" / cand["repo"].replace("/", "--")
+    if image_files_present(d):
+        CFG["image"] = dict({k: v for k, v in cand.items() if k != "blurb"}, path=d.relative_to(ROOT).as_posix(),
+                            variant=_variant(d))
+        save_json(CONFIG_FILE, CFG)
+        return {"ok": True, "switched": True}
+    if XPIC["state"] == "running":
+        return {"ok": True, "already": True}
+    XPIC.update(state="running", message=f"Downloading {cand['label']} (about 2-4 GB)", repo=cand["repo"])
+
+    def job():
+        try:
+            got = download_image_model("sd15", testing=False, cands=[{k: v for k, v in cand.items() if k != "blurb"}])
+            if got:
+                CFG["image"] = got
+                save_json(CONFIG_FILE, CFG)
+                XPIC.update(state="done", message=f"Now using {cand['label']}.")
+            else:
+                XPIC.update(state="error", message=f"{cand['label']} couldn't be downloaded. Try again later.")
+        except Exception as e:
+            XPIC.update(state="error", message=f"{cand['label']} couldn't be downloaded ({type(e).__name__}).")
+    threading.Thread(target=job, daemon=True).start()
+    return {"ok": True, "started": True}
+
+
+# ---------------- Admin: AI BIOS ----------------
+@app.post("/api/x/admin/bios")
+async def x_bios(request: Request):
+    b = await request.json()
+    SETTINGS["bios"] = {} if b.get("reset") else extras.bios_clean(b)
+    save_settings()
+    return {"ok": True, "bios": SETTINGS["bios"]}
+
+
+# ---------------- Admin: web window (pages are loaded by this computer, scripts removed) ----------------
+WEB_VIEW_CSP = "default-src * data: blob:; script-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'"
+
+
+def _web_page(title: str, body: str) -> HTMLResponse:
+    return HTMLResponse(f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{htmllib.escape(title)}</title><style>body{{font:15px/1.5 system-ui,sans-serif;max-width:760px;margin:20px auto;padding:0 14px;color:#222}}
+a{{color:#2563eb}} .r{{margin:0 0 18px}} .r small{{color:#666;display:block}}</style></head><body>{body}</body></html>""",
+                        headers={"Content-Security-Policy": WEB_VIEW_CSP})
+
+
+@app.get("/api/x/admin/web")
+async def x_web(request: Request):
+    url = (request.query_params.get("url") or "").strip()
+    viewer = "/api/x/admin/web?url="
+    if not url:
+        return _web_page("Web window", "<h2>Web window</h2><p>Type an address or a search above.</p>")
+    if not re.match(r"^https?://", url):
+        if re.match(r"^[\w-]+(\.[\w-]+)+(/.*)?$", url):
+            url = "https://" + url
+        else:
+            try:
+                _, res = await WEB.search(url, 10, use_ollama=False)
+            except Exception:
+                res = []
+            items = "".join(f'<div class="r"><a href="{viewer}{quote(r["url"], safe="")}">{htmllib.escape(r.get("title") or r["url"])}</a>'
+                            f'<small>{htmllib.escape(r["url"])}</small>{htmllib.escape((r.get("snippet") or "")[:200])}</div>'
+                            for r in res if r.get("url"))
+            return _web_page(f"Search: {url}", f"<h2>Results for {htmllib.escape(url)}</h2>" + (items or "<p>No results.</p>"))
+    hops = 0
+    async with httpx.AsyncClient(timeout=20, follow_redirects=False) as cl:
+        while True:
+            if not extras.public_url(url):
+                return _web_page("Blocked", "<p>The web window only opens public websites, not addresses on your home network.</p>")
+            try:
+                r = await cl.get(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Nyvorra/1.7",
+                                               "Accept-Language": "en-CA,en;q=0.9"})
+            except httpx.HTTPError as e:
+                return _web_page("Couldn't open", f"<p>Couldn't open {htmllib.escape(url)} ({type(e).__name__}).</p>")
+            if r.is_redirect and hops < 6:
+                url = urljoin(url, r.headers.get("location", ""))
+                hops += 1
+                continue
+            break
+    ctype = r.headers.get("content-type", "")
+    if "html" not in ctype:
+        if len(r.content) > 15_000_000:
+            return _web_page("Too big", "<p>That file is too big to show here.</p>")
+        return Response(r.content, media_type=ctype.split(";")[0] or "application/octet-stream",
+                        headers={"Content-Security-Policy": WEB_VIEW_CSP})
+    page = extras.rewrite_page(r.text, str(r.url), viewer)
+    return HTMLResponse(page, headers={"Content-Security-Policy": WEB_VIEW_CSP, "X-Nyvorra-Url": str(r.url)})
 
 
 @app.post("/api/admin/options")
@@ -1983,7 +2264,7 @@ async def api_info(request: Request):
         "library": await run_in_threadpool(model_library),
         "fix": {"available": fixer.available() and can_fix(), "local": is_local(request), "wait": fix_wait()},
         "edition": edition(), "display_version": DISPLAY_VERSION, "pictures": can_pictures(), "model3d": can_fix(),
-        "admin": is_admin(),
+        "admin": is_admin(), "features": features_ok(),
         "choice": SETTINGS.get("choice") or "auto",
         "account": _account["v"] or {"signed_in": None},
         "luau": bool(roblox.luau_compiler(ROOT)),
@@ -2182,6 +2463,10 @@ def apply_priority() -> None:
 
 async def llm_stream(model: str, messages: list, options: dict, fmt=None):
     """Yields dicts: {"t": text} {"think": text} {"done": True, ...} or {"fail": status, "text": message}."""
+    if model.startswith("api:"):
+        async for e in extras.api_stream(XS, model, messages, options):
+            yield e
+        return
     keep = "15m"
     if not is_cloud(model):
         extra, keep = speed_options()
@@ -2346,6 +2631,11 @@ async def api_chat(request: Request):
     model, key, note = await run_in_threadpool(resolve, choice, mode, has_img_raw, signed)
     question = str((raw[-1] or {}).get("content") or "") if raw else ""
     voice = bool(body.get("voice"))               # the person is talking out loud and hears the answer
+    feats, admin = features_ok(), is_admin()
+    preset = str(body.get("preset") or "none") if feats else "none"
+    use_sources = bool(body.get("sources")) and feats
+    mention = extras.parse_mention(question) if feats else None
+    bios = (SETTINGS.get("bios") or {}) if admin else {}
     search = body.get("search")
     do_web = (search is True or bool(find_urls(question)) or
               (search is None and mode == "chat" and SETTINGS.get("auto_search", True) and wants_web(question)))
@@ -2361,7 +2651,8 @@ async def api_chat(request: Request):
     async def chat_stream(job):
         nonlocal model, key, note, do_web
         try:
-            await ensure_engine()
+            if not model.startswith("api:"):            # other companies' AI doesn't need the engine on this PC
+                await ensure_engine()
         except RuntimeError as e:
             yield ev({"error": str(e)})
             return
@@ -2381,7 +2672,36 @@ async def api_chat(request: Request):
             attempts += 1
             ctx = ctx_for(mode, model)
             msgs, _ = clean_messages(raw, ctx)
-            yield ev({"model": model, "key": key, "label": key_info(key)["label"]})
+            yield ev({"model": model if admin else "", "key": key, "label": key_info(key)["label"],
+                      **({"real": model, "company": extras.company(model)} if admin else {})})
+            if admin:
+                yield ev({"trace": {"kind": "model", "text": f"{model} · made by {extras.company(model)}"
+                                                             f" · speed {speed_mode()}"}})
+                if preset != "none":
+                    yield ev({"trace": {"kind": "preset", "text": f"Preset: {extras.PRESETS.get(preset, ('?',))[0]}"}})
+            if attempts == 1 and msgs and (mention or use_sources):
+                extra_ctx = []
+                if mention:
+                    cid, q = mention
+                    yield ev({"status": f"Asking the {cid} connector"})
+                    try:
+                        title, text = await connector_text(cid, q)
+                        extra_ctx.append(f"[Connector @{cid}: {title}]\n{text}")
+                        yield ev({"trace": {"kind": "connector", "text": f"@{cid}: {title}", "detail": text[:1500]}})
+                    except Exception as ex:
+                        extra_ctx.append(f"[Connector @{cid} failed: {ex}. Tell the user briefly.]")
+                        yield ev({"trace": {"kind": "connector", "text": f"@{cid} failed: {ex}"}})
+                if use_sources:
+                    for src in sources_list():
+                        if src.get("on", True) and src.get("text"):
+                            extra_ctx.append(f"[Source: {src.get('title') or src.get('value')}]\n{src['text'][:6000]}")
+                            yield ev({"trace": {"kind": "source", "text": f"Read source: {src.get('title') or src.get('value')}"}})
+                if extra_ctx:
+                    raw[-1] = dict(raw[-1], content=(raw[-1].get("content") or "") + "\n\n" +
+                                   "Information to use (from connectors and the user's sources):\n" + "\n\n".join(extra_ctx))
+                    msgs, _ = clean_messages(raw, ctx)
+            if admin and msgs and msgs[-1].get("images"):
+                yield ev({"trace": {"kind": "see", "text": f"Looking at {len(msgs[-1]['images'])} picture(s)"}})
             if do_web and msgs:
                 ctx_text, sources = "", []
                 try:
@@ -2395,12 +2715,18 @@ async def api_chat(request: Request):
                 yield ev({"web": {"step": "done", "sources": sources}})
                 if ctx_text:
                     msgs[-1] = dict(msgs[-1], content=msgs[-1]["content"] + "\n\n" + ctx_text)
-            messages = [{"role": "system", "content": system_prompt(mode, key, web=do_web)
-                         + (VOICE_NOTE if voice else "")}] + msgs
+            sysp = system_prompt(mode, key, web=do_web) + (VOICE_NOTE if voice else "")
+            if preset != "none":
+                sysp += "\n\nHow to answer (the user picked this preset): " + extras.preset_prompt(preset)
+            if bios.get("system_extra"):
+                sysp += "\n\nExtra instructions from the owner of this computer: " + bios["system_extra"]
+            messages = [{"role": "system", "content": sysp}] + msgs
             got_text = False
             failure = None
             job["progress"] = f"Answering with {key_info(key)['label']}"
-            async for e in llm_stream(model, messages, {"temperature": temp, "num_ctx": ctx}):
+            opts = {"temperature": temp, "num_ctx": ctx}
+            opts.update({k: v for k, v in bios.items() if k in extras.BIOS_FIELDS})
+            async for e in llm_stream(model, messages, opts):
                 if job.get("cancel"):
                     yield ev({"error": "Stopped from the task manager."})
                     return
@@ -5378,7 +5704,7 @@ def download_hd_model() -> dict | None:
     return download_image_model("sdxl", testing=False)
 
 
-def download_image_model(kind: str, testing: bool = True) -> dict | None:
+def download_image_model(kind: str, testing: bool = True, cands: list | None = None) -> dict | None:
     if testing and _test_copy("ORBIT_TEST_IMAGE_SRC", MODELS / "image" / "test-model"):
         c = dict(IMAGE_MODELS[kind][0])
         c.update(path="models/image/test-model", variant=None, label="Test model")
@@ -5386,7 +5712,7 @@ def download_image_model(kind: str, testing: bool = True) -> dict | None:
         return c
     from huggingface_hub import list_repo_files, snapshot_download
     from huggingface_hub.utils import RepositoryNotFoundError
-    for cand in IMAGE_MODELS.get(kind, []):
+    for cand in (cands or IMAGE_MODELS.get(kind, [])):
         repo = cand["repo"]
         dest = MODELS / "image" / repo.replace("/", "--")
         try:

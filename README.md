@@ -1,4 +1,4 @@
-# Nyvorra v1.6
+# Nyvorra v1.7
 
 **Your own AI, on your own computer.** Nyvorra chats, writes code, makes pictures, videos, songs, games and 3D models (Alpha).
 

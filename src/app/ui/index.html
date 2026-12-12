@@ -525,6 +525,87 @@ input[type=range]{width:100%;accent-color:#fff}
   .search-tog{padding:0 10px}
   .rbx-code{margin-left:8px}
 }
+/* ============================== v1.7 look (Alpha and Admin) ============================== */
+body.nx{--bg:#0b0d12;--surface:#12151d;--raised:#1b2030;--hover:#161b26;--line:#232a39;--line2:#323b50;--text:#e9ebf2;--soft:#c8cdd9;--muted:#8d95a8;--faint:#5f687c;--acc:#8b7bff;--acc2:#38d9c4;--accbg:#8b7bff22;--modal:#0f1219;--pop:#121621}
+html[data-theme=light] body.nx{--bg:#f6f6f3;--surface:#ffffff;--raised:#eeeef0;--hover:#ebebe8;--line:#e0e0dc;--line2:#cfcfca;--text:#1c1c22;--soft:#34343c;--muted:#686873;--faint:#9a9aa2;--white:#17171c;--acc:#5b4bf0;--acc2:#0d9e8f;--accbg:#5b4bf014;--modal:#ffffff;--pop:#ffffff;--logo-bg:#f6f6f3}
+body.nx{background:radial-gradient(1200px 600px at 70% -10%,var(--accbg),transparent 60%),var(--bg)}
+html[data-theme=light] body.nx a{color:#3b3bd8}
+body.nx #side{background:color-mix(in srgb,var(--surface) 70%,transparent);backdrop-filter:blur(10px)}
+body.nx .brand .word{background:linear-gradient(90deg,var(--text),var(--acc));-webkit-background-clip:text;background-clip:text;color:transparent}
+body.nx .side-item{border-radius:10px}
+body.nx .side-item.primary{background:var(--accbg);color:var(--text);border:1px solid color-mix(in srgb,var(--acc) 35%,transparent)}
+body.nx .composer{border-radius:22px;background:var(--surface);box-shadow:0 10px 40px -18px #0008,0 0 0 1px var(--line)}
+body.nx .composer:focus-within{border-color:color-mix(in srgb,var(--acc) 60%,transparent);box-shadow:0 10px 40px -18px #0008,0 0 0 3px var(--accbg)}
+body.nx .chip{border-radius:10px}
+body.nx .chip.on,body.nx .search-tog[aria-pressed=true]{background:var(--accbg);border-color:color-mix(in srgb,var(--acc) 55%,transparent);color:var(--text)}
+body.nx .send{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
+body.nx .bubble{background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 22%,var(--raised)),var(--raised));border:1px solid var(--line);border-radius:18px 18px 6px 18px}
+body.nx .msg.assistant{color:var(--text)}
+body.nx .hero-word{background:linear-gradient(90deg,var(--text) 30%,var(--acc) 70%,var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+body.nx .modal{background:var(--modal);border-radius:20px}
+body.nx .pop{background:var(--pop)}
+body.nx .btn.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border:0}
+body.nx .btn.primary:hover{filter:brightness(1.08)}
+html[data-theme=light] body.nx .modal-back{background:#0004}
+html[data-theme=light] body.nx .send svg,html[data-theme=light] body.nx .btn.primary{color:#fff}
+html[data-theme=light] body.nx .think-body,html[data-theme=light] body.nx .md pre{color:var(--soft)}
+html[data-theme=light] body.nx .md pre,html[data-theme=light] body.nx .md code.ic{background:#f0f0f2}
+.nx-tag{font:700 9px/1 var(--display);letter-spacing:.1em;color:#f97316;margin-left:auto}
+/* settings as a full page */
+body.nx .modal.page{width:min(1180px,100%);height:min(92vh,1000px);max-height:none;display:grid;grid-template-columns:220px 1fr;grid-template-rows:auto 1fr}
+body.nx .modal.page .modal-head{grid-column:1/3;border-bottom:1px solid var(--line)}
+body.nx .modal.page .modal-body{padding:18px 28px 40px;scroll-behavior:smooth}
+.nx-nav{overflow:auto;border-right:1px solid var(--line);padding:12px 8px}
+.nx-nav button{display:block;width:100%;text-align:left;padding:7px 12px;border-radius:9px;color:var(--muted);font-size:13.5px}
+.nx-nav button:hover,.nx-nav button.on{background:var(--hover);color:var(--text)}
+.nx-nav .grp{font:700 10.5px/1 var(--display);letter-spacing:.12em;color:var(--faint);padding:14px 12px 6px}
+@media (max-width:720px){body.nx .modal.page{grid-template-columns:1fr;height:100%;border-radius:0}.nx-nav{display:flex;gap:4px;border-right:0;border-bottom:1px solid var(--line);padding:6px}.nx-nav button{white-space:nowrap;width:auto}.nx-nav .grp{display:none}body.nx .modal-back:has(.modal.page){padding:0}}
+.nx-sec{border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:0 0 18px;background:color-mix(in srgb,var(--surface) 60%,transparent)}
+.nx-sec h3{margin:0 0 4px;font:600 16px/1.3 var(--display);display:flex;align-items:center;gap:8px}
+.nx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:10px}
+.nx-card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;background:var(--surface)}
+.nx-card b{display:block;color:var(--text);font-size:13.5px}
+.nx-card small{color:var(--muted)}
+.nx-card.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.nx-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.nx-row .inp{flex:1;min-width:160px}
+.nx-pill{font:600 10.5px/1 var(--display);letter-spacing:.06em;padding:4px 7px;border-radius:6px;background:var(--accbg);color:var(--acc)}
+.nx-ok{color:var(--ok)} .nx-bad{color:var(--bad)}
+.nx-cat{font:700 11px/1 var(--display);letter-spacing:.1em;color:var(--faint);margin:16px 0 4px}
+/* trace and model tag */
+.nx-trace{margin:0 0 12px;border:1px dashed var(--line2);border-radius:12px;padding:8px 12px;font-size:13px}
+.nx-trace summary{cursor:pointer;color:var(--muted);list-style:none;display:flex;gap:8px;align-items:center}
+.nx-trace summary::-webkit-details-marker{display:none}
+.nx-trace ul{margin:8px 0 2px;padding:0;list-style:none;display:grid;gap:6px}
+.nx-trace li{display:flex;gap:8px;color:var(--soft)}
+.nx-trace li i{font-style:normal;font:700 10px/1.6 var(--display);letter-spacing:.06em;color:var(--acc2);min-width:62px;text-transform:uppercase}
+.nx-trace pre{white-space:pre-wrap;max-height:160px;overflow:auto;margin:4px 0 0;color:var(--faint);font:11.5px/1.45 var(--mono)}
+.nx-model{display:flex;align-items:center;gap:7px;margin-top:12px;font-size:12.5px;color:var(--faint)}
+.nx-model svg.i{width:14px;height:14px;color:var(--acc)}
+.nx-model b{color:var(--muted);font-weight:600}
+/* pickers */
+.nx-pop{position:fixed;z-index:120;width:min(380px,94vw);max-height:62vh;overflow:auto;background:var(--pop,#121212);border:1px solid var(--line2);border-radius:14px;padding:6px;box-shadow:0 20px 60px -20px #000c}
+.nx-pop .it{display:block;width:100%;text-align:left;padding:8px 10px;border-radius:9px}
+.nx-pop .it:hover,.nx-pop .it.on{background:var(--hover)}
+.nx-pop .it b{display:block;font-size:13.5px;color:var(--text);font-weight:600}
+.nx-pop .it small{color:var(--muted)}
+.nx-pop input{width:100%;margin:2px 0 6px}
+/* AI BIOS */
+.modal.bios{background:#0018a8 !important;color:#e8e8e8;border:3px double #c0c0c0;border-radius:4px;font-family:var(--mono)}
+.modal.bios .modal-head{background:#c0c0c0;color:#0018a8}
+.modal.bios .modal-head h2{font:700 16px/1 var(--mono);letter-spacing:.08em}
+.modal.bios .icon-btn{color:#0018a8}
+.bios-grid{display:grid;grid-template-columns:1fr 160px;gap:6px 14px;align-items:center;font-size:13.5px}
+.bios-grid label{color:#ffff7a}
+.bios-grid input,.bios textarea{background:#000e70;color:#fff;border:1px solid #c0c0c0;border-radius:0;padding:5px 7px;font:13px var(--mono)}
+.bios textarea{width:100%;min-height:70px;margin-top:6px}
+.bios .hint{color:#9ecbff;font-size:12px;margin:10px 0}
+.bios .bios-btn{background:#c0c0c0;color:#0018a8;font:700 13px var(--mono);padding:6px 14px;border:2px outset #fff}
+/* web window */
+.nx-web{display:flex;flex-direction:column;height:100%;gap:8px}
+.nx-web .bar{display:flex;gap:6px}
+.nx-web .bar .inp{flex:1}
+.nx-web iframe{flex:1;width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;min-height:60vh}
 </style>
 </head>
 <body>
@@ -540,6 +621,8 @@ input[type=range]{width:100%;accent-color:#fff}
     <button class="side-item" id="openGames" data-i="gamepad"><span>My games</span></button>
     <button class="side-item" id="openTasks" data-i="pulse"><span>Task manager</span></button>
     <button class="side-item" id="openFix" data-i="wrench" hidden><span>Fix my PC</span></button>
+    <button class="side-item" id="openWebWin" data-i="globe" hidden><span>Web window</span><span class="hint nx-tag">ADMIN</span></button>
+    <button class="side-item" id="openBios" data-i="gear" hidden><span>AI BIOS</span><span class="hint nx-tag">ADMIN</span></button>
     <div class="history" id="history"></div>
     <div class="side-foot">
       <button class="side-item" id="openPhone" data-i="phone"><span>Use on your phone</span></button>
@@ -613,6 +696,10 @@ input[type=range]{width:100%;accent-color:#fff}
               <input type="file" id="fileIn" accept="image/*" multiple hidden>
               <button type="button" class="chip search-tog" id="searchBtn" data-i="globe" aria-pressed="false" title="Search the web for this message"><span class="lbl">Search</span></button>
               <button type="button" class="chip search-tog" id="talkBtn" data-i="mic" aria-pressed="false" title="Talk with Nyvorra out loud: it listens, answers, and listens again"><span class="lbl">Talk</span></button>
+              <button type="button" class="chip search-tog nx-only" id="presetBtn" data-i="sparkles" title="Pick a preset: how the AI should answer" hidden><span class="lbl">Normal</span></button>
+              <button type="button" class="chip search-tog nx-only" id="sourcesBtn" data-i="link" aria-pressed="false" title="Let the AI read your sources" hidden><span class="lbl">Sources</span></button>
+              <button type="button" class="chip search-tog nx-only" id="atBtn" title="Use a connector (@weather, @wiki, @gmail…)" hidden><b style="font-weight:700">@</b><span class="lbl">Connect</span></button>
+              <input type="file" id="photoIn" accept="image/*" capture="environment" hidden>
               <div class="modes" id="modes" role="tablist" aria-label="Mode"></div>
               <button type="submit" class="send" id="sendBtn" aria-label="Send" disabled></button>
             </div>
@@ -716,6 +803,10 @@ const LOGO = (cls = '') => `<svg class="logo ${cls}" viewBox="0 0 32 32" aria-hi
 const MODES = {
   chat:   { label:'Chat',    icon:'chat',    ph:'Ask anything', sugg:[
     'Explain black holes like I\'m 12', 'Give me 5 YouTube Shorts ideas about tech', 'Quiz me on the solar system', 'Name ideas for a gaming channel'] },
+  web:    { label:'Web',     icon:'globe',   ph:'Ask anything: every answer searches the web', sugg:[
+    'What are the biggest tech news stories today?', 'Compare the newest graphics cards under $400', 'What games came out this week?', 'Latest news about space launches'] },
+  photo:  { label:'Photo',   icon:'image',   ph:'Take or add a photo, then ask about it (or just send)', sugg:[
+    'What is this?', 'What plant is this and how do I care for it?', 'What part is this and what does it do?', 'Read the text in this photo'] },
   code:   { label:'Code',    icon:'code',    ph:'Describe the code you need', sugg:[
     'A Python script that sorts my Downloads folder by file type', 'An ESP32 sketch that blinks an LED when a button is pressed', 'A web page with a working calculator', 'Explain what a for loop does with an example'] },
   imagine:{ label:'Imagine', icon:'image',   ph:'Describe a picture', sugg:[
@@ -1060,7 +1151,7 @@ function metaHtml(m){
 
 function fillAssistant(w, m, i, streaming){
   const { think, body } = splitThink(m);
-  let h = noticesHtml(m) + webHtml(m, streaming);
+  let h = (typeof nxTraceHtml === 'function' ? nxTraceHtml(m, streaming) : '') + noticesHtml(m) + webHtml(m, streaming);
   if (think){
     const secs = m.thinkSecs ? `Thought for ${m.thinkSecs}s` : (streaming && !body ? 'Thinking' : 'Thoughts');
     h += `<details class="think"${streaming && !body ? ' open' : ''}><summary>${esc(secs)}</summary><div class="think-body">${esc(think).replace(/\n/g, '<br>')}</div></details>`;
@@ -1069,6 +1160,7 @@ function fillAssistant(w, m, i, streaming){
   CITES = m.web && m.web.sources;
   if (body) h += `<div class="md">${md(body, { collapse: m.mode === 'game' || m.mode === 'roblox', streaming })}</div>`;
   CITES = null;
+  if (!streaming && typeof nxModelTag === 'function') h += nxModelTag(m);
   h += errHtml(m, 'retry');
   const bodyEl = w.querySelector('.a-body'); bodyEl.innerHTML = h;
   if (streaming) bodyEl.querySelectorAll('pre.clip').forEach(p => { p.scrollTop = p.scrollHeight; });
@@ -1378,6 +1470,7 @@ function lineupNames(keys){
 }
 function choiceLabel(c){
   if (!c || c === 'auto') return AUTO_LABEL;
+  if (c.startsWith('api:')){ const x = ((typeof NX !== 'undefined' && NX && NX.x && NX.x.api_models) || []).find(a => a.choice === c); return x ? x.label : c.split(':').slice(2).join(':'); }
   if (c.startsWith('custom:')){ const x = ((S.info && S.info.library) || []).find(l => 'custom:' + l.model === c); return x ? x.label : c.slice(7); }
   return (S.info && S.info.lineup && S.info.lineup[c] && S.info.lineup[c].label) || 'Nyvorra';
 }
@@ -1449,7 +1542,9 @@ function historyForModel(mode){
 async function send(textOverride){
   if (S.busy) return;
   const input = $('#input');
-  const text = (textOverride ?? input.value).trim();
+  let text = (textOverride ?? input.value).trim();
+  if (S.mode === 'photo' && !S.attach.length){ if (text) input.value = text; $('#photoIn').click(); return; }
+  if (S.mode === 'photo' && !text) text = 'What is this? Tell me what it is and anything useful to know about it.';
   if (!text && !S.attach.length && S.mode !== 'music') return;
   if (!textOverride){ input.value = ''; autoGrow(); }
   if (S.mode === 'music') return makeSong(text);
@@ -1504,15 +1599,19 @@ async function runAssistant(){
   let firstToken = 0, thinkStart = 0;
   const loadTimer = setTimeout(() => { if (!m.content && !m.think){ m.status = 'Loading the model into memory. The first message can take a little while'; scheduleStreamRender(i); } }, 5000);
   try{
-    const useSearch = (mode === 'chat' || mode === 'code') && S.search ? true : null;
+    const sm = (mode === 'web' || mode === 'photo') ? 'chat' : mode;
+    const useSearch = mode === 'web' ? true : (mode === 'chat' || mode === 'code') && S.search ? true : null;
+    const nx = !!(S.info && S.info.features);
     const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
-      body: JSON.stringify({ mode, messages: historyForModel(mode), choice: currentChoice(), search: useSearch, voice: Talk.on || undefined }) });
+      body: JSON.stringify({ mode: sm, messages: historyForModel(sm), choice: currentChoice(), search: useSearch, voice: Talk.on || undefined,
+        preset: nx && typeof NX !== 'undefined' ? NX.preset : undefined, sources: nx && typeof NX !== 'undefined' && NX.sources ? true : undefined }) });
     if (res.status === 401){ location.reload(); return; }
     await readEvents(res, d => {
       if (d.error){ m.error = d.error; if (d.signin) m.signin = true; return; }
       if (d.notice){ (m.notices = m.notices || []).push(d.notice); m.content = ''; m.think = ''; scheduleStreamRender(i); }
       if (d.status){ m.status = d.status; scheduleStreamRender(i); }
-      if (d.model){ m.model = d.model; if (d.label) m.label = d.label; }
+      if (d.model || d.label){ if (d.model) m.model = d.model; if (d.label) m.label = d.label; if (d.real){ m.real = d.real; m.company = d.company; } }
+      if (d.trace){ (m.trace = m.trace || []).push(d.trace); scheduleStreamRender(i); }
       if (d.web){
         const wb = m.web = m.web || {};
         wb.step = d.web.step;
@@ -2430,6 +2529,7 @@ function applyEdition(){
   document.querySelectorAll('#modes [data-mode="model3d"]').forEach(x => x.hidden = !m3d);
   if (!m3d && S.mode === 'model3d' && typeof setMode === 'function'){ try{ setMode('code'); }catch(e){} }
   if (!pics && S.mode === 'imagine' && typeof setMode === 'function'){ try{ setMode('chat'); }catch(e){} }
+  if (typeof nxApply === 'function') nxApply();
 }
 const LEVEL_NAME = { alpha: 'Nyvorra Alpha', 'admin-': 'Nyvorra Alpha', admin: 'Nyvorra Admin' };
 const fmtDate = t => t ? new Date(t * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'never';
@@ -2638,6 +2738,7 @@ async function openSettings(){
       ${info.fix && info.fix.available ? `<br><button class="chip sm" style="margin-top:10px" id="openFixSet">${I.wrench}Fix my PC (Windows helper)</button>` : ''}
     </div>`;
   api('/api/storage').then(r => { const el = body.querySelector('#gb'); if (el) el.textContent = r.gb; }).catch(() => {});
+  if (S.info && S.info.features) nxSettingsPage(body);
   drawEdition(body); drawFeedback(body);
   const save = async patch => { try{ const s2 = await api('/api/settings', { method: 'PUT', body: patch }); S.info.settings = s2; }catch(e){ toast(e.message); } };
   const reopen = () => { document.querySelectorAll('.modal-back').forEach(x => x.remove()); openSettings(); };
@@ -2721,6 +2822,11 @@ async function openModelPicker(){
       h += row(k, v.label, `${v.blurb} Uses ${v.model.replace(/[:-]cloud$/, '')}.`, ''); shown++;
     }
     if (signedIn() && !shown) h += `<div class="pop-note">${acct.probing || !acct.probed ? 'Checking which online models your plan includes. Open this menu again in a minute.' : 'No online models are answering on your plan right now.'}</div>`;
+    if (S.info && S.info.features && typeof NX !== 'undefined' && NX.x){
+      const am = NX.x.api_models || [];
+      h += `<div class="divider"></div><div class="pop-note">Other companies, free keys${am.length ? '' : ' (add a key in Settings, Connectors)'}</div>`;
+      for (const a of am.slice(0, 60)) h += row(a.choice, a.label, S.info.admin ? `${a.company}` : 'Online, with your free key', '');
+    }
     const lib = (S.info && S.info.library) || [];
     if (lib.length){
       h += `<div class="divider"></div><div class="pop-note">More free models for your ${DEV()}</div>`;
@@ -3154,6 +3260,211 @@ async function init(){
   watchVersion();
 }
 init();
+
+/* ============================== v1.7: Alpha and Admin features ============================== */
+var NX = { x: null, preset: store.get('nxPreset', 'none'), sources: !!store.get('nxSources', false), loading: false };
+const nxF = () => !!(S.info && S.info.features), nxA = () => !!(S.info && S.info.admin);
+async function nxLoad(){
+  if (!nxF()){ NX.x = null; return; }
+  try{ NX.x = await api('/api/x/info'); }catch(e){ NX.x = null; }
+  nxSyncChips(); updateModelPill();
+}
+function nxTheme(){
+  const t = store.get('nxTheme', 'dark');
+  const light = t === 'light' || (t === 'system' && matchMedia('(prefers-color-scheme: light)').matches);
+  document.documentElement.dataset.theme = nxF() && light ? 'light' : 'dark';
+}
+function nxApply(){
+  const f = nxF(), a = nxA();
+  document.body.classList.toggle('nx', f); document.body.classList.toggle('nx-admin', a);
+  nxTheme();
+  document.querySelectorAll('.nx-only').forEach(x => x.hidden = !f);
+  document.querySelectorAll('#modes [data-mode="web"],#modes [data-mode="photo"]').forEach(x => x.hidden = !f);
+  if (!f && (S.mode === 'web' || S.mode === 'photo')){ try{ setMode('chat'); }catch(e){} }
+  const ww = $('#openWebWin'), bb = $('#openBios'); if (ww) ww.hidden = !a; if (bb) bb.hidden = !a;
+  if (f && !NX.x && !NX.loading){ NX.loading = true; nxLoad().finally(() => { NX.loading = false; }); }
+  nxSyncChips();
+}
+function nxPresetName(){ const p = ((NX.x && NX.x.presets) || []).find(x => x.id === NX.preset); return p ? p.name : 'Normal'; }
+function nxSyncChips(){
+  const pb = $('#presetBtn'); if (pb){ pb.querySelector('.lbl').textContent = nxPresetName(); pb.setAttribute('aria-pressed', NX.preset !== 'none'); }
+  const sb = $('#sourcesBtn'); if (sb){ const n = ((NX.x && NX.x.sources) || []).filter(s => s.on !== false).length; sb.querySelector('.lbl').textContent = `Sources${n ? ' ' + n : ''}`; sb.setAttribute('aria-pressed', NX.sources); }
+}
+function nxPop(anchor, html, onOpen){
+  document.querySelectorAll('.nx-pop').forEach(p => p.remove());
+  const pop = document.createElement('div'); pop.className = 'nx-pop'; pop.innerHTML = html; document.body.appendChild(pop);
+  const r = anchor.getBoundingClientRect(), h = pop.offsetHeight, w = pop.offsetWidth;
+  pop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+  pop.style.top = (r.top - h - 8 > 8 ? r.top - h - 8 : Math.min(r.bottom + 8, innerHeight - h - 8)) + 'px';
+  const off = e => { if (!pop.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)){ pop.remove(); document.removeEventListener('mousedown', off); } };
+  setTimeout(() => document.addEventListener('mousedown', off), 0);
+  if (onOpen) onOpen(pop);
+  return pop;
+}
+function nxPresetPick(){
+  const ps = (NX.x && NX.x.presets) || [];
+  nxPop($('#presetBtn'), '<div class="pop-note">How should the AI answer?</div>' + ps.map(p => `<button class="it ${p.id === NX.preset ? 'on' : ''}" data-p="${esc(p.id)}"><b>${esc(p.name)}</b><small>${esc(p.blurb)}</small></button>`).join(''),
+    pop => pop.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { NX.preset = b.dataset.p; store.set('nxPreset', NX.preset); nxSyncChips(); pop.remove(); toast(`Preset: ${nxPresetName()}`); }));
+}
+function nxConnPick(){
+  const cat = (NX.x && NX.x.catalog) || [];
+  const draw = (pop, q) => {
+    const ql = (q || '').toLowerCase();
+    const list = cat.filter(c => !ql || (c.id + ' ' + c.name + ' ' + c.desc + ' ' + c.cat).toLowerCase().includes(ql)).slice(0, 80);
+    pop.querySelector('.list').innerHTML = list.map(c => `<button class="it" data-c="${esc(c.id)}"><b>@${esc(c.id)} · ${esc(c.name)}</b><small>${esc(c.desc)}</small></button>`).join('') || '<div class="pop-note">No connector matches.</div>';
+    pop.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+      const inp = $('#input'); inp.value = `@${b.dataset.c} ` + inp.value.replace(/^\s*@\w+\s*/, ''); inp.focus(); autoGrow(); updateSend(); pop.remove();
+    });
+  };
+  nxPop($('#atBtn'), `<input class="inp" placeholder="Search ${cat.length} connectors" id="nxConnQ"><div class="list"></div>`, pop => {
+    draw(pop, ''); const qi = pop.querySelector('#nxConnQ'); qi.focus(); qi.oninput = () => draw(pop, qi.value);
+  });
+}
+const NX_KIND = { model: 'Model', preset: 'Preset', connector: 'Connector', source: 'Source', see: 'Seeing' };
+function nxTraceHtml(m, streaming){
+  if (!nxA() || m.role !== 'assistant') return '';
+  const items = (m.trace || []).map(t => `<li><i>${esc(NX_KIND[t.kind] || t.kind)}</i><span>${esc(t.text)}${t.detail ? `<pre>${esc(t.detail)}</pre>` : ''}</span></li>`);
+  if (m.web && m.web.queries && m.web.queries.length) items.push(`<li><i>Searched</i><span>${m.web.queries.map(esc).join(' · ')}</span></li>`);
+  if (m.web && m.web.sources && m.web.sources.length) items.push(`<li><i>Read</i><span>${m.web.sources.map(s => esc(s.title || s.url)).join('<br>')}</span></li>`);
+  const { think } = splitThink(m);
+  if (think) items.push(`<li><i>Thought</i><span>${think.length.toLocaleString()} characters of thinking (open "Thoughts" below)</span></li>`);
+  if (!items.length) return '';
+  return `<details class="nx-trace"${streaming ? ' open' : ''}><summary>${I.pulse}What the AI did · ${items.length} step${items.length === 1 ? '' : 's'}</summary><ul>${items.join('')}</ul></details>`;
+}
+function nxModelTag(m){
+  if (!nxF() || m.role !== 'assistant' || !(m.label || m.real)) return '';
+  const rm = m.real ? m.real.replace(/^api:[^:]+:/, '') : '';
+  const real = nxA() && m.real ? (rm !== m.label ? ` · ${esc(rm)}` : '') + ` · made by ${esc(m.company || 'unknown')}` : '';
+  return `<div class="nx-model">${I.sparkles}<span>Answered by <b>${esc(m.label || '')}</b>${real}</span></div>`;
+}
+
+/* ---------- Settings as a full page ---------- */
+function nxSec(id, title, inner, admin){ return `<div class="field nx-sec" data-nav="${esc(title)}" data-grp="${admin ? 'Admin' : 'Alpha & Admin'}" id="nx-${id}"><h3>${esc(title)} ${admin ? '<span class="nx-pill" style="color:#f97316;background:#f9731622">ADMIN</span>' : '<span class="nx-pill">ALPHA</span>'}</h3>${inner}</div>`; }
+async function nxSettingsPage(body){
+  const modalEl = body.closest('.modal'); modalEl.classList.add('page');
+  if (!NX.x) await nxLoad();
+  const x = NX.x || {}; const a = nxA();
+  const theme = store.get('nxTheme', 'dark');
+  const provs = (x.providers || []).map(p => `<div class="nx-card"><b>${esc(p.name)}</b><small>${esc(p.blurb)}</small>
+      <div class="nx-row"><input class="inp" type="password" placeholder="${p.key ? 'Saved: ' + esc(p.key) : 'Paste your free key'}" data-key="${esc(p.id)}" autocomplete="off"></div>
+      <div class="nx-row"><button class="chip sm" data-save="${esc(p.id)}">Save</button>${p.key ? `<button class="chip sm" data-del="${esc(p.id)}">Remove</button><small class="nx-ok">${p.models} models</small>` : `<a class="chip sm" href="${esc(p.key_url)}" target="_blank" rel="noopener">Get a free key</a>`}</div></div>`).join('');
+  const cats = {}; (x.catalog || []).filter(c => c.cat !== 'Your accounts').forEach(c => (cats[c.cat] = cats[c.cat] || []).push(c));
+  const catalog = Object.entries(cats).map(([k, list]) => `<div class="nx-cat">${esc(k.toUpperCase())} · ${list.length}</div><div class="nx-grid">${list.map(c => `<div class="nx-card"><b>@${esc(c.id)}</b><small>${esc(c.desc)}</small></div>`).join('')}</div>`).join('');
+  const srcs = (x.sources || []).map(s => `<div class="nx-card ${s.on !== false ? 'on' : ''}"><b>${esc(s.title || s.value)}</b><small>${s.kind === 'url' ? esc(s.value) : 'Note'} · ${s.chars.toLocaleString()} characters</small>
+      <div class="nx-row"><button class="chip sm" data-stog="${esc(s.id)}">${s.on !== false ? 'Turn off' : 'Turn on'}</button><button class="chip sm" data-sdel="${esc(s.id)}">Delete</button></div></div>`).join('') || '<p class="help">No sources yet.</p>';
+  const pics = ((x.pictures && x.pictures.models) || []).map(m => `<div class="nx-card ${x.pictures.current === m.repo ? 'on' : ''}"><b>${esc(m.label)}</b><small>${esc(m.blurb)}${a ? ' · ' + esc(m.repo) : ''}</small>
+      <div class="nx-row">${x.pictures.current === m.repo ? '<small class="nx-ok">In use</small>' : `<button class="chip sm" data-pic="${esc(m.repo)}">Use this</button>`}</div></div>`).join('');
+  const which = a && x.lineup_real ? Object.entries(x.lineup_real).map(([k, v]) => `<div class="nx-card"><b>${esc(((S.info.lineup || {})[k] || {}).label || k)}</b><small>${esc(v.model)}<br>Made by ${esc(v.company)}</small></div>`).join('')
+    : Object.entries(S.info.lineup || {}).filter(([, v]) => v.label).map(([, v]) => `<div class="nx-card"><b>${esc(v.label)}</b><small>${esc(v.blurb || '')}</small></div>`).join('');
+  const html = nxSec('look', 'Look', `<p class="help">Pick light or dark. System follows your computer or phone.</p><div class="seg" id="nxTheme">${['dark', 'light', 'system'].map(t => `<button type="button" data-t="${t}" class="${theme === t ? 'on' : ''}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>`)
+    + nxSec('presets', 'AI presets', `<p class="help">Ready-made helpers. Pick one here or with the Preset button under the message box.</p><div class="nx-grid">${(x.presets || []).map(p => `<button class="nx-card ${p.id === NX.preset ? 'on' : ''}" data-preset="${esc(p.id)}" style="text-align:left"><b>${esc(p.name)}</b><small>${esc(p.blurb)}</small></button>`).join('')}</div>`)
+    + nxSec('sources', 'Sources', `<p class="help">Links or notes the AI reads before answering, when the Sources button under the message box is on. Pages are read once when you add them.</p>
+      <div class="nx-row"><input class="inp" id="nxSrcVal" placeholder="Paste a link (https://...) or type a note"><button class="btn primary" id="nxSrcAdd">Add</button></div><div class="nx-grid" style="margin-top:12px">${srcs}</div>`)
+    + nxSec('ai', 'More AI (other companies, free)', `<p class="help">Free AI from other companies. Make a free account, get a key, paste it here. Their models then show up in the model menu. Messages to these models go to that company's servers, not just your ${DEV()}. Free plans have daily limits.</p><div class="nx-grid">${provs}</div>`)
+    + nxSec('connectors', 'Connectors', `<p class="help">Type <b>@name</b> at the start of a message (or press <b>@ Connect</b>) and the AI gets fresh info from that connector, like <b>@weather Moncton</b> or <b>@wiki black holes</b>. ${(x.catalog || []).length} connectors.</p>
+      <div class="nx-cat">YOUR ACCOUNTS</div><div class="nx-grid">
+        <div class="nx-card"><b>Gmail ${x.gmail && x.gmail.connected ? '<span class="nx-ok">· connected</span>' : ''}</b><small>Reads only: Nyvorra never sends or deletes email. Use an <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">app password</a> (needs 2-step verification), not your normal password. It's saved only on this ${DEV()}.</small>
+          <div class="nx-row"><input class="inp" id="nxGmUser" placeholder="you@gmail.com" value="${esc((x.gmail && x.gmail.user) || '')}"></div>
+          <div class="nx-row"><input class="inp" id="nxGmPw" type="password" placeholder="16-letter app password" autocomplete="off"></div>
+          <div class="nx-row"><button class="chip sm" id="nxGmSave">Connect</button>${x.gmail && x.gmail.connected ? '<button class="chip sm" id="nxGmDel">Disconnect</button>' : ''}</div></div>
+        <div class="nx-card"><b>Cyclone</b><small>Fan speeds and temperatures from your Cyclone app on this ${DEV()}. Cyclone has to be open.</small><div class="nx-row"><button class="chip sm" id="nxCyc">Test it</button><small id="nxCycOut"></small></div></div>
+      </div>${catalog}`)
+    + nxSec('pictures', 'Picture models', `<p class="help">Switch the picture maker. A new model downloads once (2-4 GB). The safe-picture filter is used with every model. <span id="nxPicState">${x.pictures && x.pictures.message ? esc(x.pictures.message) : ''}</span></p><div class="nx-grid">${pics}</div>`)
+    + nxSec('which', a ? 'Which model is which' : 'Your models', `<p class="help">${a ? 'The real model behind each name, and which company made it.' : 'The models in your model menu.'}</p><div class="nx-grid">${which}</div>`)
+    + (a ? nxSec('admintools', 'Admin tools', `<p class="help">Raw engine settings, and a web window that loads pages through this ${DEV()} (it works from your phone too, no Chrome or Edge needed).</p><div class="nx-row"><button class="btn primary" id="nxOpenBios">${I.gear}Open the AI BIOS</button><button class="btn" id="nxOpenWeb">${I.globe}Open the web window</button></div>`, true) : '');
+  const wrap = document.createElement('div'); wrap.innerHTML = html;
+  body.prepend(...wrap.children);
+  // the side menu
+  const nav = document.createElement('nav'); nav.className = 'nx-nav'; let grp = '';
+  body.querySelectorAll('.field').forEach((f, k) => {
+    const t = f.dataset.nav || (f.querySelector('.lbl,label,b') || {}).textContent; if (!t) return;
+    const g = f.dataset.grp || 'Settings';
+    if (g !== grp){ grp = g; nav.insertAdjacentHTML('beforeend', `<div class="grp">${esc(g.toUpperCase())}</div>`); }
+    if (!f.id) f.id = 'set-' + k;
+    const b = document.createElement('button'); b.textContent = t.trim().slice(0, 34); b.onclick = () => { f.scrollIntoView({ block: 'start' }); nav.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); };
+    nav.appendChild(b);
+  });
+  modalEl.querySelector('.nx-nav') && modalEl.querySelector('.nx-nav').remove();
+  modalEl.insertBefore(nav, body);
+  const q = s => body.querySelector(s);
+  const redo = async msg => { if (msg) toast(msg); await nxLoad(); body.querySelectorAll('.nx-sec').forEach(e => e.remove()); nxSettingsPage(body); };
+  body.querySelectorAll('#nxTheme [data-t]').forEach(b => b.onclick = () => { store.set('nxTheme', b.dataset.t); nxTheme(); body.querySelectorAll('#nxTheme button').forEach(x => x.classList.toggle('on', x === b)); });
+  body.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { NX.preset = b.dataset.preset; store.set('nxPreset', NX.preset); nxSyncChips(); body.querySelectorAll('[data-preset]').forEach(x => x.classList.toggle('on', x === b)); toast(`Preset: ${nxPresetName()}`); });
+  q('#nxSrcAdd').onclick = async () => { const v = q('#nxSrcVal').value.trim(); if (!v) return; q('#nxSrcAdd').disabled = true;
+    try{ await api('/api/x/sources', { method: 'POST', body: { value: v } }); NX.sources = true; store.set('nxSources', true); redo('Source added'); }catch(e){ toast(e.message); q('#nxSrcAdd').disabled = false; } };
+  body.querySelectorAll('[data-stog]').forEach(b => b.onclick = () => api('/api/x/sources', { method: 'POST', body: { toggle: b.dataset.stog } }).then(() => redo()).catch(e => toast(e.message)));
+  body.querySelectorAll('[data-sdel]').forEach(b => b.onclick = () => api('/api/x/sources', { method: 'POST', body: { delete: b.dataset.sdel } }).then(() => redo('Deleted')).catch(e => toast(e.message)));
+  body.querySelectorAll('[data-save]').forEach(b => b.onclick = async () => { const k = body.querySelector(`[data-key="${b.dataset.save}"]`).value.trim(); if (!k) return toast('Paste the key first');
+    b.disabled = true; b.textContent = 'Checking';
+    try{ const r = await api('/api/x/key', { method: 'POST', body: { provider: b.dataset.save, key: k } }); redo(`Key works: ${r.models} models added to the model menu`); }catch(e){ toast(e.message); b.disabled = false; b.textContent = 'Save'; } });
+  body.querySelectorAll('[data-del]').forEach(b => b.onclick = () => api('/api/x/key', { method: 'POST', body: { provider: b.dataset.del, key: '' } }).then(() => redo('Key removed')).catch(e => toast(e.message)));
+  q('#nxGmSave').onclick = async () => { const b = q('#nxGmSave'); b.disabled = true; b.textContent = 'Checking';
+    try{ await api('/api/x/gmail', { method: 'POST', body: { user: q('#nxGmUser').value, pw: q('#nxGmPw').value } }); redo('Gmail connected. Try: @gmail newest'); }catch(e){ toast(e.message); b.disabled = false; b.textContent = 'Connect'; } };
+  if (q('#nxGmDel')) q('#nxGmDel').onclick = () => api('/api/x/gmail', { method: 'POST', body: { remove: true } }).then(() => redo('Gmail disconnected'));
+  q('#nxCyc').onclick = async () => { const o = q('#nxCycOut'); o.textContent = 'Checking…';
+    try{ const r = await api('/api/x/connector', { method: 'POST', body: { id: 'cyclone' } }); const d = JSON.parse(r.text); const mt = d.metrics || {};
+      o.innerHTML = `<span class="nx-ok">Connected.</span> CPU ${mt.cpu_temp ?? '?'}°C, GPU ${mt.gpu_temp ?? '?'}°C, ${(d.fans || []).length} fans`; }catch(e){ o.innerHTML = `<span class="nx-bad">${esc(e.message)}</span>`; } };
+  body.querySelectorAll('[data-pic]').forEach(b => b.onclick = async () => { b.disabled = true;
+    try{ const r = await api('/api/x/picture', { method: 'POST', body: { repo: b.dataset.pic } }); if (r.switched){ redo('Picture model switched'); refreshInfo(); } else { toast('Downloading the picture model. It switches by itself when it finishes.'); nxPicPoll(body); } }catch(e){ toast(e.message); b.disabled = false; } });
+  if (q('#nxOpenBios')) q('#nxOpenBios').onclick = () => nxBios();
+  if (q('#nxOpenWeb')) q('#nxOpenWeb').onclick = () => nxWebWindow();
+}
+async function nxPicPoll(body){
+  for (let k = 0; k < 600; k++){
+    await sleep(4000); if (!document.body.contains(body)) return;
+    let x; try{ x = await api('/api/x/info'); }catch(e){ continue; }
+    const el = body.querySelector('#nxPicState'); if (el) el.textContent = x.pictures.message || '';
+    if (x.pictures.state !== 'running'){ NX.x = x; refreshInfo(); return; }
+  }
+}
+
+/* ---------- Admin: AI BIOS ---------- */
+async function nxBios(){
+  await nxLoad(); const x = NX.x || {}; const b = x.bios || {}; const f = x.bios_fields || {};
+  const info = S.info || {};
+  const { body, close } = modal('NYVORRA AI BIOS SETUP UTILITY', `<div class="bios">
+    <div class="hint">${esc(DEV())}: ${esc((info.gpu && info.gpu.name) || 'no NVIDIA card')} · ${Math.round(info.memory_gb || 0)} GB usable · v${esc(info.display_version || '')} (${esc(info.version || '')})<br>Empty = Nyvorra decides. These only change how answers are made. They can make answers slower or the PC run out of memory.</div>
+    <div class="bios-grid">${Object.entries(f).map(([k, label]) => `<label for="bios_${k}">${esc(label)}</label><input id="bios_${k}" data-b="${k}" value="${b[k] ?? ''}" inputmode="decimal">`).join('')}</div>
+    <label style="display:block;margin-top:12px;color:#ffff7a">Extra instructions for every answer</label>
+    <textarea id="bios_sys" maxlength="4000">${esc(b.system_extra || '')}</textarea>
+    <div class="hint">F10 = Save &amp; Exit · F9 = Defaults · Esc = Exit</div>
+    <div class="row" style="gap:10px"><button class="bios-btn" id="biosSave">F10 Save &amp; Exit</button><button class="bios-btn" id="biosReset">F9 Load defaults</button></div></div>`);
+  body.closest('.modal').classList.add('bios');
+  const save = async () => { const o = { system_extra: body.querySelector('#bios_sys').value }; body.querySelectorAll('[data-b]').forEach(i => o[i.dataset.b] = i.value.trim());
+    try{ await api('/api/x/admin/bios', { method: 'POST', body: o }); toast('BIOS saved'); nxLoad(); close(); }catch(e){ toast(e.message); } };
+  const reset = async () => { try{ await api('/api/x/admin/bios', { method: 'POST', body: { reset: true } }); toast('BIOS defaults loaded'); nxLoad(); close(); }catch(e){ toast(e.message); } };
+  body.querySelector('#biosSave').onclick = save; body.querySelector('#biosReset').onclick = reset;
+  body.closest('.modal').addEventListener('keydown', e => { if (e.key === 'F10'){ e.preventDefault(); save(); } if (e.key === 'F9'){ e.preventDefault(); reset(); } });
+}
+
+/* ---------- Admin: web window ---------- */
+function nxWebWindow(start){
+  const { body } = modal('Web window', `<div class="nx-web"><div class="bar"><button class="chip sm" id="wwBack" aria-label="Back">‹</button><input class="inp" id="wwUrl" placeholder="Type an address or a search" value="${esc(start || '')}"><button class="btn primary" id="wwGo">Go</button></div>
+    <iframe id="wwFrame" sandbox="allow-same-origin" referrerpolicy="no-referrer" title="Web window"></iframe>
+    <p class="help" style="margin:0">Pages are loaded by your ${DEV()} with their scripts removed, so simple sites work best. Logins and videos usually don't work here.</p></div>`);
+  const m = body.closest('.modal'); m.classList.add('page'); m.style.gridTemplateColumns = '1fr';
+  const fr = body.querySelector('#wwFrame'), inp = body.querySelector('#wwUrl');
+  const go = () => { const v = inp.value.trim(); if (v) fr.src = '/api/x/admin/web?url=' + encodeURIComponent(v); };
+  body.querySelector('#wwGo').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+  body.querySelector('#wwBack').onclick = () => { try{ fr.contentWindow.history.back(); }catch(e){} };
+  fr.onload = () => { try{ const u = new URL(fr.contentWindow.location.href).searchParams.get('url'); if (u) inp.value = u; }catch(e){} };
+  if (start) go(); else inp.focus();
+}
+
+function nxInit(){
+  $('#presetBtn').onclick = nxPresetPick;
+  $('#sourcesBtn').onclick = () => { NX.sources = !NX.sources; store.set('nxSources', NX.sources); nxSyncChips(); toast(NX.sources ? 'The AI will read your sources' : 'Sources off'); };
+  $('#atBtn').onclick = nxConnPick;
+  $('#photoIn').onchange = async e => {
+    for (const f of e.target.files){ if (S.attach.length >= 4) break; S.attach.push(await shrinkImage(f)); }
+    e.target.value = ''; renderAttach(); updateSend();
+    if (S.mode === 'photo' && S.attach.length) send();
+  };
+  $('#openWebWin').onclick = () => { closeSide(); nxWebWindow(); };
+  $('#openBios').onclick = () => { closeSide(); nxBios(); };
+  matchMedia('(prefers-color-scheme: light)').addEventListener('change', nxTheme);
+}
+nxInit();
 </script>
 </body>
 </html>
