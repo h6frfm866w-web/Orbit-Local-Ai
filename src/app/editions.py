@@ -140,8 +140,8 @@ def make_code(secret_hex: str, level: str, computer_id: str | None = None, days:
 def read_code(code: str) -> dict | None:
     """The signed note inside a code, or None if it isn't a real code."""
     try:
-        t = (code or "").upper().strip()
-        t = t[4:] if t.startswith("NYV-") else t
+        t = B32.sub("", (code or "").upper())      # forgiving: spaces, line breaks, missing or extra dashes
+        t = t[3:] if t.startswith("NYV") else t
         blob = _unb32(t)
         n = blob[0]
         payload, sig = blob[1:1 + n], blob[1 + n:1 + n + 64]

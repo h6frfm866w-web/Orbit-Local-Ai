@@ -51,7 +51,7 @@ CHATS = DATA / "chats"
 for _d in (DATA, IMAGES, GAMES, CHATS):
     _d.mkdir(parents=True, exist_ok=True)
 
-VERSION = "4.8.0"
+VERSION = "4.8.1"
 DISPLAY_VERSION = "1.6"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
 APP_NAME = "Nyvorra"         # the name people see. Some files keep the old "Orbit" name so older copies can still update
 IS_WIN = os.name == "nt"

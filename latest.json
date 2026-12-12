@@ -1,6 +1,6 @@
 {
- "version": "4.8.0",
+ "version": "4.8.1",
  "display_version": "1.6",
- "url": "https://raw.githubusercontent.com/h6frfm866w-web/Orbit-Local-Ai/main/docs/downloads/Nyvorra-Update-4.8.0.zip",
- "notes": "Nyvorra v1.6: more options for testers."
+ "url": "https://raw.githubusercontent.com/h6frfm866w-web/Orbit-Local-Ai/main/docs/downloads/Nyvorra-Update-4.8.1.zip",
+ "notes": "Nyvorra v1.6: access codes still work when they're pasted with spaces or line breaks."
 }
