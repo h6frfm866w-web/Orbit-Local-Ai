@@ -644,6 +644,7 @@ body .modal.page.studio{grid-template-columns:1fr !important}
 .cm-frame{width:100%;height:62vh;border:1px solid var(--line);border-radius:12px;background:#000}
 .cm-code{max-height:60vh;overflow:auto;background:#0a0c10;color:#e6e6e6;padding:12px;border-radius:12px;font:12.5px/1.5 var(--mono)}
 .nx-pub{margin-top:8px}
+.mrow.off{opacity:.55;cursor:default}.mrow.off:hover{background:none}.badge.dev{background:#f59e0b22;color:#f59e0b;border:1px solid #f59e0b55;font-size:10px;padding:2px 6px;border-radius:6px;font-weight:700;letter-spacing:.04em}
 </style>
 </head>
 <body>
@@ -2875,7 +2876,7 @@ async function openModelPicker(){
     for (const k of ONLINE_KEYS){
       const v = L[k]; if (!v) continue;
       if (!signedIn()){ h += row(k, v.label, v.blurb, ' <span class="badge act">Connect</span>'); shown++; continue; }
-      if (!v.available) continue;     // not on your plan
+      if (!v.available){ h += `<div class="mrow off"><div class="mtext"><b>${esc(v.label)} <span class="badge dev">In development</span></b><small>Not free any more. It comes back here if it's free again.</small></div></div>`; shown++; continue; }
       h += row(k, v.label, `${v.blurb} Uses ${v.model.replace(/[:-]cloud$/, '')}.`, ''); shown++;
     }
     if (signedIn() && !shown) h += `<div class="pop-note">${acct.probing || !acct.probed ? 'Checking which online models your plan includes. Open this menu again in a minute.' : 'No online models are answering on your plan right now.'}</div>`;
@@ -2884,7 +2885,11 @@ async function openModelPicker(){
       h += `<div class="divider"></div><div class="pop-note">Other companies, free keys${am.length ? '' : ' (add a key in Settings, More AI)'}</div>`;
       if (NX.x.best_game) h += row('best-game', 'Best free for games and code', 'Picks the strongest free model you have a key for, by itself', ' <span class="nx-pill">★ BEST</span>');
       const top = am.filter(a => a.game > 0).slice(0, 3).map(a => a.choice);
-      for (const a of am.slice(0, 60)) h += row(a.choice, a.label, (S.info.admin ? `${a.company}` : 'Online, with your free key') + (top.includes(a.choice) ? ' · great for games' : ''), top.includes(a.choice) ? ' <span class="nx-pill">★</span>' : '');
+      for (const a of am.slice(0, 60)){
+        if (a.unfree){ h += `<div class="mrow off"><div class="mtext"><b>${esc(a.label)} <span class="badge dev">In development</span></b><small>Not free any more</small></div></div>`; continue; }
+        h += row(a.choice, a.label, (S.info.admin ? `${a.company}` : 'Online, with your free key') + (top.includes(a.choice) ? ' · great for games' : ''), top.includes(a.choice) ? ' <span class="nx-pill">★</span>' : '');
+      }
+      for (const r of NX.x.retired || []) h += `<div class="mrow off"><div class="mtext"><b>${esc(r.name)} <span class="badge dev">In development</span></b><small>Its free plan ended</small></div></div>`;
     }
     const lib = (S.info && S.info.library) || [];
     if (lib.length){
@@ -3418,7 +3423,7 @@ async function nxSettingsPage(body){
     + nxSec('presets', 'AI presets', `<p class="help">Ready-made helpers. Pick one here or with the Preset button under the message box.</p><div class="nx-grid">${(x.presets || []).map(p => `<button class="nx-card ${p.id === NX.preset ? 'on' : ''}" data-preset="${esc(p.id)}" style="text-align:left"><b>${esc(p.name)}</b><small>${esc(p.blurb)}</small></button>`).join('')}</div>`)
     + nxSec('sources', 'Sources', `<p class="help">Links or notes the AI reads before answering, when the Sources button under the message box is on. Pages are read once when you add them.</p>
       <div class="nx-row"><input class="inp" id="nxSrcVal" placeholder="Paste a link (https://...) or type a note"><button class="btn primary" id="nxSrcAdd">Add</button></div><div class="nx-grid" style="margin-top:12px">${srcs}</div>`)
-    + nxSec('ai', 'More AI (other companies, free)', `<p class="help">Free AI from other companies. Make a free account, get a key, paste it here. Their models then show up in the model menu. Messages to these models go to that company's servers, not just your ${DEV()}. Free plans have daily limits.</p><div class="nx-grid">${provs}</div>`)
+    + nxSec('ai', 'More AI (other companies, free)', `${(x.retired || []).map(r => `<p class="help"><b>${esc(r.name)}</b> <span class="badge dev">In development</span> its free plan ended, so it's switched off.</p>`).join('')}<p class="help">Free AI from other companies. Make a free account, get a key, paste it here. Their models then show up in the model menu. Messages to these models go to that company's servers, not just your ${DEV()}. Free plans have daily limits.</p><div class="nx-grid">${provs}</div>`)
     + nxSec('styles', 'Styles', `<p class="help">How answers sound. Pick one here or with the Style button under the message box.</p><div class="nx-grid">${(x.styles || []).map(p => `<button class="nx-card ${p.id === NX.style ? 'on' : ''}" data-style="${esc(p.id)}" style="text-align:left"><b>${esc(p.name)}</b><small>${esc(p.blurb)}</small></button>`).join('')}</div>`)
     + nxSec('connectors', 'Connector: Cyclone', `<p class="help">Type <b>@cyclone</b> at the start of a message (or press the <b>@ Cyclone</b> button) and the AI gets your fan speeds and temperatures from Cyclone on this ${DEV()}.</p>
       <div class="nx-grid"><div class="nx-card"><b>Cyclone</b><small>Cyclone has to be open.</small><div class="nx-row"><button class="chip sm" id="nxCyc">Test it</button><small id="nxCycOut"></small></div></div></div>`)
@@ -3502,8 +3507,8 @@ async function nxStudio(){
   const kinds = (NX.x && NX.x.studio_kinds) || { webgame: 'Web game', website: 'Website', python: 'Python app' };
   const am = (NX.x && NX.x.api_models) || [];
   q('#stModel').innerHTML = (NX.x && NX.x.best_game ? '<option value="best-game">★ Best free model for games (auto)</option>' : '')
-    + '<option value="auto">This computer (no key needed)</option>' + am.slice(0, 40).map(a => `<option value="${esc(a.choice)}">${a.game > 0 ? '★ ' : ''}${esc(a.label)}</option>`).join('');
-  const saved = store.get('stModel', ''); q('#stModel').value = [...q('#stModel').options].some(o => o.value === saved) ? saved : q('#stModel').options[0].value;
+    + '<option value="auto">This computer (no key needed)</option>' + am.slice(0, 40).map(a => `<option value="${esc(a.choice)}"${a.unfree ? ' disabled' : ''}>${a.unfree ? '' : a.game > 0 ? '★ ' : ''}${esc(a.label)}${a.unfree ? ' (in development)' : ''}</option>`).join('');
+  const saved = store.get('stModel', ''); q('#stModel').value = [...q('#stModel').options].some(o => o.value === saved && !o.disabled) ? saved : q('#stModel').options[0].value;
   const lim = () => { const pv = nxProvFor(q('#stModel').value === 'auto' ? 'x' : q('#stModel').value); q('#stLimit').innerHTML = pv ? nxLimitHtml(pv) : ''; };
   q('#stModel').onchange = () => { store.set('stModel', q('#stModel').value); lim(); }; lim();
   if (q('#stPub')) q('#stPub').onclick = () => nxPublish('studio', (q('#stProj').selectedOptions[0] || {}).textContent.split(' · ')[0], ST.lastAsk || '', null, ST.pid);

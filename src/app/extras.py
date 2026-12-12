@@ -219,6 +219,30 @@ async def provider_models(prov: str, key: str) -> list[str]:
     return sorted(set(ids))[:200]
 
 
+PAID_WORDS = re.compile(r"payment|billing|credit|paid|upgrade|insufficient|pricing|subscribe|subscription|no longer free|"
+                        r"not available on the free|free tier.*(ended|removed)|deprecated|decommission|not found|does not exist|"
+                        r"no endpoints found", re.I)
+
+
+def not_free(status: int, text: str) -> bool:
+    """True when a service says a model costs money now, or was taken away."""
+    if status == 402:
+        return True
+    if status in (400, 403, 404, 410) and PAID_WORDS.search(text or ""):
+        return True
+    return False
+
+
+def mark_unfree(store, model: str) -> None:
+    import time as _t
+    un = dict(store.get("unfree") or {})
+    un[model] = _t.time()
+    store.set("unfree", un)
+
+
+RETIRED = {"github": "GitHub Models", "mistral": "Mistral AI", "hf": "Hugging Face"}   # free plans ended in 2026
+
+
 def note_usage(store, prov: str, headers, status: int) -> None:
     """Remembers today's use and the limits the service reports, for the limit bar."""
     import datetime as _dt
@@ -298,8 +322,12 @@ async def api_stream(store: Store, model: str, messages: list, options: dict):
                 note_usage(store, prov, r.headers, r.status_code)
                 if r.status_code != 200:
                     txt = (await r.aread()).decode("utf-8", "replace")[:400]
+                    if not_free(r.status_code, txt):
+                        mark_unfree(store, model)
+                        yield {"fail": 402, "text": "This model isn't free any more, so Nyvorra now shows it as In development. "
+                                                   "Pick another model (Best free for games picks one by itself)."}
+                        return
                     msg = {401: "The key was refused.", 403: "The key isn't allowed to use this model.",
-                           404: "That model isn't available any more. Refresh the list in Settings.",
                            429: "The free limit for this model is used up for now. Try another model or wait."}
                     yield {"fail": r.status_code, "text": msg.get(r.status_code, f"{p['name']} said: {txt}")}
                     return

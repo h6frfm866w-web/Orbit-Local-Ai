@@ -51,7 +51,7 @@ CHATS = DATA / "chats"
 for _d in (DATA, IMAGES, GAMES, CHATS):
     _d.mkdir(parents=True, exist_ok=True)
 
-VERSION = "4.12.0"
+VERSION = "4.12.1"
 DISPLAY_VERSION = "2.0"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
 APP_NAME = "Nyvorra"         # the name people see. Some files keep the old "Orbit" name so older copies can still update
 IS_WIN = os.name == "nt"
@@ -533,9 +533,9 @@ def resolve(choice: str | None, mode: str, has_images: bool, online_ok: bool) ->
     """Returns (model, lineup key, note for the user). note == "signin" means an account is needed."""
     L = lineup()
     if choice and choice.startswith("api:"):
-        if features_ok():
+        if features_ok() and choice not in (XS.get("unfree") or {}):
             return choice, choice, ""
-        choice = "auto"
+        choice = "auto"                                  # not free any more ("In development"): use Auto instead
     if choice and choice.startswith("custom:"):
         model = choice[7:]
         if is_cloud(model) and not online_ok:
@@ -1906,13 +1906,14 @@ async def connector_text(cid: str, q: str) -> tuple[str, str]:
 
 def best_game_model() -> str:
     """The free online model that's best at games and code, if the user added a key for one."""
-    ms = [m for m in api_models_info() if m["game"] > 0]
+    ms = [m for m in api_models_info() if m["game"] > 0 and not m["unfree"]]
     return max(ms, key=lambda m: m["game"])["choice"] if ms else ""
 
 
 def api_models_info() -> list:
     keys = XS.get("keys") or {}
     lists = XS.get("models") or {}
+    unfree = XS.get("unfree") or {}
     adm = is_admin()
     out = []
     for prov, ids in lists.items():
@@ -1922,8 +1923,9 @@ def api_models_info() -> list:
             ch = f"api:{prov}:{mid}"
             out.append({"choice": ch, "label": mid if adm else extras.cool_name(ch), "provider": prov,
                         "provider_name": extras.PROVIDERS[prov]["name"] if adm else "",
-                        "company": extras.company(ch) if adm else "", "game": extras.game_score(mid)})
-    out.sort(key=lambda m: -m["game"])
+                        "company": extras.company(ch) if adm else "", "game": extras.game_score(mid),
+                        "unfree": ch in unfree})
+    out.sort(key=lambda m: (m["unfree"], -m["game"]))
     return out
 
 
@@ -1937,6 +1939,7 @@ async def x_info():
                        "key": extras.mask(keys.get(k, "")), "models": len((XS.get("models") or {}).get(k, []))}
                       for k, v in extras.PROVIDERS.items()],
         "api_models": api_models_info(), "best_game": best_game_model(), "usage": extras.usage_view(XS),
+        "retired": [{"id": k, "name": v} for k, v in extras.RETIRED.items() if (XS.get("keys") or {}).get(k)],
         "catalog": extras.catalog(),
         "sources": [{k: v for k, v in x.items() if k != "text"} | {"chars": len(x.get("text") or "")} for x in sources_list()],
         "pictures": {"models": EXTRA_PICTURE_MODELS, "current": (CFG.get("image") or {}).get("repo"),
@@ -1970,7 +1973,8 @@ async def x_key(request: Request):
                              else f"Couldn't check the key ({type(e).__name__}). Check the internet."}, status_code=400)
     keys[prov] = key
     models[prov] = ids
-    XS.d.update(keys=keys, models=models)
+    unfree = {k: v for k, v in (XS.get("unfree") or {}).items() if not k.startswith(f"api:{prov}:") or k.split(":", 2)[2] in ids}
+    XS.d.update(keys=keys, models=models, unfree=unfree)
     XS.save()
     return {"ok": True, "models": len(ids)}
 
@@ -3266,6 +3270,8 @@ def clean_messages(msgs: list, ctx: int) -> tuple[list, bool]:
 
 def friendly_error(model: str, status: int, text: str) -> str:
     low = text.lower()
+    if (model or "").startswith("api:"):           # other companies' messages are already written for people
+        return text
     if is_cloud(model):
         if status == 401 or "unauthorized" in low or "sign in" in low or "signin" in low:
             return "The online models need you to connect a free Ollama account first (Settings, Online)."
