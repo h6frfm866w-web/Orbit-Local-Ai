@@ -51,8 +51,8 @@ CHATS = DATA / "chats"
 for _d in (DATA, IMAGES, GAMES, CHATS):
     _d.mkdir(parents=True, exist_ok=True)
 
-VERSION = "4.6.0"
-DISPLAY_VERSION = "1.4"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
+VERSION = "4.7.0"
+DISPLAY_VERSION = "1.5"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
 APP_NAME = "Nyvorra"         # the name people see. Some files keep the old "Orbit" name so older copies can still update
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
@@ -102,6 +102,15 @@ TIERS = {
 BIG_BY_MEMORY = {
     "pc": [(40, "qwen3.5:35b-a3b"), (20, "gpt-oss:20b"), (0, "qwen3.5:9b")],
     "mac": [(36, "qwen3.5:35b-a3b"), (24, "gpt-oss:20b"), (0, "qwen3.5:9b")],
+}
+
+# The Admin model ("Sovrix"): the strongest free model this computer can run, picked by memory (GB) the same way
+# as Brontix, but one step stronger at every size. Qwen 4 and Qwen 3.8 are Apache 2.0, Gemma 4 is Apache 2.0.
+# 16 GB RAM + 6 GB graphics card (22 GB) gets Gemma 4 26B, a mixture-of-experts model that only uses about 4B of
+# its 26B at a time, so it stays usable when part of it sits in normal memory.
+ADMIN_BY_MEMORY = {
+    "pc": [(56, "qwen4:35b-a3b"), (28, "qwen3.8:27b"), (19, "gemma4:26b-a4b-it-qat"), (0, "qwen3.5:9b")],
+    "mac": [(56, "qwen4:35b-a3b"), (28, "qwen3.8:27b"), (20, "gemma4:26b-a4b-it-qat"), (0, "qwen3.5:9b")],
 }
 
 PRESETS = {
@@ -258,7 +267,7 @@ VISION_CLOUD = ("qwen3.5", "gemma4", "kimi-k2.6", "kimi-k3", "kimi-k2.5", "mistr
 LITE_CANDIDATES = ["gemma4:e2b", "gemma3:1b"]
 CODE_MODES = ("code", "game", "roblox", "model3d", "app")
 ONLINE_KEYS = ("heavy", "heavy2", "heavy3")
-LOCAL_KEYS = ("lite", "orbit", "code", "big")
+LOCAL_KEYS = ("lite", "orbit", "code", "big", "admin")
 
 # Made-up names, weakest to strongest.
 NAMES = {
@@ -267,6 +276,7 @@ NAMES = {
     "orbit": ("Tavi", f"Smart and quick. Runs on your {DEVICE} and can see pictures."),
     "code": ("Codyx", f"Code, games and 3D. Runs on your {DEVICE}."),
     "big": ("Brontix", f"The biggest model your {DEVICE} can run. Smarter, but slower."),
+    "admin": ("Sovrix", f"Admin only. The strongest model your {DEVICE} can run. Big, so the first answer takes a while."),
     "heavy": ("Vortan", f"Online. Much smarter than the {DEVICE} models."),
     "heavy2": ("Draxis", "Online. Stronger than Vortan."),
     "heavy3": ("Omnyx", "Online. The strongest model your free plan allows."),
@@ -276,7 +286,8 @@ NAMES = {
 # Download sizes (GB), shown before a model downloads.
 MODEL_SIZE_GB = {"gemma4:e2b": 4.6, "gemma4:e4b": 6.6, "gemma3:1b": 0.8, "qwen3.5:0.8b": 1.0, "qwen3.5:2b": 2.7,
                  "qwen3.5:4b": 3.4, "qwen3.5:9b": 6.6, "gpt-oss:20b": 14, "qwen3.5:35b-a3b": 22,
-                 "qwen2.5-coder:3b": 1.9, "qwen2.5-coder:7b": 4.7, "qwen2.5-coder:14b": 9.0}
+                 "qwen2.5-coder:3b": 1.9, "qwen2.5-coder:7b": 4.7, "qwen2.5-coder:14b": 9.0,
+                 "gemma4:26b-a4b-it-qat": 16, "qwen3.8:27b": 18, "qwen4:35b-a3b": 37}
 
 
 # Extra free models people can add from the model menu. They run on this computer, like the built-in ones.
@@ -348,8 +359,15 @@ def big_model() -> str:
     return next(m for need, m in table if mem >= need)
 
 
+def admin_model() -> str:
+    table = ADMIN_BY_MEMORY["mac" if IS_MAC else "pc"]
+    mem = memory_gb()
+    return next(m for need, m in table if mem >= need)
+
+
 def has_vision(model: str) -> bool:
-    return any(v in (model or "") for v in ("qwen3.5", "gemma4", "gemma3", "llava", "vision"))
+    return any(v in (model or "") for v in ("qwen3.5", "qwen3.6", "qwen3.8", "qwen4", "gemma4", "gemma3", "llava",
+                                            "vision"))
 
 
 def cloud_working() -> list[str]:
@@ -381,6 +399,10 @@ def lineup() -> dict:
         "code": {"model": m.get("code") or "qwen2.5-coder:7b", "where": "pc", "vision": False},
         "big": {"model": big, "where": "pc", "vision": has_vision(big), "slow": memory_gb() < 12},
     }
+    if is_admin():                                  # only Admin sees (and can pick) the strongest model
+        adm = SETTINGS.get("admin_model") or admin_model()
+        out["admin"] = {"model": adm, "where": "pc", "vision": has_vision(adm),
+                        "slow": memory_gb() < MODEL_SIZE_GB.get(adm, 0) * 1.3}
     for k in ONLINE_KEYS:
         model = tiers.get(k, "")
         out[k] = {"model": model, "where": "cloud", "available": bool(model),
@@ -391,6 +413,8 @@ def lineup() -> dict:
             v["size_gb"] = MODEL_SIZE_GB.get(v["model"])
     if out["big"]["slow"]:
         out["big"]["blurb"] = f"The biggest model your {DEVICE} can run. Smarter, but slow with this much memory."
+    if out.get("admin") and out["admin"]["slow"]:
+        out["admin"]["blurb"] = f"Admin only. The strongest model your {DEVICE} can run. Slow with this much memory."
     return out
 
 
@@ -524,10 +548,10 @@ def resolve(choice: str | None, mode: str, has_images: bool, online_ok: bool) ->
     if key == "lite" and not model_installed(L["lite"]["model"]):
         key = "orbit"
         note = f"{L['lite']['label']} isn't downloaded yet (pick it in the model menu), so {L['orbit']['label']} is answering."
-    if key == "big" and not model_installed(L["big"]["model"]):
-        key = pc_key
-        note = (f"{L['big']['label']} isn't downloaded yet (pick it in the model menu), so {L[pc_key]['label']} "
+    if key in ("big", "admin") and not model_installed(L[key]["model"]):
+        note = (f"{L[key]['label']} isn't downloaded yet (pick it in the model menu), so {L[pc_key]['label']} "
                 "is answering.")
+        key = pc_key
     if has_images and not L[key]["vision"]:
         vis = next((k for k in ("heavy3", "heavy2", "heavy") if L[k]["available"] and L[k]["vision"]), None)
         key = vis if (vis and cloud_ready and key in ONLINE_KEYS) else "orbit"
@@ -1666,11 +1690,15 @@ def code_level() -> tuple:
 
 def edition() -> str:
     if is_owner():
-        return "alpha"
+        return "admin"          # the owner's own copy, so the Admin features can be tested
     lvl, _ = code_level()
     if lvl:
-        return "alpha"          # old Admin codes count as Alpha
+        return "admin" if lvl == "admin" else "alpha"      # old Admin- codes count as Alpha
     return "beta" if (SETTINGS.get("beta_joined") and SETTINGS.get("edition", "beta") != "standard") else "standard"
+
+
+def is_admin() -> bool:
+    return edition() == "admin"
 
 
 def rank() -> int:
@@ -1744,6 +1772,7 @@ async def api_edition(request: Request):
     return {"edition": edition(), "name": editions.NAMES.get(edition()), "display_version": DISPLAY_VERSION,
             "version": VERSION, "computer_id": computer_id(), "owner": is_owner() and is_local(request),
             "beta_joined": bool(SETTINGS.get("beta_joined")), "pictures": can_pictures(), "fix": can_fix(),
+            "admin": is_admin(),
             "code": {"level": lvl, "message": why if SETTINGS.get("access_code") else "",
                      "expires": info.get("e"), "name": info.get("n")} if SETTINGS.get("access_code") else None,
             "repo": "https://github.com/h6frfm866w-web/Orbit-Local-Ai",
@@ -1792,7 +1821,7 @@ async def api_owner_code(request: Request):
     if err:
         return err
     b = await request.json()
-    level = "alpha"
+    level = "admin" if b.get("level") == "admin" else "alpha"
     cid = str(b.get("computer_id") or "").strip()
     if cid and len(re.sub(r"[^0-9a-fA-F]", "", cid)) != 12:
         return JSONResponse({"ok": False, "message": "A Computer ID looks like ABCD-1234-EF56."}, status_code=400)
@@ -1933,6 +1962,7 @@ async def api_info(request: Request):
         "library": await run_in_threadpool(model_library),
         "fix": {"available": fixer.available() and can_fix(), "local": is_local(request)},
         "edition": edition(), "display_version": DISPLAY_VERSION, "pictures": can_pictures(), "model3d": can_fix(),
+        "admin": is_admin(),
         "choice": SETTINGS.get("choice") or "auto",
         "account": _account["v"] or {"signed_in": None},
         "luau": bool(roblox.luau_compiler(ROOT)),
@@ -5058,7 +5088,7 @@ async def settings_get():
 async def settings_put(request: Request):
     b = await request.json()
     for k in ("name", "temperature", "models", "quality", "choice", "auto_search", "lite_model", "big_model",
-              "auto_enhance", "auto_update"):
+              "admin_model", "auto_enhance", "auto_update"):
         if k in b:
             SETTINGS[k] = b[k]
     if b.get("reset_image_precision"):

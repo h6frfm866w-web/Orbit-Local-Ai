@@ -66,6 +66,7 @@ svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .ed-badge{display:none;font:800 10px/1 var(--display,system-ui);letter-spacing:.12em;padding:5px 8px;border-radius:7px;margin-left:2px;align-self:center}
 .ed-badge.beta{display:inline-block;color:#fff;background:linear-gradient(135deg,#7c3aed,#a855f7);box-shadow:0 0 12px #8b5cf688}
 .ed-badge.alpha{display:inline-block;position:relative;color:#fff;background:#000;border:1px solid #fff;animation:edflash 1.1s steps(1) infinite}
+.ed-badge.admin{display:inline-block;color:#fff;background:linear-gradient(135deg,#dc2626,#f97316);box-shadow:0 0 12px #f9731688}
 @keyframes edflash{50%{background:#fff;color:#000;border-color:#000}}
 .mem{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}.mem td,.mem th{padding:6px 5px;border-bottom:1px solid #ffffff14;text-align:left;vertical-align:top}.mem th{color:var(--muted,#999);font-weight:500}
 .mem .off{opacity:.5;text-decoration:line-through}
@@ -735,7 +736,7 @@ const AUTO_LABEL = 'Vyra';
 const COUNTS = [1, 4, 8, 12, 16, 32];
 const STYLES = { auto: 'Auto', real: 'Real', anime: 'Anime', cartoon: 'Cartoon' };   // the four picture styles
 const DEV = () => (S.info && S.info.device) || 'PC';   // PC or Mac
-const LOCAL_KEYS = ['lite', 'orbit', 'code', 'big'], ONLINE_KEYS = ['heavy', 'heavy2', 'heavy3'];
+const LOCAL_KEYS = ['lite', 'orbit', 'code', 'big', 'admin'], ONLINE_KEYS = ['heavy', 'heavy2', 'heavy3'];
 
 const S = {
   info: null, chats: [], chat: null, mode: 'chat', busy: false, abort: null, attach: [], kit: [],
@@ -2416,7 +2417,7 @@ async function openGames(){
 
 
 /* ============================== editions: Nyvorra, Beta, Alpha ============================== */
-const ED_BADGE = { 'standard': ['', ''], beta: ['beta', 'BETA'], alpha: ['alpha', 'ALPHA'] };
+const ED_BADGE = { 'standard': ['', ''], beta: ['beta', 'BETA'], alpha: ['alpha', 'ALPHA'], admin: ['admin', 'ADMIN'] };
 const edBadge = ed => { const [c, t] = ED_BADGE[ed] || ['', '']; return t ? `<span class="ed-badge ${c}" style="display:inline-block">${t}</span>` : ''; };
 function applyEdition(){
   const ed = (S.info && S.info.edition) || 'standard';
@@ -2429,7 +2430,7 @@ function applyEdition(){
   if (!m3d && S.mode === 'model3d' && typeof setMode === 'function'){ try{ setMode('code'); }catch(e){} }
   if (!pics && S.mode === 'imagine' && typeof setMode === 'function'){ try{ setMode('chat'); }catch(e){} }
 }
-const LEVEL_NAME = { alpha: 'Nyvorra Alpha', 'admin-': 'Nyvorra Alpha', admin: 'Nyvorra Alpha' };
+const LEVEL_NAME = { alpha: 'Nyvorra Alpha', 'admin-': 'Nyvorra Alpha', admin: 'Nyvorra Admin' };
 const fmtDate = t => t ? new Date(t * 1000).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : 'never';
 function inviteMail(m, e){
   const lvl = LEVEL_NAME[m.level] || 'Nyvorra Alpha';
@@ -2452,7 +2453,7 @@ function inviteMail(m, e){
 async function drawEdition(body){
   const box = body.querySelector('#edField'); if (!box) return;
   let e; try{ e = await api('/api/edition'); }catch(err){ box.innerHTML = ''; return; }
-  const rankOf = k => ['standard', 'beta', 'alpha'].indexOf(k);
+  const rankOf = k => ['standard', 'beta', 'alpha', 'admin'].indexOf(k);
   const card = (k, title, txt) => `<div class="ed-card ${e.edition === k ? 'on' : ''}"><b>${title}${e.edition === k ? ' &middot; yours' : ''}</b>${txt}</div>`;
   const codeInfo = e.code ? (e.code.level ? `Your code gives <b style="color:var(--text)">${esc(LEVEL_NAME[e.code.level] || e.code.level)}</b>${e.code.expires ? ` until ${fmtDate(e.code.expires)}` : ''}.` : `<span style="color:#f87171">${esc(e.code.message)}</span>`) : '';
   box.innerHTML = `<div class="lbl">Nyvorra v${esc(e.display_version)}</div>
@@ -2461,6 +2462,7 @@ async function drawEdition(body){
       ${card('standard', 'Nyvorra', 'Chat, code, songs, games and apps.')}
       ${card('beta', 'Beta ' + edBadge('beta'), 'Free. Adds the picture and video maker.')}
       ${card('alpha', 'Alpha ' + edBadge('alpha'), 'Adds Fix my PC and the 3D maker. Needs an access code.')}
+      ${card('admin', 'Admin ' + edBadge('admin'), 'Everything in Alpha, plus Sovrix: the strongest model your computer can run. Needs an admin code.')}
     </div>
     <div class="row" style="flex-wrap:wrap;gap:10px">
       ${e.edition === 'standard' ? '<button class="btn primary" id="edBeta">Join Beta (free)</button>' : ''}
@@ -2475,8 +2477,9 @@ async function drawEdition(body){
       <div class="row" style="margin-top:8px"><button class="btn" id="edUse">Use code</button></div></div>`}
     ${e.owner ? `<div id="ownPanel" style="margin-top:14px;border-top:1px solid #ffffff1a;padding-top:12px">
       <div class="lbl">Owner tools</div>
-      <p class="help">Make Alpha codes, see who has access, take it away, and email invites. Codes are signed with your owner key, which is only on this computer.</p>
+      <p class="help">Make Alpha or Admin codes, see who has access, take it away, and email invites. Codes are signed with your owner key, which is only on this computer.</p>
       <div class="row" style="gap:8px;flex-wrap:wrap">
+        <select id="ownLevel"><option value="alpha">Alpha code</option><option value="admin">Admin code (Sovrix)</option></select>
         <select id="ownKind"><option value="invite">Email invite (first computer)</option><option value="id">For one Computer ID</option></select>
         <select id="ownDays"><option value="0">Access forever</option><option value="1">1 day</option><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option><option value="365">1 year</option></select>
       </div>
@@ -2507,7 +2510,7 @@ async function drawEdition(body){
     q('#ownList').innerHTML = `<table class="mem"><tr><th>Who</th><th>Level</th><th>Computer</th><th>Ends</th><th></th></tr>` + ms.map(m => {
       const ended = m.expires && m.expires < r.now;
       const state = m.revoked ? 'withdrawn' : ended ? 'ended' : 'active';
-      return `<tr class="${state !== 'active' ? 'off' : ''}"><td>${esc(m.name || '—')}<br><small>${esc(m.email || '')}</small></td><td>${edBadge('alpha')}</td>
+      return `<tr class="${state !== 'active' ? 'off' : ''}"><td>${esc(m.name || '—')}<br><small>${esc(m.email || '')}</small></td><td>${edBadge(m.level === 'admin' ? 'admin' : 'alpha')}</td>
         <td><small>${m.computer_id ? esc(m.computer_id) : 'invite' + (m.use_by ? ', use by ' + fmtDate(m.use_by) : '')}</small></td><td><small>${fmtDate(m.expires)}<br>${state}</small></td>
         <td style="white-space:nowrap"><button class="chip sm" data-copy="${esc(m.id)}">Copy</button> ${m.email ? `<a class="chip sm" data-mail="${esc(m.id)}" target="_blank" rel="noopener">Email</a>` : ''} <button class="chip sm" data-rev="${esc(m.id)}" data-to="${m.revoked ? 0 : 1}">${m.revoked ? 'Give back' : 'Withdraw'}</button></td></tr>`;
     }).join('') + '</table>';
@@ -2522,7 +2525,7 @@ async function drawEdition(body){
   q('#ownMake').onclick = async () => {
     const kind = q('#ownKind').value;
     try{
-      const r = await api('/api/owner/code', { method: 'POST', body: { level: 'alpha', computer_id: kind === 'id' ? q('#ownId').value : '',
+      const r = await api('/api/owner/code', { method: 'POST', body: { level: q('#ownLevel').value, computer_id: kind === 'id' ? q('#ownId').value : '',
         days: +q('#ownDays').value, invite_days: 14, name: q('#ownName').value, email: q('#ownEmail').value } });
       q('#ownOut').hidden = false; q('#ownCode').value = r.code; q('#ownMail').href = inviteMail(r.member, e);
       q('#ownMail').style.display = r.member.email ? '' : 'none';
@@ -2572,7 +2575,7 @@ async function openSettings(){
     if (v.where === 'cloud') state = !acct.signed_in ? 'needs a free account' : v.available ? 'ready, online' : (acct.probed ? 'not on your plan' : 'checking your plan');
     else state = v.ready ? `ready, on this ${DEV()}` : `not downloaded${v.size_gb ? ', ' + v.size_gb + ' GB' : ''}`;
     let btn = '';
-    if ((k === 'lite' || k === 'big') && !v.ready) btn = `<button class="chip sm" data-get="${k}">${I.download}Download</button>`;
+    if ((k === 'lite' || k === 'big' || k === 'admin') && !v.ready) btn = `<button class="chip sm" data-get="${k}">${I.download}Download</button>`;
     if (k === 'heavy' && !acct.signed_in) btn = `<button class="chip sm" data-connect>${I.user}Connect</button>`;
     const model = v.model ? v.model.replace(/[:-]cloud$/, '') + ', ' : '';
     return `<div class="m"><span><b style="font-weight:500;color:var(--text)">${esc(v.label)}</b><br><small>${esc(model + state)}</small></span>${btn}</div>`;
