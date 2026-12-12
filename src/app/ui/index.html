@@ -603,9 +603,8 @@ input[type=range]{width:100%;accent-color:#fff}
               <span class="opt-note" id="appNote">Apps open in their own window. They never delete files, and Undo puts changes back.</span>
             </div>
             <div class="img-opts" id="gameOpts" hidden>
-              <div class="seg" id="gameSeg" role="group" aria-label="Kind of game">
+              <div class="seg" id="gameSeg" role="group" aria-label="Kind of game" hidden>
                 <button type="button" data-kind="browser">Browser game</button>
-                <button type="button" data-kind="roblox">Roblox game</button>
               </div>
             </div>
             <div class="bar">
@@ -1343,7 +1342,7 @@ async function drawHdSetup(fresh){
 }
 
 function setMode(mode){
-  if (mode === 'roblox'){ mode = 'game'; setGameKind('roblox', true); }
+  if (mode === 'roblox'){ mode = 'game'; setGameKind('browser', true); }
   if (!MODES[mode]) mode = 'chat';
   S.mode = mode; store.set('mode', mode);
   if (S.chat) S.chat.mode = mode;
@@ -1367,7 +1366,7 @@ function setMode(mode){
   updateModelPill(); updateSend();
 }
 function setGameKind(kind, quiet){
-  S.gameKind = kind === 'roblox' ? 'roblox' : 'browser'; store.set('gameKind', S.gameKind);
+  S.gameKind = 'browser'; store.set('gameKind', S.gameKind);
   if (!quiet) setMode(S.mode);
 }
 
@@ -1464,7 +1463,6 @@ async function send(textOverride){
   }
   const images = S.attach.splice(0); renderAttach();
   S.chat.messages.push({ role: 'user', content: text, images: images.length ? images : undefined });
-  if (S.mode === 'game' && S.gameKind === 'roblox') return runRoblox();
   if (S.mode === 'model3d') return run3D();
   if (S.mode === 'app') return runApp();
   await runAssistant();
@@ -1616,6 +1614,7 @@ async function run3D(){
     const res = await fetch('/api/model3d', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
       body: JSON.stringify({ messages: historyForModel('model3d'), choice: currentChoice() }) });
     if (res.status === 401){ location.reload(); return; }
+    if (res.status === 403){ const j = await res.json().catch(() => ({})); throw new Error(j.message || 'The 3D maker is part of Nyvorra Alpha. You need an access code.'); }
     await readEvents(res, d => {
       if (d.error){ m.error = d.error; if (d.signin) m.signin = true; if (d.code) m.failedCode = d.code; const run = m.steps.find(x => x.state === 'run'); if (run){ run.state = 'warn'; run.note = /Stopped/.test(d.error) ? 'Stopped' : (d.detail ? shortScad(d.detail) : 'Didn\'t work'); } }
       else if (d.notice) m.notices.push(d.notice);
@@ -2425,6 +2424,9 @@ function applyEdition(){
   if (b){ const [c, t] = ED_BADGE[ed] || ['', '']; b.className = 'ed-badge ' + c; b.textContent = t; }
   const pics = !!(S.info && S.info.pictures);
   document.querySelectorAll('#modes [data-mode="imagine"]').forEach(x => x.hidden = !pics);
+  const m3d = !!(S.info && S.info.model3d);
+  document.querySelectorAll('#modes [data-mode="model3d"]').forEach(x => x.hidden = !m3d);
+  if (!m3d && S.mode === 'model3d' && typeof setMode === 'function'){ try{ setMode('code'); }catch(e){} }
   if (!pics && S.mode === 'imagine' && typeof setMode === 'function'){ try{ setMode('chat'); }catch(e){} }
 }
 const LEVEL_NAME = { alpha: 'Nyvorra Alpha', 'admin-': 'Nyvorra Alpha', admin: 'Nyvorra Alpha' };
@@ -2456,9 +2458,9 @@ async function drawEdition(body){
   box.innerHTML = `<div class="lbl">Nyvorra v${esc(e.display_version)}</div>
     <p class="help">You're on <b style="color:var(--text)">${esc(e.name)}</b> ${edBadge(e.edition)}</p>
     <div class="ed-cards">
-      ${card('standard', 'Nyvorra', 'Chat, code, songs, games, Roblox, 3D and apps.')}
+      ${card('standard', 'Nyvorra', 'Chat, code, songs, games and apps.')}
       ${card('beta', 'Beta ' + edBadge('beta'), 'Free. Adds the picture and video maker.')}
-      ${card('alpha', 'Alpha ' + edBadge('alpha'), 'Adds Fix my PC. Needs an access code.')}
+      ${card('alpha', 'Alpha ' + edBadge('alpha'), 'Adds Fix my PC and the 3D maker. Needs an access code.')}
     </div>
     <div class="row" style="flex-wrap:wrap;gap:10px">
       ${e.edition === 'standard' ? '<button class="btn primary" id="edBeta">Join Beta (free)</button>' : ''}
@@ -2618,7 +2620,6 @@ async function openSettings(){
       <b>Nyvorra v${esc(info.display_version || '')}</b> <small>(${esc(info.version || '')})</small><br>
       ${DEV() === 'Mac' ? `Mac: ${esc((info.gpu && info.gpu.name) || 'Apple chip')}${info.memory_gb ? ` with ${Math.round(info.memory_gb)} GB memory` : ''}` : `Graphics card: ${esc((info.gpu && info.gpu.name) || 'not found')}${info.gpu && info.gpu.vram_mb ? ` with ${Math.round(info.gpu.vram_mb / 1024)} GB` : ''}`}<br>
       Picture model: ${esc((info.image && info.image.label) || 'not installed')}, safe-image filter ${info.safety ? 'on' : 'not installed'}<br>
-      Roblox script checker: ${info.luau_types ? 'on (checks scripts against Roblox\'s API)' : info.luau ? 'on (Luau compiler; the API checker downloads with your first Roblox game)' : 'not installed'}<br>
       Space used by Nyvorra: <span id="gb">…</span> GB
       ${info.local ? `<br><button class="chip sm" style="margin-top:10px" id="openApp">${I.folder}Open the Nyvorra folder</button>` : ''}
       ${info.fix && info.fix.available ? `<br><button class="chip sm" style="margin-top:10px" id="openFixSet">${I.wrench}Fix my PC (Windows helper)</button>` : ''}
@@ -2692,7 +2693,7 @@ async function openModelPicker(){
     const cur = currentChoice();
     const row = (c, label, blurb, badge) => `<button class="mrow" data-choice="${esc(c)}"><div class="mtext"><b>${esc(label)}${badge || ''}</b><small>${esc(blurb)}</small></div><span class="mcheck">${cur === c ? I.check : ''}</span></button>`;
     const acct = (S.info && S.info.account) || {};
-    let h = row('auto', AUTO_LABEL, signedIn() ? `Uses the online models (the strongest one for games, Roblox and 3D) and switches to your ${DEV()} if the free limit runs out.` : `Picks the best model on your ${DEV()} for each mode.`);
+    let h = row('auto', AUTO_LABEL, signedIn() ? `Uses the online models (the strongest one for games and 3D) and switches to your ${DEV()} if the free limit runs out.` : `Picks the best model on your ${DEV()} for each mode.`);
     h += `<div class="pop-note">On your ${DEV()}</div>`;
     for (const k of LOCAL_KEYS){
       const v = L[k]; if (!v) continue;

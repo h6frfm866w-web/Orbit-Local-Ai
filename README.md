@@ -1,6 +1,6 @@
-# Nyvorra v1.3
+# Nyvorra v1.4
 
-**Your own AI, on your own computer.** Nyvorra chats, writes code, makes pictures, videos, songs, games and 3D models.
+**Your own AI, on your own computer.** Nyvorra chats, writes code, makes pictures, videos, songs, games and 3D models (Alpha).
 
 [![Website](https://img.shields.io/badge/Website-Download-8b5cf6?style=for-the-badge)](https://h6frfm866w-web.github.io/nyvorra/)
 [![Support me on Ko-fi](https://img.shields.io/badge/Support%20me%20on-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white&style=for-the-badge)](https://ko-fi.com/voltbench)
@@ -28,9 +28,9 @@ Get it from the **[website](https://h6frfm866w-web.github.io/nyvorra/)**, or dir
 ## Access levels
 | Level | What it adds | How to get it |
 |---|---|---|
-| **Nyvorra** | Chat, code, songs, games, Roblox, 3D, apps, phone | Download |
+| **Nyvorra** | Chat, code, songs, games, apps, phone | Download |
 | **Beta** ![BETA](https://img.shields.io/badge/-BETA-a855f7) | Picture and video maker | Free: Settings → Join Beta |
-| **Alpha** ![ALPHA](https://img.shields.io/badge/-ALPHA-000000) | Fix my PC (Windows) | Access code (`NYV-`) |
+| **Alpha** ![ALPHA](https://img.shields.io/badge/-ALPHA-000000) | Fix my PC (Windows) and the 3D maker | Access code (`NYV-`) |
 
 Access codes start with `NYV-` and are signed by the owner. A code is either for one Computer ID or an email invite that works on the first computer it's entered on. Codes can have an end date and can be withdrawn: withdrawn code ids are published in a signed [`access.json`](access.json) that every Nyvorra checks.
 

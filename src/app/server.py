@@ -1,6 +1,6 @@
 """
 Nyvorra - an AI app that runs on your own PC, with optional online "Heavy" models and web search.
-Chat, code, pictures, a browser-game maker and a Roblox game builder, plus phone access over Wi-Fi.
+Chat, code, pictures, a browser-game maker and a 3D maker (Alpha), plus phone access over Wi-Fi.
 
 Start:  python server.py --open
 Setup:  python server.py --setup --tier low --gpu-name "RTX 3050" --vram 6144   (run by the installer)
@@ -51,8 +51,8 @@ CHATS = DATA / "chats"
 for _d in (DATA, IMAGES, GAMES, CHATS):
     _d.mkdir(parents=True, exist_ok=True)
 
-VERSION = "4.5.0"
-DISPLAY_VERSION = "1.3"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
+VERSION = "4.6.0"
+DISPLAY_VERSION = "1.4"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
 APP_NAME = "Nyvorra"         # the name people see. Some files keep the old "Orbit" name so older copies can still update
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
@@ -265,7 +265,7 @@ NAMES = {
     "auto": ("Vyra", "Picks the right model for each message."),
     "lite": ("Zyp", f"Fastest answers. Runs on your {DEVICE}."),
     "orbit": ("Tavi", f"Smart and quick. Runs on your {DEVICE} and can see pictures."),
-    "code": ("Codyx", f"Code, games, Roblox and 3D. Runs on your {DEVICE}."),
+    "code": ("Codyx", f"Code, games and 3D. Runs on your {DEVICE}."),
     "big": ("Brontix", f"The biggest model your {DEVICE} can run. Smarter, but slower."),
     "heavy": ("Vortan", f"Online. Much smarter than the {DEVICE} models."),
     "heavy2": ("Draxis", "Online. Stronger than Vortan."),
@@ -438,8 +438,8 @@ RULES:
 
 ABOUT_ORBIT = """Nyvorra (the app you are in) can: chat; look at pictures the user attaches; make pictures (Imagine,
 or the user can just ask for a picture); search the web and read websites (the Search button); write code;
-make games (Game: browser games that play inside Nyvorra, or whole Roblox games as a place file for Roblox
-Studio); make 3D-printable models as STL files (3D); and show a task manager for the computer, Nyvorra's jobs
+make games (Game: browser games that play inside Nyvorra); make 3D-printable models as STL files (3D, part of
+Nyvorra Alpha); and show a task manager for the computer, Nyvorra's jobs
 and a to-do list. Its models have made-up names: Zyp (fastest), Tavi (sees pictures), Codyx (code) and
 Brontix (the biggest one the computer can run) all run on the user's computer; Vortan, Draxis and Omnyx run
 online and are the strongest. Vyra picks one automatically."""
@@ -1698,7 +1698,7 @@ def fetch_access_list() -> None:
 def needs_edition(path: str, method: str) -> str | None:
     """Which edition a request needs: Fix my PC is Alpha; making pictures and videos is Beta (looking at old ones
     stays open)."""
-    if path.startswith("/api/fix/"):
+    if path.startswith("/api/fix/") or (path == "/api/model3d" and method != "GET"):
         return "alpha"
     if method != "GET" and (path.startswith("/api/image") or path.startswith("/api/video")):
         return "beta"
@@ -1719,7 +1719,7 @@ async def guard(request: Request, call_next):
     need = needs_edition(p, request.method)
     if need and not (can_fix() if need == "alpha" else can_pictures()):
         return JSONResponse({"error": "edition", "need": need,
-                             "message": "Fix my PC is part of Nyvorra Alpha." if need == "alpha"
+                             "message": "Fix my PC and the 3D maker are part of Nyvorra Alpha. You need an access code." if need == "alpha"
                              else "Pictures and videos are part of Nyvorra Beta. Join it for free in Settings."},
                             status_code=403)
     if is_local(request) or request.url.path in OPEN_PATHS:
@@ -1932,7 +1932,7 @@ async def api_info(request: Request):
         "lineup": await run_in_threadpool(lineup_status),
         "library": await run_in_threadpool(model_library),
         "fix": {"available": fixer.available() and can_fix(), "local": is_local(request)},
-        "edition": edition(), "display_version": DISPLAY_VERSION, "pictures": can_pictures(),
+        "edition": edition(), "display_version": DISPLAY_VERSION, "pictures": can_pictures(), "model3d": can_fix(),
         "choice": SETTINGS.get("choice") or "auto",
         "account": _account["v"] or {"signed_in": None},
         "luau": bool(roblox.luau_compiler(ROOT)),
@@ -2318,187 +2318,6 @@ async def api_chat(request: Request):
                 continue
             yield ev({"error": friendly_error(model, failure["fail"], failure["text"])})
             return
-
-    return StreamingResponse(stream(), media_type="application/x-ndjson",
-                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
-
-
-# ---------------- Roblox game builder ----------------
-@app.get("/api/kit")
-async def api_kit():
-    return {"scripts": roblox.kit_sources(APP / "kit")}
-
-
-@app.post("/api/roblox")
-async def api_roblox(request: Request):
-    body = await request.json()
-    choice = body.get("choice") or SETTINGS.get("choice") or "auto"
-    raw = body.get("messages") or []
-    ask = str((raw[-1] or {}).get("content") or "").strip() if raw else ""
-    existing = roblox.parse_existing(raw[:-1])
-    signed = await run_in_threadpool(online_ok)
-    model, key, note = await run_in_threadpool(resolve, choice, "roblox", False, signed)
-
-    async def stream():
-        job = job_start("roblox", ask)
-        try:
-            async for chunk in build_stream(job):
-                yield chunk
-        finally:
-            job_end(job, "done")
-
-    async def build_stream(job):
-        nonlocal model, key
-        try:
-            await ensure_engine()
-        except RuntimeError as e:
-            yield ev({"error": str(e)})
-            return
-        if note == "signin":
-            st = await run_in_threadpool(account_status, True)
-            yield ev({"error": "The online models need a free Ollama account. Connect one in "
-                               "Settings, or pick String Theory to build on your PC.",
-                      "signin": True, "signin_url": st.get("signin_url", "")})
-            return
-        if note:
-            yield ev({"notice": note})
-        L = lineup()
-        compiler = roblox.luau_compiler(ROOT)
-        checker = await run_in_threadpool(roblox.type_checker, ROOT)
-        if checker is None and not os.environ.get("ORBIT_NO_LSP_DOWNLOAD"):
-            # One-time download of the error checker that knows Roblox's whole API (about 6 MB).
-            yield ev({"step": "checker"})
-            try:
-                checker = await asyncio.wait_for(run_in_threadpool(roblox.download_type_checker, ROOT), 180)
-            except Exception:
-                checker = None
-            yield ev({"checker_ready": bool(checker)})
-        yield ev({"model": model, "key": key, "label": key_info(key)["label"], "checker": bool(compiler),
-                  "typecheck": bool(checker)})
-        kit_dir = APP / "kit"
-
-        async def run(msgs, opts, fmt=None, progress_name=None):
-            """Runs one step; on an online failure switches to the PC model once and retries."""
-            nonlocal model, key
-            for _ in range(4):
-                chunks: list[str] = []
-                fail = None
-                last_report = 0
-                async for e in llm_stream(model, msgs, dict(opts, num_ctx=ctx_for("roblox", model)), fmt):
-                    if job.get("cancel"):
-                        yield {"fail": "Stopped from the task manager."}
-                        return
-                    if "fail" in e:
-                        fail = e
-                        break
-                    if "t" in e:
-                        chunks.append(e["t"])
-                        n = sum(len(c) for c in chunks)
-                        if progress_name and n - last_report > 300:
-                            last_report = n
-                            yield {"progress": {"name": progress_name, "chars": n}}
-                if not fail:
-                    yield {"text": "".join(chunks)}
-                    return
-                if is_cloud(model) and not chunks:
-                    problem = cloud_problem(fail["fail"], fail["text"])
-                    note_cloud_failure(model, problem)
-                    if problem in ("gone", "paid") and key in ONLINE_KEYS:
-                        L2 = lineup()
-                        nxt = next((k for k in ("heavy3", "heavy2", "heavy") if L2[k]["available"]), None)
-                        if nxt:
-                            key, model = nxt, L2[nxt]["model"]
-                            yield {"switch": {"model": model, "label": L2[nxt]["label"]}}
-                            continue
-                    key = "code"
-                    model = L["code"]["model"]
-                    yield {"notice": friendly_error("x:cloud", fail["fail"], fail["text"]) +
-                                     f" Switching to {L['code']['label']} on your PC."}
-                    yield {"switch": {"model": model, "label": L["code"]["label"]}}
-                    continue
-                yield {"fail": friendly_error(model, fail["fail"], fail["text"])}
-                return
-
-        # 1. Plan
-        yield ev({"step": "plan"})
-        today = datetime.now().strftime("%B %d, %Y")
-        plan, text = None, ""
-        for attempt in range(2):
-            msgs = roblox.plan_messages(ask, list(existing.values()), today)
-            if attempt == 1:
-                msgs[-1]["content"] += ('\n\nReply with JSON only, like {"title": "...", "summary": "...", '
-                                        '"how_to_play": "...", "scripts": [{"name": "...", "type": "Script", '
-                                        '"location": "ServerScriptService", "job": "..."}]}')
-            async for e in run(msgs, {"temperature": 0.3, "num_predict": 2000},
-                               fmt=roblox.PLAN_SCHEMA if attempt == 0 else None):
-                if "fail" in e:
-                    yield ev({"error": e["fail"]})
-                    return
-                if "text" in e:
-                    text = e["text"]
-                else:
-                    yield ev(e)
-            plan = roblox.parse_plan(text)
-            if plan is not None:
-                break
-        if plan is None:
-            plan = {"title": "Roblox game", "summary": ask[:300], "how_to_play": "",
-                    "scripts": [{"name": "Game", "type": "Script", "location": "ServerScriptService",
-                                 "job": ask + "\nBuild the whole map and all the game logic in this one script, "
-                                              "using OrbitKit."}]}
-        yield ev({"plan": plan})
-        if not plan["scripts"]:
-            yield ev({"reply": plan.get("reply") or plan.get("summary") or "Tell me what game to build."})
-            yield ev({"done": {"title": plan.get("title"), "summary": "", "model": model,
-                               "label": key_info(key)["label"]}})
-            return
-
-        # 2. Write each script, check it, fix it
-        written: dict[str, dict] = {}
-        n = len(plan["scripts"])
-        for i, item in enumerate(plan["scripts"], 1):
-            job["progress"] = f"Writing {item['name']} ({i} of {n})"
-            yield ev({"script_start": {"name": item["name"], "type": item["type"], "location": item["location"],
-                                       "i": i, "n": n}})
-            msgs = roblox.script_messages(plan, item, written, existing.get(item["name"]))
-            text = ""
-            async for e in run(msgs, {"temperature": 0.25, "num_predict": 4000}, progress_name=item["name"]):
-                if "fail" in e:
-                    yield ev({"error": e["fail"]})
-                    return
-                if "text" in e:
-                    text = e["text"]
-                else:
-                    yield ev(e)
-            code = roblox.extract_code(text)
-            others = list({**existing, **written}.values())
-            problem = await run_in_threadpool(roblox.check_script, code, item["type"], compiler, item, others,
-                                              kit_dir, checker)
-            tries = 0
-            while problem and tries < 3:
-                tries += 1
-                yield ev({"fixing": {"name": item["name"], "problem": problem, "try": tries}})
-                fixed = ""
-                async for e in run(roblox.fix_messages(item, code, problem),
-                                   {"temperature": 0.15, "num_predict": 4000}, progress_name=item["name"]):
-                    if "text" in e:
-                        fixed = e["text"]
-                    elif "fail" in e:
-                        break
-                    else:
-                        yield ev(e)
-                new_code = roblox.extract_code(fixed) if fixed else ""
-                if new_code and len(new_code) > 0.5 * len(code):
-                    code = new_code
-                problem = await run_in_threadpool(roblox.check_script, code, item["type"], compiler, item, others,
-                                                  kit_dir, checker)
-            written[item["name"]] = {"name": item["name"], "kind": item["type"], "parent": item["location"],
-                                     "src": code}
-            yield ev({"script_done": {"name": item["name"], "type": item["type"], "location": item["location"],
-                                      "code": code, "ok": problem is None, "problem": problem or ""}})
-        yield ev({"done": {"title": plan.get("title"), "summary": plan.get("summary"),
-                           "how_to_play": plan.get("how_to_play", ""), "model": model,
-                           "label": key_info(key)["label"]}})
 
     return StreamingResponse(stream(), media_type="application/x-ndjson",
                              headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})

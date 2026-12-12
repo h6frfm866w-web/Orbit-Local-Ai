@@ -7,20 +7,19 @@ model licences: https://h6frfm866w-web.github.io/Orbit-Local-Ai/
 
 To install on Windows, double-click "Install Nyvorra.bat".
 
-ACCESS LEVELS (Settings, Nyvorra v1.3)
+ACCESS LEVELS (Settings, Nyvorra v1.4)
 --------------------------------------
-  Nyvorra         Chat, code, songs, games, Roblox, 3D, apps, phone.
+  Nyvorra         Chat, code, songs, games, apps, phone.
   Beta    (free)  Adds the picture and video maker. Join in Settings.
-  Alpha   (code)  Adds Fix my PC (Windows helper). Needs an access code.
+  Alpha   (code)  Adds Fix my PC (Windows helper) and the 3D maker. Needs a code.
   Codes start with NYV-. Paste one in Settings, Access code. A code can be
   for one computer, or an email invite that works on the first computer it's
   entered on. Access can have an end date and can be withdrawn.
 Feedback: Settings, Feedback, sends it to the Nyvorra GitHub page.
 
 Nyvorra chats, writes code, draws pictures and short videos, makes songs,
-builds apps (like a file organizer), searches the web, makes games (browser
-games and whole Roblox games), designs 3D-printable STL models
-with talking coaches, and has a task manager for your PC. You can use all of it from your phone over
+builds apps (like a file organizer), searches the web, makes browser games,
+designs 3D-printable STL models (Alpha), and has a task manager for your PC. You can use all of it from your phone over
 your home Wi-Fi.
 
 Nyvorra is not Claude. It uses free open models. Some run on your PC, the
@@ -30,12 +29,12 @@ strongest run online through a free Ollama account.
 THE MODELS (menu at the top of the chat, fastest to strongest)
 ----------------------------------------------------------------
   Vyra      Picks for you. With an account connected it uses the online
-            models (the strongest one for games, Roblox and 3D) and switches
+            models (the strongest one for games and 3D) and switches
             to your PC if the free limit runs out.
   On your PC:
   Zyp       Fastest. Downloads the first time you pick it (about 4 GB).
   Tavi      Smart and quick. Can look at pictures.
-  Codyx     Code, games, Roblox and 3D.
+  Codyx     Code, games and 3D.
   Brontix   The biggest model your PC can run. Smarter, but slower. Nyvorra
             picks it from your PC's memory and downloads it the first time
             you pick it (7 to 22 GB).
@@ -80,16 +79,7 @@ MODES (under the message box)
            files (they move them to a "Removed by app" folder) and have Undo.
            My apps lists them; File Organizer comes with Nyvorra.
   Game     Browser game: plays right inside Nyvorra.
-           Roblox game: Nyvorra plans the scripts, writes them, checks them with
-           the Luau compiler, fixes errors, and gives you a place file for
-           Roblox Studio (File, Open from File). Ask for changes in the same
-           chat. Place files include OrbitKit (whole themed worlds, race and
-           rally tracks, drivable cars, coins, checkpoints, saving
-           leaderboards, on-screen messages). Every script is checked against
-           Roblox's real API before you get it. If a script still errors when
-           you press Play in Studio, the error shows at the bottom of the game
-           screen: copy it into the same Nyvorra chat and Nyvorra fixes it.
-  3D       Describe something to 3D print. Nyvorra designs it in OpenSCAD,
+  3D       (Alpha) Describe something to 3D print. Nyvorra designs it in OpenSCAD,
            builds it, fixes errors, shows it in 3D, and gives you an STL for
            your slicer, plus the design file. Ask for changes ("bigger
            wheels") in the same chat. The 3D engine (22 MB) downloads itself
