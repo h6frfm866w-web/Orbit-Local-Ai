@@ -51,8 +51,8 @@ CHATS = DATA / "chats"
 for _d in (DATA, IMAGES, GAMES, CHATS):
     _d.mkdir(parents=True, exist_ok=True)
 
-VERSION = "4.13.0"
-DISPLAY_VERSION = "2.1"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
+VERSION = "4.14.0"
+DISPLAY_VERSION = "2.2"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
 APP_NAME = "Nyvorra"         # the name people see. Some files keep the old "Orbit" name so older copies can still update
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
@@ -1754,6 +1754,8 @@ def edition() -> str:
         return "c0z"            # the owner's own copy has the top rank
     lvl, _ = code_level()
     if lvl:
+        if lvl == "admin-":
+            return "admin"                               # Admin- was folded into Admin
         return lvl if lvl in editions.RANK else "alpha"
     return "beta" if (SETTINGS.get("beta_joined") and SETTINGS.get("edition", "beta") != "standard") else "standard"
 
@@ -1768,8 +1770,8 @@ def is_admin() -> bool:
 
 
 def is_admin_minus() -> bool:
-    """Admin- and up: Sovrix (the strongest model) and speed modes."""
-    return at_least("admin-")
+    """Sovrix (the strongest model) and speed modes: Admin and up (there's no Admin- any more)."""
+    return at_least("admin")
 
 
 def is_admin_plus() -> bool:

@@ -1,6 +1,6 @@
 {
- "version": "4.13.0",
- "display_version": "2.1",
- "url": "https://raw.githubusercontent.com/h6frfm866w-web/Orbit-Local-Ai/main/docs/downloads/Nyvorra-Update-4.13.0.zip",
- "notes": "Nyvorra v2.1: Studio and the web window fixed on Windows, a tidier sidebar with a Tools menu, and Account in Settings."
+ "version": "4.14.0",
+ "display_version": "2.2",
+ "url": "https://raw.githubusercontent.com/h6frfm866w-web/Orbit-Local-Ai/main/docs/downloads/Nyvorra-Update-4.14.0.zip",
+ "notes": "Nyvorra v2.2: Settings sorted into clear groups, and Admin- is now part of Admin."
 }

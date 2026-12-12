@@ -25,8 +25,9 @@ from pathlib import Path
 ALPHA_PUBLIC = bytes.fromhex("2a51307ff349fb93d75396a87cbad7977449b0cd150a396e37e6b751add3ad1a")
 EDITIONS = ("standard", "beta", "alpha", "admin-", "admin", "admin+", "c0z")
 RANK = {e: i for i, e in enumerate(EDITIONS)}
-CODE_LEVELS = ("alpha", "admin-", "admin", "admin+", "c0z")    # what a code can give
-NAMES = {"standard": "Nyvorra", "beta": "Nyvorra Beta", "alpha": "Nyvorra Alpha", "admin-": "Nyvorra Admin-",
+CODE_LEVELS = ("alpha", "admin", "admin+", "c0z")    # what a new code can give
+READ_LEVELS = CODE_LEVELS + ("admin-",)               # old Admin- codes still work: they count as Admin
+NAMES = {"standard": "Nyvorra", "beta": "Nyvorra Beta", "alpha": "Nyvorra Alpha", "admin-": "Nyvorra Admin",
          "admin": "Nyvorra Admin", "admin+": "Nyvorra Admin+", "c0z": "Nyvorra C-0Z"}
 B32 = re.compile(r"[^A-Z2-7]")
 
@@ -148,7 +149,7 @@ def read_code(code: str) -> dict | None:
         if not verify(ALPHA_PUBLIC, b"nyv-v2|" + payload, sig):
             return None
         info = json.loads(payload.decode())
-        return info if info.get("l") in CODE_LEVELS else None
+        return info if info.get("l") in READ_LEVELS else None
     except Exception:
         return None
 

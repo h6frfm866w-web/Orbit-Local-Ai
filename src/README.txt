@@ -7,7 +7,7 @@ model licences: https://h6frfm866w-web.github.io/Orbit-Local-Ai/
 
 To install on Windows, double-click "Install Nyvorra.bat".
 
-ACCESS LEVELS (Settings, Nyvorra v2.1)
+ACCESS LEVELS (Settings, Nyvorra v2.2)
 --------------------------------------
   Nyvorra         Chat, code, songs, games, apps, phone.
   Beta    (free)  Adds the picture and video maker. Join in Settings.
@@ -18,8 +18,7 @@ ACCESS LEVELS (Settings, Nyvorra v2.1)
                   v1.9: Motion (videos made of shapes and text, saved as MP4),
                   Ultra pictures, 3D web games in Studio, and Studio fixes
                   errors from the preview by itself.
-  Admin-  (code)  Alpha plus Sovrix (the strongest model) and speed modes.
-  Admin   (code)  Admin- plus no wait in Fix my PC, real model names, what the
+  Admin   (code)  Alpha plus Sovrix (the strongest model), speed modes, no wait in Fix my PC, real model names, what the
                   AI did, and the web window.
   Admin+  (code)  Admin plus the Helper: tasks that run by themselves.
   C-0Z    (code)  The top rank: everything. The picture safety filter stays on.
