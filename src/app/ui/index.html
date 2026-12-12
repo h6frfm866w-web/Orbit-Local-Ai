@@ -631,6 +631,19 @@ body .modal.page.studio{grid-template-columns:1fr !important}
 .mo-cv{width:100%;max-height:70vh;object-fit:contain;border-radius:14px;background:#000;border:1px solid var(--line)}
 .mo-ctl{margin:0}.mo-seek{flex:1;min-width:120px}.mo-time{min-width:44px;color:var(--muted);font-variant-numeric:tabular-nums}
 .st-err{color:var(--bad);font:12.5px/1.45 var(--mono);white-space:pre-wrap}
+.nx-limit{display:flex;align-items:center;margin-left:8px}
+.nx-lb{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface,transparent)}
+.nx-lb i{display:block;width:80px;height:6px;border-radius:6px;background:var(--line2);overflow:hidden}
+.nx-lb i b{display:block;height:100%;background:linear-gradient(90deg,#38d9c4,#8b7bff)}
+.nx-lb.mid i b{background:#f59e0b}.nx-lb.low i b{background:#ef4444}.nx-lb.low small{color:#ef4444}
+@media (max-width:720px){.nx-lb span,.nx-lb i{display:none}}
+.acc-wrap{max-width:520px}.acc-form{display:grid;gap:8px;margin-top:12px}
+.acc-steps{padding-left:20px;line-height:1.7;font-size:14px}.acc-steps code{font-size:12px;word-break:break-all}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}.tbl th,.tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+.cm-card{display:flex;flex-direction:column;gap:2px;cursor:pointer}.cm-prompt{font-style:italic;margin-top:4px}
+.cm-frame{width:100%;height:62vh;border:1px solid var(--line);border-radius:12px;background:#000}
+.cm-code{max-height:60vh;overflow:auto;background:#0a0c10;color:#e6e6e6;padding:12px;border-radius:12px;font:12.5px/1.5 var(--mono)}
+.nx-pub{margin-top:8px}
 </style>
 </head>
 <body>
@@ -648,6 +661,8 @@ body .modal.page.studio{grid-template-columns:1fr !important}
     <button class="side-item" id="openFix" data-i="wrench" hidden><span>Fix my PC</span></button>
     <button class="side-item" id="openWebWin" data-i="globe" hidden><span>Web window</span><span class="hint nx-tag">ADMIN</span></button>
     <button class="side-item" id="openStudio" data-i="code" hidden><span>Studio</span><span class="hint nx-tag" style="color:var(--acc)">ALPHA</span></button>
+    <button class="side-item" id="openCommunity" data-i="apps" hidden><span>Community</span><span class="hint nx-tag">ADMIN</span></button>
+    <button class="side-item" id="openAccount" data-i="user" hidden><span>Account</span><span class="hint nx-tag">ADMIN</span></button>
     <button class="side-item" id="openHelper" data-i="pulse" hidden><span>Helper</span><span class="hint nx-tag" style="color:#ef4444">ADMIN+</span></button>
     <div class="history" id="history"></div>
     <div class="side-foot">
@@ -662,6 +677,7 @@ body .modal.page.studio{grid-template-columns:1fr !important}
     <header class="top">
       <button class="icon-btn" id="menuBtn" data-i="menu" aria-label="Open sidebar"></button>
       <button class="model-pill" id="modelPill" aria-label="Choose model"><span id="modelName">Nyvorra</span></button>
+      <div class="nx-limit" id="limitBar" hidden></div>
       <div class="top-right">
         <button class="icon-btn" id="previewBtn" data-i="play" aria-label="Show the game" hidden></button>
         <button class="icon-btn" id="topNew" data-i="edit" aria-label="New chat"></button>
@@ -1190,7 +1206,7 @@ function fillAssistant(w, m, i, streaming){
   CITES = m.web && m.web.sources;
   if (body) h += `<div class="md">${md(body, { collapse: m.mode === 'game' || m.mode === 'roblox', streaming })}</div>`;
   CITES = null;
-  if (!streaming && typeof nxModelTag === 'function') h += nxModelTag(m);
+  if (!streaming && typeof nxModelTag === 'function') h += nxModelTag(m) + (typeof nxPublishBtn === 'function' ? nxPublishBtn(m, i) : '');
   h += errHtml(m, 'retry');
   const bodyEl = w.querySelector('.a-body'); bodyEl.innerHTML = h;
   if (m.motion && !streaming && typeof nxMotionMount === 'function') nxMotionMount(bodyEl, m, i);
@@ -1501,6 +1517,7 @@ function lineupNames(keys){
 }
 function choiceLabel(c){
   if (!c || c === 'auto') return AUTO_LABEL;
+  if (c === 'best-game') return 'Best free for games';
   if (c.startsWith('api:')){ const x = ((typeof NX !== 'undefined' && NX && NX.x && NX.x.api_models) || []).find(a => a.choice === c); return x ? x.label : c.split(':').slice(2).join(':'); }
   if (c.startsWith('custom:')){ const x = ((S.info && S.info.library) || []).find(l => 'custom:' + l.model === c); return x ? x.label : c.slice(7); }
   return (S.info && S.info.lineup && S.info.lineup[c] && S.info.lineup[c].label) || 'Nyvorra';
@@ -1645,6 +1662,7 @@ async function runAssistant(){
       if (d.status){ m.status = d.status; scheduleStreamRender(i); }
       if (d.model || d.label){ if (d.model) m.model = d.model; if (d.label) m.label = d.label; if (d.real){ m.real = d.real; m.company = d.company; } }
       if (d.trace){ (m.trace = m.trace || []).push(d.trace); scheduleStreamRender(i); }
+      if (d.done && typeof nxRefreshUsage === 'function') setTimeout(nxRefreshUsage, 400);
       if (d.web){
         const wb = m.web = m.web || {};
         wb.step = d.web.step;
@@ -2863,8 +2881,10 @@ async function openModelPicker(){
     if (signedIn() && !shown) h += `<div class="pop-note">${acct.probing || !acct.probed ? 'Checking which online models your plan includes. Open this menu again in a minute.' : 'No online models are answering on your plan right now.'}</div>`;
     if (S.info && S.info.features && typeof NX !== 'undefined' && NX.x){
       const am = NX.x.api_models || [];
-      h += `<div class="divider"></div><div class="pop-note">Other companies, free keys${am.length ? '' : ' (add a key in Settings, Connectors)'}</div>`;
-      for (const a of am.slice(0, 60)) h += row(a.choice, a.label, S.info.admin ? `${a.company}` : 'Online, with your free key', '');
+      h += `<div class="divider"></div><div class="pop-note">Other companies, free keys${am.length ? '' : ' (add a key in Settings, More AI)'}</div>`;
+      if (NX.x.best_game) h += row('best-game', 'Best free for games and code', 'Picks the strongest free model you have a key for, by itself', ' <span class="nx-pill">★ BEST</span>');
+      const top = am.filter(a => a.game > 0).slice(0, 3).map(a => a.choice);
+      for (const a of am.slice(0, 60)) h += row(a.choice, a.label, (S.info.admin ? `${a.company}` : 'Online, with your free key') + (top.includes(a.choice) ? ' · great for games' : ''), top.includes(a.choice) ? ' <span class="nx-pill">★</span>' : '');
     }
     const lib = (S.info && S.info.library) || [];
     if (lib.length){
@@ -3322,7 +3342,7 @@ function nxApply(){
   if (!f && (S.mode === 'web' || S.mode === 'photo' || S.mode === 'motion')){ try{ setMode('chat'); }catch(e){} }
   $('#motionBtn').hidden = !(f && S.mode === 'motion');
   if (!nxApply.hooked && typeof setMode === 'function'){ nxApply.hooked = true; const sm = setMode; window.setMode = setMode = function(){ const r = sm.apply(this, arguments); nxSyncChips(); return r; }; }
-  $('#openWebWin').hidden = !a; $('#openStudio').hidden = !f; $('#openHelper').hidden = !(S.info && S.info.admin_plus);
+  $('#openWebWin').hidden = !a; $('#openStudio').hidden = !f; $('#openCommunity').hidden = !a; $('#openAccount').hidden = !a; $('#openHelper').hidden = !(S.info && S.info.admin_plus);
   if (f && !NX.x && !NX.loading){ NX.loading = true; nxLoad().finally(() => { NX.loading = false; }); }
   nxSyncChips();
 }
@@ -3334,6 +3354,7 @@ function nxStylePick(){
     pop => pop.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { NX.style = b.dataset.s; store.set('nxStyle', NX.style); nxSyncChips(); pop.remove(); toast(`Style: ${b.querySelector('b').textContent}`); }));
 }
 function nxSyncChips(){
+  if (typeof nxLimitBar === 'function') nxLimitBar();
   const mb = $('#motionBtn'); if (mb){ mb.querySelector('.lbl').textContent = `${NX.moSec || 8}s · ${{ '16:9': 'Wide', '9:16': 'Tall', '1:1': 'Square' }[NX.moAspect || '16:9']}`; mb.hidden = !(nxF() && S.mode === 'motion'); }
   const yb = $('#styleBtn'); if (yb){ yb.querySelector('.lbl').textContent = nxStyleName(); yb.setAttribute('aria-pressed', NX.style !== 'normal'); }
   const pb = $('#presetBtn'); if (pb){ pb.querySelector('.lbl').textContent = nxPresetName(); pb.setAttribute('aria-pressed', NX.preset !== 'none'); }
@@ -3465,7 +3486,7 @@ function nxWebWindow(start){
 const ST = { pid: null, files: {}, cur: null, preview: '', kind: 'webgame' };
 async function nxStudio(){
   const { body } = modal('Studio', `<div class="st">
-    <div class="st-top"><select id="stProj" class="inp"></select><button class="chip sm" id="stNew">${I.plus}New project</button><button class="chip sm" id="stZip">${I.download}Download zip</button><button class="chip sm" id="stDel">${I.trash}Delete</button></div>
+    <div class="st-top"><select id="stProj" class="inp"></select><select id="stModel" class="inp" style="flex:0 1 240px" title="Which AI builds it"></select><span id="stLimit"></span><button class="chip sm" id="stNew">${I.plus}New project</button>${nxA() ? `<button class="chip sm" id="stPub">${I.apps}Publish</button>` : ''}<button class="chip sm" id="stZip">${I.download}Download zip</button><button class="chip sm" id="stDel">${I.trash}Delete</button></div>
     <div class="st-main">
       <div class="st-files"><div id="stFiles"></div><button class="chip sm" id="stAddFile">${I.plus}File</button></div>
       <div class="st-edit"><div class="st-name" id="stName"></div><textarea id="stCode" spellcheck="false" wrap="off"></textarea>
@@ -3479,6 +3500,13 @@ async function nxStudio(){
   const q = s => body.querySelector(s);
   const log = (h, cls) => { const d = document.createElement('div'); d.className = cls || ''; d.innerHTML = h; q('#stLog').appendChild(d); q('#stLog').scrollTop = 1e9; return d; };
   const kinds = (NX.x && NX.x.studio_kinds) || { webgame: 'Web game', website: 'Website', python: 'Python app' };
+  const am = (NX.x && NX.x.api_models) || [];
+  q('#stModel').innerHTML = (NX.x && NX.x.best_game ? '<option value="best-game">★ Best free model for games (auto)</option>' : '')
+    + '<option value="auto">This computer (no key needed)</option>' + am.slice(0, 40).map(a => `<option value="${esc(a.choice)}">${a.game > 0 ? '★ ' : ''}${esc(a.label)}</option>`).join('');
+  const saved = store.get('stModel', ''); q('#stModel').value = [...q('#stModel').options].some(o => o.value === saved) ? saved : q('#stModel').options[0].value;
+  const lim = () => { const pv = nxProvFor(q('#stModel').value === 'auto' ? 'x' : q('#stModel').value); q('#stLimit').innerHTML = pv ? nxLimitHtml(pv) : ''; };
+  q('#stModel').onchange = () => { store.set('stModel', q('#stModel').value); lim(); }; lim();
+  if (q('#stPub')) q('#stPub').onclick = () => nxPublish('studio', (q('#stProj').selectedOptions[0] || {}).textContent.split(' · ')[0], ST.lastAsk || '', null, ST.pid);
   const drawFiles = () => {
     q('#stFiles').innerHTML = Object.keys(ST.files).map(f => `<button class="st-f ${f === ST.cur ? 'on' : ''}" data-f="${esc(f)}">${esc(f)}</button>`).join('') || '<div class="help">No files</div>';
     q('#stFiles').querySelectorAll('[data-f]').forEach(b => b.onclick = () => openFile(b.dataset.f));
@@ -3534,7 +3562,8 @@ async function nxStudio(){
     ST.busy = true; q('#stGo').disabled = true;
     log(auto ? '<b>Nyvorra:</b> the preview showed errors, so the AI is fixing them' : `<b>You:</b> ${esc(req)}`, 'st-you'); const out = log('<i>Thinking…</i>', 'st-ai-msg'); let txt = ''; let applied = false;
     try{
-      const res = await fetch(`/api/x/studio/${ST.pid}/ai`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ request: req, choice: currentChoice(), style: NX.style }) });
+      const res = await fetch(`/api/x/studio/${ST.pid}/ai`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ request: req, choice: q('#stModel').value, style: NX.style }) });
+      if (!auto) ST.lastAsk = req;
       await readEvents(res, d => {
         if (d.error){ out.innerHTML = `<span class="nx-bad">${esc(d.error)}</span>`; }
         if (d.model) log(`<small class="help">Building with ${esc(d.model)}${d.real && nxA() ? ' · ' + esc(d.real) + ' · ' + esc(d.company || '') : ''}</small>`);
@@ -3544,6 +3573,7 @@ async function nxStudio(){
       });
     }catch(e){ out.innerHTML = `<span class="nx-bad">Lost the connection.</span>`; }
     ST.busy = false; q('#stGo').disabled = false;
+    nxRefreshUsage().then(lim);
     if (applied && !auto && ST.kind !== 'python'){          // let the game run a moment; if it breaks, fix it once by itself
       await sleep(2600);
       if (ST.errs.length && document.body.contains(body)) ask(errText(), true);
@@ -3708,7 +3738,7 @@ async function nxMakeMotion(text){
     m.motion = r.spec; m.fallback = r.fallback; m.label = r.label; if (r.real){ m.real = r.real; m.company = r.company; }
     m.content = `**${r.spec.title}**`;
   }catch(e){ m.error = e.message || 'The video couldn\'t be made.'; }
-  delete m.status; setBusy(false); renderThread(); stickToBottom(true); saveChat();
+  delete m.status; setBusy(false); renderThread(); stickToBottom(true); saveChat(); nxRefreshUsage();
 }
 function nxMotionPick(){
   const secs = [5, 8, 12, 20, 30], shapes = { '16:9': 'Wide', '9:16': 'Tall (phone)', '1:1': 'Square' };
@@ -3717,6 +3747,189 @@ function nxMotionPick(){
     pop.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => { NX.moSec = +b.dataset.sec; store.set('nxMoSec', NX.moSec); nxSyncChips(); pop.remove(); });
     pop.querySelectorAll('[data-asp]').forEach(b => b.onclick = () => { NX.moAspect = b.dataset.asp; store.set('nxMoAspect', NX.moAspect); nxSyncChips(); pop.remove(); });
   });
+}
+
+/* ---------- free limits: a bar that shows how much of today's free use is left ---------- */
+function nxProvFor(choice){
+  const c = choice || currentChoice();
+  if (c === 'best-game' || (c === 'auto' && ['code', 'game'].includes(S.mode))) return ((NX.x && NX.x.best_game) || '').split(':')[1] || '';
+  return c.startsWith('api:') ? c.split(':')[1] : '';
+}
+function nxLimitHtml(prov){
+  const u = NX.x && NX.x.usage && NX.x.usage[prov]; if (!u) return '';
+  const name = (((NX.x.providers || []).find(p => p.id === prov) || {}).name || prov).replace(/ \(.*\)/, '');
+  if (u.limit && u.left != null){
+    const pct = Math.max(0, Math.min(100, 100 - u.left / u.limit * 100)), cls = u.left <= u.limit * 0.1 ? 'low' : u.left <= u.limit * 0.35 ? 'mid' : '';
+    return `<div class="nx-lb ${cls}" title="${esc(name)}: ${u.left} of ${u.limit} free requests left today${u.reset ? ' (resets in ' + esc(u.reset) + ')' : ''}"><span>${esc(name)}</span><i><b style="width:${pct}%"></b></i><small>${Math.round(u.left)} left</small></div>`;
+  }
+  return `<div class="nx-lb" title="${esc(name)} doesn't say its limit. Used ${u.used} times today."><span>${esc(name)}</span><small>${u.used} used today${u.hit ? ' · limit reached' : ''}</small></div>`;
+}
+function nxLimitBar(){
+  const el = $('#limitBar'); if (!el) return;
+  const prov = nxF() && nxProvFor(); el.innerHTML = prov ? nxLimitHtml(prov) : ''; el.hidden = !el.innerHTML;
+}
+async function nxRefreshUsage(){ if (!nxF()) return; try{ const x = await api('/api/x/info'); NX.x = x; nxLimitBar(); }catch(e){} }
+
+/* ---------- Account (optional; Admin-only while it's tested) ---------- */
+const ACC = { st: null };
+async function nxAccState(){ try{ ACC.st = await api('/api/acct/state'); }catch(e){ ACC.st = { configured: false, error: e.message }; } return ACC.st; }
+async function nxAccount(tab){
+  const { body } = modal('Account', '<div class="empty-note">Loading</div>', { wide: true });
+  body.closest('.modal').classList.add('page'); body.closest('.modal').style.gridTemplateColumns = '1fr';
+  const draw = async (tabNow) => {
+    const st = await nxAccState(); const q = s => body.querySelector(s);
+    const post = (u, b) => api(u, { method: 'POST', body: b || {} });
+    if (!st.configured){
+      body.innerHTML = st.owner ? await nxAccSetupHtml(st) : `<p class="help">Accounts aren't switched on yet.</p>`;
+      if (st.owner) nxAccSetupWire(body, draw);
+      return;
+    }
+    if (!st.signed_in){
+      body.innerHTML = `<div class="acc-wrap"><div class="nx-sec"><h3>Sign in to Nyvorra</h3><p class="help">An account is optional. You need one to apply for Alpha and to publish or see Community posts. Nyvorra never sees your password.</p>
+        <div class="seg" id="accTabs"><button type="button" data-t="in" class="on">Sign in</button><button type="button" data-t="up">Create account</button></div>
+        <div class="acc-form"><input class="inp" id="accUser" placeholder="Username (3-24 letters or numbers)" hidden autocomplete="username">
+          <input class="inp" id="accEmail" type="email" placeholder="Email" autocomplete="email"><input class="inp" id="accPw" type="password" placeholder="Password (8+ characters)" autocomplete="current-password">
+          <div class="nx-row"><button class="btn primary" id="accGo">Sign in</button><button class="btn" id="accGoogle">${I.globe}Continue with Google</button><button class="chip sm" id="accForgot">Forgot password?</button></div>
+          <p class="help" id="accMsg"></p></div></div></div>`;
+      let mode = 'in';
+      body.querySelectorAll('#accTabs [data-t]').forEach(b => b.onclick = () => { mode = b.dataset.t; body.querySelectorAll('#accTabs button').forEach(x => x.classList.toggle('on', x === b));
+        q('#accUser').hidden = mode !== 'up'; q('#accGo').textContent = mode === 'up' ? 'Create account' : 'Sign in'; q('#accPw').autocomplete = mode === 'up' ? 'new-password' : 'current-password'; });
+      q('#accGo').onclick = async () => { const msg = q('#accMsg'); msg.textContent = '…';
+        try{ const r = await post(mode === 'up' ? '/api/acct/signup' : '/api/acct/login', { email: q('#accEmail').value, password: q('#accPw').value, username: q('#accUser').value });
+          if (r.confirm){ msg.textContent = 'Almost done: check your email and click the link to confirm, then sign in here.'; return; } toast('Signed in'); draw(); }catch(e){ msg.textContent = e.message; } };
+      q('#accGoogle').onclick = async () => { try{ const r = await api('/api/acct/google'); location.href = r.url; }catch(e){ q('#accMsg').textContent = e.message; } };
+      q('#accForgot').onclick = async () => { const em = q('#accEmail').value.trim(); if (!em) return q('#accMsg').textContent = 'Type your email first.';
+        try{ await post('/api/acct/forgot', { email: em }); q('#accMsg').textContent = 'If that email has an account, a reset link is on its way. Open it on this computer.'; }catch(e){ q('#accMsg').textContent = e.message; } };
+      return;
+    }
+    const me = st.me, a = me.alpha;
+    const alphaHtml = (S.info && S.info.features) ? `<p>You already have <b>${esc(S.info.rank_name || 'Alpha')}</b> on this computer.</p>` : !a ? `<p class="help">Ask the owner for Alpha. If they say yes, it switches on by itself on this computer (${esc(st.computer_id)}).</p><textarea class="inp" id="accWhy" rows="3" style="width:100%" placeholder="Why do you want Alpha? (optional)"></textarea><div class="nx-row"><button class="btn primary" id="accApply">Apply for Alpha</button></div>`
+      : a.status === 'waiting' ? `<p>Your request is <b>waiting</b> for the owner. Sent ${new Date(a.created_at).toLocaleDateString()}.</p>`
+      : a.status === 'approved' ? `<p class="nx-ok">Approved. ${st.applied ? 'It was just switched on.' : 'It\'s switched on for this computer.'}</p>`
+      : `<p>Your last request was declined. You can ask again.</p><textarea class="inp" id="accWhy" rows="2" style="width:100%" placeholder="Anything new to add?"></textarea><div class="nx-row"><button class="btn" id="accApply">Ask again</button></div>`;
+    const tabs = [['me', 'Me'], ...(st.owner ? [['requests', 'Alpha requests'], ['people', 'People'], ['setup', 'Setup']] : [])];
+    const cur = tabNow || 'me';
+    body.innerHTML = `<div class="seg" id="accNav">${tabs.map(([k, v]) => `<button type="button" data-k="${k}" class="${k === cur ? 'on' : ''}">${v}</button>`).join('')}</div><div id="accBody" style="margin-top:14px"></div>`;
+    body.querySelectorAll('#accNav [data-k]').forEach(b => b.onclick = () => draw(b.dataset.k));
+    const ab = q('#accBody');
+    if (cur === 'me'){
+      ab.innerHTML = `<div class="nx-grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
+        <div class="nx-sec"><h3>${I.user}@${esc(me.username)}</h3><p class="help">${esc(me.email || '')} · signed in with ${esc(me.provider)}${me.is_admin ? ' · <span class="nx-pill">ADMIN</span>' : ''}</p><div class="nx-row"><button class="chip sm" id="accOut">Sign out</button><button class="chip sm" id="accMine">My posts</button></div></div>
+        <div class="nx-sec"><h3>Alpha</h3>${alphaHtml}</div></div>`;
+      q('#accOut').onclick = async () => { await post('/api/acct/logout'); toast('Signed out'); draw(); };
+      q('#accMine').onclick = () => { document.querySelectorAll('.modal-back').forEach(x => x.remove()); nxCommunity({ mine: 1 }); };
+      if (q('#accApply')) q('#accApply').onclick = async () => { try{ await post('/api/acct/alpha', { reason: (q('#accWhy') || {}).value || '' }); toast('Request sent'); draw(); }catch(e){ toast(e.message); } };
+    } else if (cur === 'requests'){
+      const r = await api('/api/acct/admin/requests').catch(e => ({ requests: [], err: e.message }));
+      ab.innerHTML = r.err ? `<p class="nx-bad">${esc(r.err)}</p>` : (r.requests || []).map(x => `<div class="nx-card ${x.status === 'waiting' ? 'on' : ''}" style="margin:8px 0"><b>@${esc(x.username || '?')} · ${esc(x.status)}</b><small>${new Date(x.created_at).toLocaleString()} · computer ${esc(x.computer_id || '?')}${x.reason ? '<br>“' + esc(x.reason) + '”' : ''}</small>
+        ${x.status === 'waiting' ? `<div class="nx-row"><select class="inp" data-lvl="${x.id}" style="flex:0 1 auto"><option value="alpha">Alpha</option><option value="admin-">Admin-</option><option value="admin">Admin</option></select><button class="btn primary" data-yes="${x.id}">Approve</button><button class="chip sm" data-no="${x.id}">Decline</button></div>` : ''}</div>`).join('') || '<p class="help">No requests yet.</p>';
+      ab.querySelectorAll('[data-yes]').forEach(b => b.onclick = async () => { b.disabled = true; try{ await post('/api/acct/admin/decide', { id: b.dataset.yes, approve: true, level: ab.querySelector(`[data-lvl="${b.dataset.yes}"]`).value }); toast('Approved: their code was made and sent to their app'); draw('requests'); }catch(e){ toast(e.message); b.disabled = false; } });
+      ab.querySelectorAll('[data-no]').forEach(b => b.onclick = async () => { try{ await post('/api/acct/admin/decide', { id: b.dataset.no }); toast('Declined'); draw('requests'); }catch(e){ toast(e.message); } });
+    } else if (cur === 'people'){
+      ab.innerHTML = `<p class="help">Look people up by username or email to help them. You see their account details only: never their password, chats, searches or what they make (unless they publish it).</p>
+        <div class="nx-row"><input class="inp" id="pplQ" placeholder="Search username or email"><button class="btn" id="pplGo">Search</button></div><div id="pplOut" style="margin-top:10px"></div>`;
+      const run = async () => { const out = q('#pplOut'); out.innerHTML = '<p class="help">Searching…</p>';
+        try{ const r = await api('/api/acct/admin/people?q=' + encodeURIComponent(q('#pplQ').value));
+          out.innerHTML = `<table class="tbl"><tr><th>Username</th><th>Email</th><th>Joined</th><th>Last seen</th><th>Alpha</th><th>Posts</th><th></th></tr>${(r.people || []).map(u => `<tr><td>@${esc(u.username)}</td><td>${esc(u.email || '')}</td><td>${new Date(u.created_at).toLocaleDateString()}</td><td>${new Date(u.last_seen).toLocaleDateString()}</td><td>${esc(u.alpha || '-')}</td><td>${u.posts}</td><td><button class="chip sm" data-reset="${esc(u.email || '')}">Send password reset</button></td></tr>`).join('')}</table>${(r.people || []).length ? '' : '<p class="help">Nobody found.</p>'}`;
+          out.querySelectorAll('[data-reset]').forEach(b => b.onclick = async () => { if (!b.dataset.reset) return; try{ await post('/api/acct/admin/reset', { email: b.dataset.reset }); toast('Reset email sent'); }catch(e){ toast(e.message); } });
+        }catch(e){ out.innerHTML = `<p class="nx-bad">${esc(e.message)}</p>`; } };
+      q('#pplGo').onclick = run; q('#pplQ').onkeydown = e => { if (e.key === 'Enter') run(); }; run();
+    } else if (cur === 'setup'){
+      ab.innerHTML = await nxAccSetupHtml(st, true); nxAccSetupWire(ab, () => draw('setup'));
+    }
+  };
+  draw(tab);
+}
+async function nxAccSetupHtml(st, configured){
+  const d = await api('/api/acct/sql').catch(() => ({ sql: '', callback: st.callback }));
+  ACC.sql = d.sql;
+  return `<div class="nx-sec"><h3>Switch on accounts (free, about 10 minutes)</h3><ol class="acc-steps">
+    <li>Go to <a href="https://supabase.com/dashboard" target="_blank" rel="noopener">supabase.com</a>, sign up for free, and press <b>New project</b>. Name it <b>nyvorra</b>, make a database password (keep it safe), pick a region close to you.</li>
+    <li>When it's ready, open <b>Project Settings → API</b> (or <b>Connect</b>). Copy the <b>Project URL</b> and the <b>anon / publishable</b> key into the boxes below and press Save. Never paste the secret / service key.</li>
+    <li>Open <b>SQL Editor → New query</b>, press <b>Copy setup SQL</b> here, paste it there, and press <b>Run</b>.</li>
+    <li>Open <b>Authentication → URL Configuration</b>. Set <b>Site URL</b> to <code>${esc(d.callback || st.callback)}</code> and add the same address under <b>Redirect URLs</b>.</li>
+    <li>For Google sign-in (optional): <b>Authentication → Sign In / Providers → Google</b>, switch it on and follow Supabase's steps to make a Google client ID.</li>
+    <li>Sign up here in Nyvorra, then run this one line in the SQL Editor (with your email) to make yourself the admin: <code>insert into public.admins (user_id) select id from auth.users where email = 'you@example.com';</code></li></ol>
+    <div class="nx-row"><input class="inp" id="sbUrl" placeholder="https://xxxxxxxx.supabase.co"><input class="inp" id="sbKey" placeholder="anon / publishable key" type="password"><button class="btn primary" id="sbSave">Save</button></div>
+    <div class="nx-row"><button class="chip sm" id="sbSql">${I.copy}Copy setup SQL</button>${configured ? '<button class="chip sm" id="sbClear">Disconnect</button>' : ''}</div>
+    <p class="help">To open accounts to everyone later, tell Claude the Project URL and anon key (both are public) and it will publish them, so every copy of Nyvorra can sign in.</p></div>`;
+}
+function nxAccSetupWire(root, redraw){
+  const q = s => root.querySelector(s);
+  q('#sbSql').onclick = () => { navigator.clipboard.writeText(ACC.sql || '').then(() => toast('Setup SQL copied. Paste it in the Supabase SQL Editor and press Run.')); };
+  q('#sbSave').onclick = async () => { try{ await api('/api/acct/config', { method: 'POST', body: { url: q('#sbUrl').value, anon: q('#sbKey').value } }); toast('Saved'); redraw(); }catch(e){ toast(e.message); } };
+  if (q('#sbClear')) q('#sbClear').onclick = async () => { await api('/api/acct/config', { method: 'POST', body: { clear: true } }); redraw(); };
+}
+
+/* ---------- Community: what people published, with their prompts ---------- */
+const KIND_NAME = { game: 'Game', studio: 'Studio project', motion: 'Motion video', picture: 'Picture', code: 'Code', other: 'Other' };
+async function nxCommunity(opts = {}){
+  const { body } = modal('Community', '<div class="empty-note">Loading</div>', { wide: true });
+  const m = body.closest('.modal'); m.classList.add('page'); m.style.gridTemplateColumns = '1fr';
+  const st = await nxAccState();
+  if (!st.configured || !st.signed_in){
+    body.innerHTML = `<p class="help">Community needs an account. ${st.configured ? 'Sign in to see what people made.' : 'Accounts aren\'t switched on yet.'}</p><button class="btn primary" id="cmAcc">Open Account</button>`;
+    body.querySelector('#cmAcc').onclick = () => { document.querySelectorAll('.modal-back').forEach(x => x.remove()); nxAccount(); }; return;
+  }
+  body.innerHTML = `<div class="nx-row" style="margin:0 0 12px"><input class="inp" id="cmQ" placeholder="Search titles, prompts or usernames"><select class="inp" id="cmKind" style="flex:0 1 auto"><option value="">Everything</option>${Object.entries(KIND_NAME).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+    <label class="row" style="gap:6px"><input type="checkbox" id="cmMine" ${opts.mine ? 'checked' : ''}> Mine</label><button class="btn" id="cmGo">Search</button></div><div class="nx-grid" id="cmList"></div>`;
+  const q = s => body.querySelector(s);
+  const list = async () => { q('#cmList').innerHTML = '<p class="help">Loading…</p>';
+    try{ const r = await api(`/api/acct/posts?q=${encodeURIComponent(q('#cmQ').value)}&kind=${q('#cmKind').value}&mine=${q('#cmMine').checked ? 1 : 0}`);
+      q('#cmList').innerHTML = (r.posts || []).map(p => `<button class="nx-card cm-card" data-p="${p.id}" style="text-align:left"><span class="nx-pill">${esc(KIND_NAME[p.kind] || p.kind)}</span><b style="margin-top:6px">${esc(p.title)}</b><small>@${esc(p.username || '?')} · ${new Date(p.created_at).toLocaleDateString()}</small>${p.prompt ? `<small class="cm-prompt">“${esc(p.prompt.slice(0, 140))}”</small>` : ''}</button>`).join('') || '<p class="help">Nothing published yet.</p>';
+      q('#cmList').querySelectorAll('[data-p]').forEach(b => b.onclick = () => nxPost(b.dataset.p));
+    }catch(e){ q('#cmList').innerHTML = `<p class="nx-bad">${esc(e.message)}</p>`; } };
+  q('#cmGo').onclick = list; q('#cmQ').onkeydown = e => { if (e.key === 'Enter') list(); }; q('#cmKind').onchange = list; q('#cmMine').onchange = list; list();
+}
+async function nxPost(id){
+  let p; try{ p = (await api('/api/acct/post/' + id)).post; }catch(e){ return toast(e.message); }
+  const { body, close } = modal(p.title, '', { wide: true });
+  const me = (ACC.st && ACC.st.me) || {};
+  body.innerHTML = `<p class="help">${esc(KIND_NAME[p.kind] || p.kind)} by @${esc(p.username || '?')} · ${new Date(p.created_at).toLocaleString()}</p>
+    ${p.prompt ? `<div class="nx-sec"><h3>Prompt they used</h3><p style="white-space:pre-wrap">${esc(p.prompt)}</p><div class="nx-row"><button class="chip sm" id="pCopy">${I.copy}Copy prompt</button><button class="chip sm" id="pUse">Use this prompt</button></div></div>` : ''}
+    <div id="pView"></div><div class="nx-row" style="margin-top:10px">${['studio', 'game'].includes(p.kind) ? `<button class="btn primary" id="pRemix">${I.code}Open in Studio</button>` : ''}${p.user_id === me.id || me.is_admin ? '<button class="chip sm" id="pDel">Delete</button>' : ''}</div>`;
+  const v = body.querySelector('#pView');
+  if (p.kind === 'game' || p.kind === 'studio'){
+    let html = p.content || '';
+    if (p.kind === 'studio'){ try{ const d = JSON.parse(p.content); const f = d.files || {}; html = f['index.html'] || '';
+      html = html.replace(/<link[^>]+href="([^"]+\.css)"[^>]*>/gi, (m0, h) => f[h] != null ? `<style>${f[h]}</style>` : m0)
+                 .replace(/<script([^>]*)src="([^"]+\.m?js)"([^>]*)><\/script>/gi, (m0, a1, h, a2) => f[h] != null ? `<script${a1}${a2}>${f[h].replace(/<\/script/gi, '<\\/script')}<\/script>` : m0);
+      if (/three\.module/.test(html)) v.insertAdjacentHTML('beforeend', '<p class="help">3D projects play best after Open in Studio.</p>');
+    }catch(e){} }
+    const fr = document.createElement('iframe'); fr.className = 'cm-frame'; fr.setAttribute('sandbox', 'allow-scripts allow-pointer-lock'); fr.srcdoc = html; v.appendChild(fr);
+  } else if (p.kind === 'motion'){ try{ const spec = JSON.parse(p.content); nxMotionMount(v, { motion: spec, played: false }, 0); }catch(e){ v.textContent = 'This video couldn\'t be read.'; } }
+  else if (p.kind === 'picture'){ v.innerHTML = `<img src="${esc(p.content)}" style="max-width:100%;border-radius:12px" alt="">`; }
+  else v.innerHTML = `<pre class="cm-code">${esc(p.content || '')}</pre>`;
+  const q = s => body.querySelector(s);
+  if (q('#pCopy')) q('#pCopy').onclick = () => navigator.clipboard.writeText(p.prompt).then(() => toast('Prompt copied'));
+  if (q('#pUse')) q('#pUse').onclick = () => { document.querySelectorAll('.modal-back').forEach(x => x.remove()); const mode = { motion: 'motion', game: 'game', code: 'code', picture: 'imagine' }[p.kind];
+    if (p.kind === 'studio'){ nxStudio(); setTimeout(() => { const a = document.querySelector('#stAsk'); if (a) a.value = p.prompt; }, 900); return; }
+    if (mode) try{ setMode(mode); }catch(e){} $('#input').value = p.prompt; autoGrow(); updateSend(); $('#input').focus(); };
+  if (q('#pRemix')) q('#pRemix').onclick = async () => { try{ const r = await api('/api/acct/remix', { method: 'POST', body: { id: p.id } }); store.set('stProj', r.id); document.querySelectorAll('.modal-back').forEach(x => x.remove()); nxStudio(); toast('Copied into a new Studio project'); }catch(e){ toast(e.message); } };
+  if (q('#pDel')) q('#pDel').onclick = async () => { if (!confirm('Delete this post?')) return; try{ await api(`/api/acct/post/${p.id}/delete`, { method: 'POST', body: {} }); toast('Deleted'); close(); }catch(e){ toast(e.message); } };
+}
+async function nxPublish(kind, title, prompt, content, project){
+  const st = ACC.st || await nxAccState();
+  if (!st.configured || !st.signed_in){ toast('Sign in to publish'); return nxAccount(); }
+  const t = prompt === null ? null : window.prompt('Title for your post', title || '');
+  if (!t) return;
+  try{ await api('/api/acct/publish', { method: 'POST', body: { kind, title: t, prompt, content, project } }); toast('Published to Community'); }catch(e){ toast(e.message); }
+}
+// Publish buttons on answers (games, code, Motion videos), for signed-in Admins while accounts are tested
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-publish]'); if (!b) return;
+  const i = +b.dataset.publish, m = S.chat.messages[i], prev = S.chat.messages.slice(0, i).reverse().find(x => x.role === 'user');
+  const prompt = prev ? prev.content : '';
+  if (m.motion) return nxPublish('motion', m.motion.title, prompt, m.motion);
+  const html = (m.content || '').match(/```html\n([\s\S]*?)```/);
+  if (html) return nxPublish('game', S.chat.title || 'My game', prompt, html[1]);
+  const code = (m.content || '').match(/```[a-z]*\n([\s\S]*?)```/);
+  if (code) return nxPublish('code', S.chat.title || 'My code', prompt, code[1]);
+});
+function nxPublishBtn(m, i){
+  if (!nxA() || m.role !== 'assistant' || m.pending) return '';
+  if (!(m.motion || /```[a-z]*\n/.test(m.content || ''))) return '';
+  return `<button class="chip sm nx-pub" data-publish="${i}">${I.share || I.upload || I.plus}Publish</button>`;
 }
 
 function nxInit(){
@@ -3733,6 +3946,9 @@ function nxInit(){
   $('#motionBtn').onclick = nxMotionPick;
   $('#openStudio').onclick = () => { closeSide(); nxStudio(); };
   $('#openHelper').onclick = () => { closeSide(); nxHelper(); };
+  $('#openCommunity').onclick = () => { closeSide(); nxCommunity(); };
+  $('#openAccount').onclick = () => { closeSide(); nxAccount(); };
+  setInterval(() => { if (!document.hidden) nxRefreshUsage(); }, 45000);
   matchMedia('(prefers-color-scheme: light)').addEventListener('change', nxTheme);
 }
 nxInit();

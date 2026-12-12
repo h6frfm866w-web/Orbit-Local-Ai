@@ -1,6 +1,6 @@
 {
- "version": "4.11.0",
- "display_version": "1.9",
- "url": "https://raw.githubusercontent.com/h6frfm866w-web/Orbit-Local-Ai/main/docs/downloads/Nyvorra-Update-4.11.0.zip",
- "notes": "Nyvorra v1.9: Motion videos made of shapes, Ultra pictures, 3D web games in Studio, and Studio fixes preview errors by itself."
+ "version": "4.12.0",
+ "display_version": "2.0",
+ "url": "https://raw.githubusercontent.com/h6frfm866w-web/Orbit-Local-Ai/main/docs/downloads/Nyvorra-Update-4.12.0.zip",
+ "notes": "Nyvorra v2.0: better free AI for games with a free-limit bar, Studio picks the best free model, and more."
 }

@@ -7,7 +7,7 @@ model licences: https://h6frfm866w-web.github.io/Orbit-Local-Ai/
 
 To install on Windows, double-click "Install Nyvorra.bat".
 
-ACCESS LEVELS (Settings, Nyvorra v1.9)
+ACCESS LEVELS (Settings, Nyvorra v2.0)
 --------------------------------------
   Nyvorra         Chat, code, songs, games, apps, phone.
   Beta    (free)  Adds the picture and video maker. Join in Settings.
@@ -24,6 +24,16 @@ ACCESS LEVELS (Settings, Nyvorra v1.9)
   Admin+  (code)  Admin plus the Helper: tasks that run by themselves.
   C-0Z    (code)  The top rank: everything. The picture safety filter stays on.
   Pin Nyvorra: Settings, About, Pin to taskbar (Windows) or Keep in Dock (Mac).
+
+FREE AI FROM OTHER COMPANIES (v2.0)
+  Settings, More AI: Google Gemini, Groq, OpenRouter (free models only), Z.ai,
+  NVIDIA and Cerebras. "Best free for games" picks the strongest one you have a
+  key for. A limit bar next to the model name shows today's free use.
+
+ACCOUNTS (optional, being tested)
+  Sign in with email and password or Google to apply for Alpha and to publish
+  to Community. Nyvorra never sees passwords. Nothing you make, chat or search
+  is sent anywhere unless you press Publish.
   Codes start with NYV-. Paste one in Settings, Access code. A code can be
   for one computer, or an email invite that works on the first computer it's
   entered on. Access can have an end date and can be withdrawn.

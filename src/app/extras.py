@@ -130,24 +130,36 @@ def cool_name(model: str) -> str:
 
 # ------------------------------------------------------------------ free AI from other companies (API keys)
 PROVIDERS = {
-    "groq": {"name": "Groq", "base": "https://api.groq.com/openai/v1", "key_url": "https://console.groq.com/keys",
-             "blurb": "Very fast. Free key with daily limits (Llama, Qwen, Kimi, gpt-oss and more)."},
     "gemini": {"name": "Google AI Studio (Gemini)", "base": "https://generativelanguage.googleapis.com/v1beta/openai",
-               "key_url": "https://aistudio.google.com/apikey", "blurb": "Google's Gemini models. Free key with limits."},
+               "key_url": "https://aistudio.google.com/apikey", "blurb": "Google's Gemini models. Free key with daily limits. Very good at code.",
+               "day_limit": 250},
+    "groq": {"name": "Groq", "base": "https://api.groq.com/openai/v1", "key_url": "https://console.groq.com/keys",
+             "blurb": "Very fast. Free key with daily limits (gpt-oss, Qwen, Kimi, Llama and more).", "day_limit": 1000},
     "openrouter": {"name": "OpenRouter", "base": "https://openrouter.ai/api/v1", "key_url": "https://openrouter.ai/keys",
-                   "blurb": "Many companies in one place. Only the free models (:free) are listed.", "free_only": True},
-    "mistral": {"name": "Mistral AI", "base": "https://api.mistral.ai/v1", "key_url": "https://console.mistral.ai/api-keys",
-                "blurb": "Mistral's own models. Free plan with limits."},
-    "cerebras": {"name": "Cerebras", "base": "https://api.cerebras.ai/v1", "key_url": "https://cloud.cerebras.ai/",
-                 "blurb": "Extremely fast answers. Free key with daily limits."},
-    "github": {"name": "GitHub Models", "base": "https://models.github.ai/inference",
-               "key_url": "https://github.com/settings/personal-access-tokens",
-               "blurb": "Free with your GitHub account (a token with Models permission).", "models_path": "/catalog/models"},
-    "hf": {"name": "Hugging Face", "base": "https://router.huggingface.co/v1", "key_url": "https://huggingface.co/settings/tokens",
-           "blurb": "Free monthly credits across many open models."},
+                   "blurb": "Many companies through one key. Only the free models (:free) are listed. About 50 free requests a day.",
+                   "free_only": True, "day_limit": 50},
+    "zai": {"name": "Z.ai (GLM)", "base": "https://api.z.ai/api/paas/v4", "key_url": "https://z.ai/manage-apikey/apikey-list",
+            "blurb": "GLM models. The Flash models are free.", "only": r"flash", "day_limit": 0},
     "nvidia": {"name": "NVIDIA", "base": "https://integrate.api.nvidia.com/v1", "key_url": "https://build.nvidia.com/",
-               "blurb": "NVIDIA's model catalog. Free credits when you sign up."},
+               "blurb": "NVIDIA's catalog of open models. Free for trying things out.", "day_limit": 0},
+    "cerebras": {"name": "Cerebras", "base": "https://api.cerebras.ai/v1", "key_url": "https://cloud.cerebras.ai/",
+                 "blurb": "Extremely fast. A free trial with a daily token limit.", "day_limit": 0},
 }
+
+# Which free models are best at making games and code, best first. Matched against the names each service lists,
+# so new versions are picked up by themselves.
+GAME_RANK = [r"gemini-4-hydrogen|hydrogen", r"gemini-3\.8-flash", r"gemini-3\.5-flash", r"nemotron-3-ultra", r"kimi-k3",
+             r"qwen3\.8-27b|qwen3\.8", r"glm-5\.3-flash", r"kimi-k2", r"qwen3-coder|qwen-3-coder", r"glm-4\.7-flash",
+             r"gpt-oss-120b", r"deepseek-v4|deepseek-r1", r"muse-ember", r"flint", r"qwen3\.6|qwen3-32b", r"gemma-4-31b",
+             r"llama-3\.3-70b", r"gemini-3\.\d-flash-lite|gemini-.*flash"]
+
+
+def game_score(model_id: str) -> int:
+    m = (model_id or "").lower()
+    for i, pat in enumerate(GAME_RANK):
+        if re.search(pat, m):
+            return len(GAME_RANK) - i
+    return 0
 
 
 class Store:
@@ -185,8 +197,6 @@ def mask(k: str) -> str:
 async def provider_models(prov: str, key: str) -> list[str]:
     p = PROVIDERS[prov]
     url = _base(prov) + "/models"
-    if prov == "github" and _base(prov) == p["base"]:
-        url = "https://models.github.ai/catalog/models"
     async with httpx.AsyncClient(timeout=20) as cl:
         r = await cl.get(url, headers={"Authorization": f"Bearer {key}", **UA})
     if r.status_code in (401, 403):
@@ -201,10 +211,56 @@ async def provider_models(prov: str, key: str) -> list[str]:
             continue
         if p.get("free_only") and not mid.endswith(":free"):
             continue
+        if p.get("only") and not re.search(p["only"], mid, re.I):
+            continue
         if re.search(r"embed|whisper|tts|guard|moderation|image|audio|rerank|transcribe|vision-preview", mid, re.I):
             continue
         ids.append(mid.removeprefix("models/"))
     return sorted(set(ids))[:200]
+
+
+def note_usage(store, prov: str, headers, status: int) -> None:
+    """Remembers today's use and the limits the service reports, for the limit bar."""
+    import datetime as _dt
+    today = _dt.date.today().isoformat()
+    u = dict((store.get("usage") or {}).get(prov) or {})
+    if u.get("day") != today:
+        u = {"day": today, "used": 0}
+    u["used"] = u.get("used", 0) + 1
+    h = {k.lower(): v for k, v in headers.items()}
+    for src, dst in (("x-ratelimit-limit-requests", "limit"), ("x-ratelimit-remaining-requests", "left"),
+                     ("x-ratelimit-limit", "limit"), ("x-ratelimit-remaining", "left"),
+                     ("x-ratelimit-limit-requests-day", "limit"), ("x-ratelimit-remaining-requests-day", "left"),
+                     ("x-ratelimit-limit-tokens", "tok_limit"), ("x-ratelimit-remaining-tokens", "tok_left"),
+                     ("x-ratelimit-reset-requests", "reset"), ("x-ratelimit-reset", "reset")):
+        if src in h:
+            try:
+                u[dst] = float(h[src]) if dst != "reset" else h[src]
+            except ValueError:
+                u[dst] = h[src]
+    if status == 429:
+        u["left"] = 0
+        u["hit"] = True
+    usage = dict(store.get("usage") or {})
+    usage[prov] = u
+    store.set("usage", usage)
+
+
+def usage_view(store) -> dict:
+    """{provider: {used, limit, left, pct}} for today."""
+    import datetime as _dt
+    today = _dt.date.today().isoformat()
+    out = {}
+    for prov, p in PROVIDERS.items():
+        u = (store.get("usage") or {}).get(prov) or {}
+        if u.get("day") != today:
+            u = {"used": 0}
+        limit = u.get("limit") or p.get("day_limit") or 0
+        left = u.get("left") if u.get("left") is not None else (max(0, limit - u.get("used", 0)) if limit else None)
+        pct = (1 - (left / limit)) * 100 if limit and left is not None else None
+        out[prov] = {"used": u.get("used", 0), "limit": limit, "left": left, "pct": round(pct, 1) if pct is not None else None,
+                     "hit": bool(u.get("hit")), "reset": u.get("reset")}
+    return out
 
 
 def _to_openai(messages: list) -> list:
@@ -239,6 +295,7 @@ async def api_stream(store: Store, model: str, messages: list, options: dict):
         async with httpx.AsyncClient(timeout=httpx.Timeout(180, connect=15)) as cl:
             async with cl.stream("POST", _base(prov) + "/chat/completions", json=body,
                                  headers={"Authorization": f"Bearer {key}", **UA}) as r:
+                note_usage(store, prov, r.headers, r.status_code)
                 if r.status_code != 200:
                     txt = (await r.aread()).decode("utf-8", "replace")[:400]
                     msg = {401: "The key was refused.", 403: "The key isn't allowed to use this model.",

@@ -51,8 +51,8 @@ CHATS = DATA / "chats"
 for _d in (DATA, IMAGES, GAMES, CHATS):
     _d.mkdir(parents=True, exist_ok=True)
 
-VERSION = "4.11.0"
-DISPLAY_VERSION = "1.9"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
+VERSION = "4.12.0"
+DISPLAY_VERSION = "2.0"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
 APP_NAME = "Nyvorra"         # the name people see. Some files keep the old "Orbit" name so older copies can still update
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
@@ -548,6 +548,12 @@ def resolve(choice: str | None, mode: str, has_images: bool, online_ok: bool) ->
     pc_key = "code" if mode in CODE_MODES else "orbit"
     cloud_ready = online_ok and time.time() > _heavy_cooldown["until"]
     best_online = next((k for k in ("heavy3", "heavy2", "heavy") if L[k]["available"]), None)
+    if choice in ("auto", "best-game") and mode in CODE_MODES and features_ok() and SETTINGS.get("best_free_code", True):
+        best = best_game_model()
+        if best:
+            return best, best, ""                        # the best free online model writes games and code
+    if choice == "best-game":
+        choice = "auto"
     if choice == "auto" and mode in CODE_MODES and is_admin_minus() and L.get("admin") \
             and model_installed(L["admin"]["model"]):
         return L["admin"]["model"], "admin", ""          # the strongest model on this computer writes the code
@@ -1610,6 +1616,7 @@ import updater  # noqa: E402
 import editions  # noqa: E402
 from web import Web, domain, find_urls, wants_web  # noqa: E402
 import extras  # noqa: E402
+import accounts  # noqa: E402
 import hmac  # noqa: E402
 import io  # noqa: E402
 import zipfile  # noqa: E402
@@ -1802,6 +1809,8 @@ def needs_edition(path: str, method: str) -> str | None:
     stays open)."""
     if path.startswith("/api/x/helper"):
         return "admin+"
+    if path.startswith("/api/acct/"):
+        return "admin"                                   # accounts are Admin-only while they're being tested
     if path.startswith("/api/x/admin/"):
         return "admin"
     if path.startswith("/api/x/"):
@@ -1895,6 +1904,12 @@ async def connector_text(cid: str, q: str) -> tuple[str, str]:
     raise RuntimeError(f"there's no connector called @{cid}. The only connector is @cyclone.")
 
 
+def best_game_model() -> str:
+    """The free online model that's best at games and code, if the user added a key for one."""
+    ms = [m for m in api_models_info() if m["game"] > 0]
+    return max(ms, key=lambda m: m["game"])["choice"] if ms else ""
+
+
 def api_models_info() -> list:
     keys = XS.get("keys") or {}
     lists = XS.get("models") or {}
@@ -1907,7 +1922,8 @@ def api_models_info() -> list:
             ch = f"api:{prov}:{mid}"
             out.append({"choice": ch, "label": mid if adm else extras.cool_name(ch), "provider": prov,
                         "provider_name": extras.PROVIDERS[prov]["name"] if adm else "",
-                        "company": extras.company(ch) if adm else ""})
+                        "company": extras.company(ch) if adm else "", "game": extras.game_score(mid)})
+    out.sort(key=lambda m: -m["game"])
     return out
 
 
@@ -1920,7 +1936,7 @@ async def x_info():
         "providers": [{"id": k, "name": v["name"], "blurb": v["blurb"], "key_url": v["key_url"],
                        "key": extras.mask(keys.get(k, "")), "models": len((XS.get("models") or {}).get(k, []))}
                       for k, v in extras.PROVIDERS.items()],
-        "api_models": api_models_info(),
+        "api_models": api_models_info(), "best_game": best_game_model(), "usage": extras.usage_view(XS),
         "catalog": extras.catalog(),
         "sources": [{k: v for k, v in x.items() if k != "text"} | {"chars": len(x.get("text") or "")} for x in sources_list()],
         "pictures": {"models": EXTRA_PICTURE_MODELS, "current": (CFG.get("image") or {}).get("repo"),
@@ -2541,6 +2557,383 @@ def _clamp_f(v, lo, hi, d):
         return max(lo, min(hi, float(v)))
     except Exception:
         return d
+
+
+# ---------------- v2.0: accounts (optional), Alpha requests and Community (Admin-only while testing) ----------------
+COMMUNITY_FEED = "https://raw.githubusercontent.com/h6frfm866w-web/Orbit-Local-Ai/main/community.json"
+_community = {"t": 0, "cfg": {}}
+
+
+def community_config() -> dict:
+    """The owner's Supabase project: set in Owner tools, or published for everyone in community.json on GitHub."""
+    if os.environ.get("NYV_TEST_SUPABASE"):              # tests use a stand-in service
+        return {"url": os.environ["NYV_TEST_SUPABASE"], "anon": "test-anon"}
+    own = XS.get("community") or {}
+    if own.get("url") and own.get("anon"):
+        return own
+    if time.time() - _community["t"] > 3600:
+        _community["t"] = time.time()
+        try:
+            r = httpx.get(COMMUNITY_FEED, timeout=8)
+            d = r.json() if r.status_code == 200 else {}
+            _community["cfg"] = {"url": d.get("url", ""), "anon": d.get("anon", "")} if isinstance(d, dict) else {}
+        except Exception:
+            pass
+    return _community["cfg"]
+
+
+ACCT = accounts.Accounts(DATA, community_config)
+
+
+def _acct_err(e: Exception):
+    return JSONResponse({"ok": False, "message": str(e) if isinstance(e, accounts.AccountError) else
+                         f"Something went wrong ({type(e).__name__})."}, status_code=400)
+
+
+def _callback_url() -> str:
+    return f"http://127.0.0.1:{PORT}/auth/callback"
+
+
+async def _apply_approved(me: dict | None) -> bool:
+    """When the owner approves an Alpha request, the code arrives here and is used by itself."""
+    a = (me or {}).get("alpha") or {}
+    code = a.get("code") if a.get("status") == "approved" else None
+    if not code or SETTINGS.get("access_code") == code:
+        return False
+    lvl, _ = editions.code_status(code, computer_id(), None, revoked_ids())
+    if not lvl:
+        return False
+    if editions.RANK.get(edition(), 0) >= editions.RANK.get(lvl, 0):
+        return False                                     # never lower someone's rank
+    SETTINGS.update(access_code=code, access_redeemed=time.time(), beta_joined=True)
+    save_settings()
+    return True
+
+
+@app.get("/api/acct/state")
+async def acct_state():
+    out = {"configured": ACCT.configured(), "owner": is_owner(), "callback": _callback_url(), "signed_in": False,
+           "computer_id": editions.format_id(computer_id())}
+    if not out["configured"]:
+        return out
+    try:
+        me = await ACCT.me()
+    except Exception as e:
+        out["error"] = str(e)
+        return out
+    if me:
+        out.update(signed_in=True, me=me, applied=await _apply_approved(me))
+    return out
+
+
+@app.post("/api/acct/config")
+async def acct_config(request: Request):
+    sec, err = _owner_only(request)
+    if err:
+        return err
+    b = await request.json()
+    url, anon = str(b.get("url") or "").strip().rstrip("/"), str(b.get("anon") or "").strip()
+    if b.get("clear"):
+        XS.set("community", {})
+        return {"ok": True}
+    if not re.match(r"^https://[a-z0-9-]+\.supabase\.co$", url):
+        return JSONResponse({"ok": False, "message": "The Project URL looks like https://abcdefgh.supabase.co"}, status_code=400)
+    if anon.count(".") != 2 and not anon.startswith("sb_publishable_"):
+        return JSONResponse({"ok": False, "message": "Paste the anon (public) key, or the publishable key. Never the secret/service key."},
+                            status_code=400)
+    try:
+        import base64 as _b64
+        if anon.count(".") == 2:
+            claims = json.loads(_b64.urlsafe_b64decode(anon.split(".")[1] + "==").decode())
+            if claims.get("role") == "service_role":
+                return JSONResponse({"ok": False, "message": "That's the secret service key. Paste the anon (public) key instead."},
+                                    status_code=400)
+    except Exception:
+        pass
+    XS.set("community", {"url": url, "anon": anon})
+    return {"ok": True, "sql": accounts.SETUP_SQL}
+
+
+@app.get("/api/acct/sql")
+async def acct_sql():
+    return {"sql": accounts.SETUP_SQL, "callback": _callback_url()}
+
+
+@app.post("/api/acct/signup")
+async def acct_signup(request: Request):
+    b = await request.json()
+    try:
+        return {"ok": True, **await ACCT.signup(str(b.get("email") or "").strip(), str(b.get("password") or ""),
+                                                str(b.get("username") or "").strip())}
+    except Exception as e:
+        return _acct_err(e)
+
+
+@app.post("/api/acct/login")
+async def acct_login(request: Request):
+    b = await request.json()
+    try:
+        return {"ok": True, **await ACCT.login(str(b.get("email") or "").strip(), str(b.get("password") or ""))}
+    except Exception as e:
+        return _acct_err(e)
+
+
+@app.get("/api/acct/google")
+async def acct_google():
+    try:
+        return {"ok": True, "url": ACCT.google_url(_callback_url())}
+    except Exception as e:
+        return _acct_err(e)
+
+
+@app.post("/api/acct/session")
+async def acct_session(request: Request):
+    b = await request.json()
+    try:
+        return {"ok": True, **await ACCT.take_session(str(b.get("access_token") or ""), str(b.get("refresh_token") or ""),
+                                                      b.get("expires_in") or 3600)}
+    except Exception as e:
+        return _acct_err(e)
+
+
+@app.post("/api/acct/password")
+async def acct_password(request: Request):
+    b = await request.json()
+    try:
+        await ACCT.set_password(str(b.get("password") or ""))
+        return {"ok": True}
+    except Exception as e:
+        return _acct_err(e)
+
+
+@app.post("/api/acct/forgot")
+async def acct_forgot(request: Request):
+    b = await request.json()
+    try:
+        await ACCT.send_reset(str(b.get("email") or "").strip(), _callback_url())
+        return {"ok": True}
+    except Exception as e:
+        return _acct_err(e)
+
+
+@app.post("/api/acct/logout")
+async def acct_logout():
+    await ACCT.logout()
+    return {"ok": True}
+
+
+@app.post("/api/acct/alpha")
+async def acct_alpha(request: Request):
+    b = await request.json()
+    try:
+        await ACCT.rest("POST", "alpha_requests", {"reason": str(b.get("reason") or "")[:1000],
+                                                   "computer_id": editions.format_id(computer_id())}, prefer="return=minimal")
+        return {"ok": True}
+    except Exception as e:
+        return _acct_err(e)
+
+
+@app.post("/api/acct/publish")
+async def acct_publish(request: Request):
+    b = await request.json()
+    kind = b.get("kind") if b.get("kind") in accounts.KINDS else "other"
+    title = str(b.get("title") or "").strip()[:100]
+    content = b.get("content")
+    if not title:
+        return JSONResponse({"ok": False, "message": "Give it a title."}, status_code=400)
+    if kind == "studio" and b.get("project"):
+        pid = str(b["project"])
+        if not _studio_meta(pid):
+            return JSONResponse({"ok": False, "message": "That project is gone."}, status_code=404)
+        content = json.dumps({"files": studio_files(pid), "kind": _studio_meta(pid).get("kind")})
+    if kind == "motion":                              # only clean, playable videos go up
+        try:
+            raw = json.loads(content) if isinstance(content, str) else content
+            content = extras.motion_clean(raw, _clamp_f(raw.get("duration"), 3, 30, 8),
+                                          _clamp_f(raw.get("height"), 300, 1800, 562.5), title) | {"aspect": raw.get("aspect", "16:9")}
+        except Exception:
+            return JSONResponse({"ok": False, "message": "That video couldn't be read."}, status_code=400)
+    content = content if isinstance(content, str) else json.dumps(content)
+    if len(content) > 900000:
+        return JSONResponse({"ok": False, "message": "That's too big to publish (900 KB max)."}, status_code=400)
+    try:
+        rows = await ACCT.rest("POST", "posts", {"kind": kind, "title": title, "prompt": str(b.get("prompt") or "")[:4000],
+                                                 "content": content}, prefer="return=representation")
+        return {"ok": True, "id": (rows or [{}])[0].get("id")}
+    except Exception as e:
+        return _acct_err(e)
+
+
+@app.get("/api/acct/posts")
+async def acct_posts(q: str = "", kind: str = "", mine: int = 0):
+    flt = ""
+    if kind in accounts.KINDS:
+        flt += f"&kind=eq.{kind}"
+    qq = re.sub(r"[^A-Za-z0-9 _.-]", "", q or "").strip()[:60]
+    if qq:
+        v = quote(f"*{qq}*", safe="*.")
+        flt += f"&or=(title.ilike.{v},prompt.ilike.{v},username.ilike.{v})"
+    if mine and ACCT.sess.get("user"):
+        flt += f"&user_id=eq.{ACCT.sess['user'].get('id')}"
+    try:
+        rows = await ACCT.rest("GET", f"posts?select=id,username,kind,title,prompt,created_at,user_id{flt}&order=id.desc&limit=60")
+        me = (ACCT.sess.get("user") or {}).get("id")
+        return {"ok": True, "posts": [dict(r, mine=r.get("user_id") == me) for r in rows or []]}
+    except Exception as e:
+        return _acct_err(e)
+
+
+@app.get("/api/acct/post/{post_id}")
+async def acct_post(post_id: int):
+    try:
+        rows = await ACCT.rest("GET", f"posts?id=eq.{int(post_id)}&select=*")
+        if not rows:
+            return JSONResponse({"ok": False, "message": "That post is gone."}, status_code=404)
+        return {"ok": True, "post": rows[0]}
+    except Exception as e:
+        return _acct_err(e)
+
+
+@app.post("/api/acct/post/{post_id}/delete")
+async def acct_post_delete(post_id: int):
+    try:
+        await ACCT.rest("DELETE", f"posts?id=eq.{int(post_id)}")
+        return {"ok": True}
+    except Exception as e:
+        return _acct_err(e)
+
+
+@app.post("/api/acct/remix")
+async def acct_remix(request: Request):
+    """Copy a published Studio project into a new local Studio project."""
+    b = await request.json()
+    try:
+        rows = await ACCT.rest("GET", f"posts?id=eq.{int(b.get('id') or 0)}&select=title,kind,content")
+    except Exception as e:
+        return _acct_err(e)
+    if not rows or rows[0]["kind"] not in ("studio", "game"):
+        return JSONResponse({"ok": False, "message": "Only games and Studio projects can be opened in Studio."}, status_code=400)
+    post = rows[0]
+    if post["kind"] == "studio":
+        d = json.loads(post["content"] or "{}")
+        files, kind = d.get("files") or {}, d.get("kind") if d.get("kind") in extras.STUDIO_KINDS else "webgame"
+    else:
+        files, kind = {"index.html": post["content"] or ""}, "website"
+    pid = secrets.token_hex(5)
+    (STUDIO / pid / "files").mkdir(parents=True, exist_ok=True)
+    n = 0
+    for path, content in list(files.items())[:80]:
+        try:
+            studio_write(pid, str(path), str(content))
+            n += 1
+        except ValueError:
+            pass
+    save_json(STUDIO / pid / "project.json", {"id": pid, "name": ("Remix: " + post["title"])[:60], "kind": kind,
+                                              "created": time.time(), "updated": time.time(), "log": []})
+    return {"ok": True, "id": pid, "files": n}
+
+
+# ---- owner: requests, people search, password reset emails (passwords are never visible to anyone) ----
+@app.get("/api/acct/admin/requests")
+async def acct_requests(request: Request):
+    _, err = _owner_only(request)
+    if err:
+        return err
+    try:
+        rows = await ACCT.rest("GET", "alpha_requests?select=id,username,reason,computer_id,status,created_at,decided_at&order=id.desc&limit=100")
+        return {"ok": True, "requests": rows}
+    except Exception as e:
+        return _acct_err(e)
+
+
+@app.post("/api/acct/admin/decide")
+async def acct_decide(request: Request):
+    sec, err = _owner_only(request)
+    if err:
+        return err
+    b = await request.json()
+    rid = int(b.get("id") or 0)
+    try:
+        rows = await ACCT.rest("GET", f"alpha_requests?id=eq.{rid}&select=id,username,computer_id,status")
+        if not rows:
+            return JSONResponse({"ok": False, "message": "That request is gone."}, status_code=404)
+        req = rows[0]
+        if b.get("approve"):
+            level = b.get("level") if b.get("level") in editions.CODE_LEVELS else "alpha"
+            cid = re.sub(r"[^0-9a-fA-F]", "", req.get("computer_id") or "")
+            code, info = editions.make_code(sec, level, cid if len(cid) == 12 else None, days=float(b.get("days") or 0) or None,
+                                            invite_days=14, name=str(req.get("username") or "")[:40])
+            members = load_json(MEMBERS_FILE, []) or []
+            members.append({"id": info["i"], "name": f"@{req.get('username')}", "email": "", "level": level,
+                            "computer_id": editions.format_id(cid) if len(cid) == 12 else None, "created": info["t"],
+                            "expires": info["e"], "use_by": info["r"], "code": code, "revoked": False, "request": rid})
+            save_json(MEMBERS_FILE, members)
+            await ACCT.rest("PATCH", f"alpha_requests?id=eq.{rid}", {"status": "approved", "code": code, "decided_at": "now"})
+        else:
+            await ACCT.rest("PATCH", f"alpha_requests?id=eq.{rid}", {"status": "declined", "code": None, "decided_at": "now"})
+        return {"ok": True}
+    except Exception as e:
+        return _acct_err(e)
+
+
+@app.get("/api/acct/admin/people")
+async def acct_people(request: Request, q: str = ""):
+    _, err = _owner_only(request)
+    if err:
+        return err
+    try:
+        rows = await ACCT.rest("GET", "profiles?select=id,username,email,created_at,last_seen&order=created_at.desc&limit=100"
+                               + accounts.search_filter(q))
+        reqs = await ACCT.rest("GET", "alpha_requests?select=user_id,status&order=id.desc&limit=500")
+        status = {}
+        for r in reqs or []:
+            status.setdefault(r["user_id"], r["status"])
+        posts = await ACCT.rest("GET", "posts?select=user_id&limit=2000")
+        count = {}
+        for p in posts or []:
+            count[p["user_id"]] = count.get(p["user_id"], 0) + 1
+        return {"ok": True, "people": [dict(r, alpha=status.get(r["id"]), posts=count.get(r["id"], 0)) for r in rows or []]}
+    except Exception as e:
+        return _acct_err(e)
+
+
+@app.post("/api/acct/admin/reset")
+async def acct_reset(request: Request):
+    _, err = _owner_only(request)
+    if err:
+        return err
+    b = await request.json()
+    try:
+        await ACCT.send_reset(str(b.get("email") or "").strip(), _callback_url())
+        return {"ok": True}
+    except Exception as e:
+        return _acct_err(e)
+
+
+CALLBACK_PAGE = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nyvorra sign-in</title><style>body{font:16px/1.5 system-ui,sans-serif;background:#0b0d12;color:#e9ebf2;display:grid;place-items:center;min-height:100vh;margin:0}
+.box{max-width:420px;padding:28px;border:1px solid #232a39;border-radius:18px;background:#12151d}input{width:100%;padding:10px;border-radius:10px;border:1px solid #323b50;background:#0b0d12;color:#fff;margin:8px 0}
+button{padding:10px 16px;border-radius:10px;border:0;background:linear-gradient(135deg,#8b7bff,#38d9c4);color:#fff;font-weight:600;cursor:pointer}</style></head>
+<body><div class="box" id="box">Finishing sign-in…</div><script>
+const p = new URLSearchParams(location.hash.slice(1) || location.search.slice(1)), box = document.getElementById('box');
+async function post(u, b){ const r = await fetch(u, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(b)}); const j = await r.json(); if (!r.ok) throw new Error(j.message || 'That did not work'); return j; }
+(async () => {
+  if (p.get('error')){ box.textContent = 'Sign-in was cancelled or failed: ' + (p.get('error_description') || p.get('error')); return; }
+  if (!p.get('access_token')){ box.textContent = 'Nothing to finish here. Go back to Nyvorra.'; return; }
+  try{ await post('/api/acct/session', {access_token: p.get('access_token'), refresh_token: p.get('refresh_token'), expires_in: p.get('expires_in')}); }
+  catch(e){ box.textContent = e.message; return; }
+  history.replaceState(null, '', location.pathname);
+  if (p.get('type') === 'recovery'){
+    box.innerHTML = '<h2>Set a new password</h2><input type="password" id="pw" placeholder="New password (8+ characters)" autocomplete="new-password"><button id="go">Save password</button><p id="m"></p>';
+    document.getElementById('go').onclick = async () => { try{ await post('/api/acct/password', {password: document.getElementById('pw').value}); box.innerHTML = '<h2>Password saved</h2><p>You can close this and go back to Nyvorra.</p>'; }catch(e){ document.getElementById('m').textContent = e.message; } };
+  } else { box.innerHTML = '<h2>Signed in</h2><p>Going back to Nyvorra…</p>'; setTimeout(() => location.href = '/', 900); }
+})();
+</script></body></html>"""
+
+
+@app.get("/auth/callback")
+async def auth_callback():
+    return HTMLResponse(CALLBACK_PAGE, headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
 
 
 # ---------------- v1.8: pin Nyvorra to the taskbar (Windows) or the Dock (Mac) ----------------
@@ -6022,7 +6415,7 @@ async def settings_get():
 async def settings_put(request: Request):
     b = await request.json()
     for k in ("name", "temperature", "models", "quality", "choice", "auto_search", "lite_model", "big_model",
-              "admin_model", "auto_enhance", "auto_update", "pic_sharp"):
+              "admin_model", "auto_enhance", "auto_update", "pic_sharp", "best_free_code"):
         if k in b:
             SETTINGS[k] = b[k]
     if b.get("reset_image_precision"):
