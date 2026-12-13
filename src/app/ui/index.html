@@ -2616,14 +2616,15 @@ async function drawEdition(body){
   const box = body.querySelector('#edField'); if (!box) return;
   let e; try{ e = await api('/api/edition'); }catch(err){ box.innerHTML = ''; return; }
   const rankOf = k => ['standard', 'beta', 'alpha', 'admin', 'admin+', 'c0z'].indexOf(k === 'admin-' ? 'admin' : k);
-  const card = (k, title, txt) => `<div class="ed-card ${e.edition === k ? 'on' : ''}"><b>${title}${e.edition === k ? ' &middot; yours' : ''}</b>${txt}</div>`;
+  const maxShow = Math.max(2, rankOf(e.edition));   // regular, Beta and Alpha only ever see up to Alpha
+  const card = (k, title, txt) => rankOf(k) > maxShow ? '' : `<div class="ed-card ${e.edition === k ? 'on' : ''}"><b>${title}${e.edition === k ? ' &middot; yours' : ''}</b>${txt}</div>`;
   const codeInfo = e.code ? (e.code.level ? `Your code gives <b style="color:var(--text)">${esc(LEVEL_NAME[e.code.level] || e.code.level)}</b>${e.code.expires ? ` until ${fmtDate(e.code.expires)}` : ''}.` : `<span style="color:#f87171">${esc(e.code.message)}</span>`) : '';
   box.innerHTML = `<div class="lbl">Nyvorra v${esc(e.display_version)}</div>
     <p class="help">You're on <b style="color:var(--text)">${esc(e.name)}</b> ${edBadge(e.edition)}</p>
     <div class="ed-cards">
       ${card('standard', 'Nyvorra', 'Chat, code, songs, games and apps.')}
       ${card('beta', 'Beta ' + edBadge('beta'), 'Free. Adds the picture and video maker.')}
-      ${card('alpha', 'Alpha ' + edBadge('alpha'), 'Adds Fix my PC and the 3D maker. Needs an access code.')}
+      ${card('alpha', 'Alpha ' + edBadge('alpha'), 'Adds Studio, Fix my PC, the 3D maker, Motion videos and more. Needs an access code.')}
       ${card('admin', 'Admin ' + edBadge('admin'), 'Alpha, plus Sovrix (the strongest model your computer can run), speed modes, no wait in Fix my PC, real model names, what the AI did, and the web window.')}
       ${card('admin+', 'Admin+ ' + edBadge('admin+'), 'Admin, plus the Helper: tasks that run by themselves at a set time.')}
       ${card('c0z', 'C-0Z ' + edBadge('c0z'), 'The top rank: everything Nyvorra has.')}

@@ -18,10 +18,6 @@ ACCESS LEVELS (Settings, Nyvorra v2.2)
                   v1.9: Motion (videos made of shapes and text, saved as MP4),
                   Ultra pictures, 3D web games in Studio, and Studio fixes
                   errors from the preview by itself.
-  Admin   (code)  Alpha plus Sovrix (the strongest model), speed modes, no wait in Fix my PC, real model names, what the
-                  AI did, and the web window.
-  Admin+  (code)  Admin plus the Helper: tasks that run by themselves.
-  C-0Z    (code)  The top rank: everything. The picture safety filter stays on.
   Pin Nyvorra: Settings, About, Pin to taskbar (Windows) or Keep in Dock (Mac).
 
 FREE AI FROM OTHER COMPANIES (v2.0)
