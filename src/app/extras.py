@@ -98,7 +98,7 @@ COMPANIES = [
     (r"^granite", "IBM"), (r"^nemotron|^nvidia", "NVIDIA"), (r"^gpt-oss|^openai/", "OpenAI"),
     (r"^glm|^z-ai|^zai", "Zhipu (Z.ai)"), (r"^kimi|^moonshot", "Moonshot AI"), (r"^minimax", "MiniMax"),
     (r"^olmo|^allenai", "Allen AI"), (r"^command|^cohere", "Cohere"), (r"^bonsai", "Bonsai"),
-    (r"^lfm|^liquid", "Liquid AI"), (r"^smollm|^huggingface", "Hugging Face"), (r"^falcon", "TII"),
+    (r"^lfm|^liquid", "Liquid AI"), (r"^mimo|^xiaomi", "Xiaomi"), (r"^smollm|^huggingface", "Hugging Face"), (r"^falcon", "TII"),
     (r"^ergo|^amazon", "Amazon"), (r"^flint|^laguna|^ripple|^north", "Open source community"),
 ]
 

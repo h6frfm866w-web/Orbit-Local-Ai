@@ -6,6 +6,7 @@ To install one: open Nyvorra, go to Settings, then Updates, then choose "Install
 
 | Nyvorra | App version | Download |
 |---|---|---|
+| v2.3 | 4.15.0 | [Nyvorra-Update-4.15.0.zip](Nyvorra-Update-4.15.0.zip?raw=1) |
 | v2.2 | 4.14.1 | [Nyvorra-Update-4.14.1.zip](Nyvorra-Update-4.14.1.zip?raw=1) |
 | v2.2 | 4.14.0 | [Nyvorra-Update-4.14.0.zip](Nyvorra-Update-4.14.0.zip?raw=1) |
 | v2.1 | 4.13.0 | [Nyvorra-Update-4.13.0.zip](Nyvorra-Update-4.13.0.zip?raw=1) |

@@ -51,8 +51,8 @@ CHATS = DATA / "chats"
 for _d in (DATA, IMAGES, GAMES, CHATS):
     _d.mkdir(parents=True, exist_ok=True)
 
-VERSION = "4.14.1"
-DISPLAY_VERSION = "2.2"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
+VERSION = "4.15.0"
+DISPLAY_VERSION = "2.3"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
 APP_NAME = "Nyvorra"         # the name people see. Some files keep the old "Orbit" name so older copies can still update
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
@@ -275,7 +275,8 @@ HEAVY_CANDIDATES = CLOUD_RANKED            # kept for older code paths
 VISION_CLOUD = ("qwen3.5", "gemma4", "kimi-k2.6", "kimi-k3", "kimi-k2.5", "mistral-large", "minimax-m3:")
 LITE_CANDIDATES = ["gemma4:e2b", "gemma3:1b"]
 CODE_MODES = ("code", "game", "roblox", "model3d", "app")
-ONLINE_KEYS = ("heavy", "heavy2", "heavy3")
+ONLINE_KEYS = ("heavy", "heavy2", "heavy3", "kimi")
+KIMI_RANKED = [m for m in CLOUD_RANKED if m.startswith("kimi")]       # Kimi K3, K2.7 Code, K2.6: best one your plan allows
 LOCAL_KEYS = ("lite", "orbit", "code", "big", "admin")
 
 # Made-up names, weakest to strongest.
@@ -285,10 +286,12 @@ NAMES = {
     "orbit": ("Tavi", f"Smart and quick. Runs on your {DEVICE} and can see pictures."),
     "code": ("Codyx", f"Code, games and 3D. Runs on your {DEVICE}."),
     "big": ("Brontix", f"The biggest model your {DEVICE} can run. Smarter, but slower."),
+    "learn": ("Sprout", "Alpha. Learns from you: remembers what you tell it and what you like, only on this PC."),
     "admin": ("Sovrix", f"Admin only. The strongest model your {DEVICE} can run. Big, so the first answer takes a while."),
     "heavy": ("Vortan", f"Online. Much smarter than the {DEVICE} models."),
     "heavy2": ("Draxis", "Online. Stronger than Vortan."),
     "heavy3": ("Omnyx", "Online. The strongest model your free plan allows."),
+    "kimi": ("Kimi", "Online. Moonshot AI's Kimi: great at code, long jobs and pictures."),
 }
 
 
@@ -296,7 +299,7 @@ NAMES = {
 MODEL_SIZE_GB = {"gemma4:e2b": 4.6, "gemma4:e4b": 6.6, "gemma3:1b": 0.8, "qwen3.5:0.8b": 1.0, "qwen3.5:2b": 2.7,
                  "qwen3.5:4b": 3.4, "qwen3.5:9b": 6.6, "gpt-oss:20b": 14, "qwen3.5:35b-a3b": 22,
                  "qwen2.5-coder:3b": 1.9, "qwen2.5-coder:7b": 4.7, "qwen2.5-coder:14b": 9.0,
-                 "gemma4:26b-a4b-it-qat": 16, "qwen3.8:27b": 18, "qwen4:35b-a3b": 37}
+                 "gemma4:26b-a4b-it-qat": 16, "qwen3.8:27b": 18, "qwen4:35b-a3b": 37, "mimo-v2.6": 6.6, "lfm3": 1.7}
 
 
 # Extra free models people can add from the model menu. They run on this computer, like the built-in ones.
@@ -323,6 +326,11 @@ MODEL_LIBRARY = [
      "blurb": "Fast for its size, good at reasoning and tools. Big. (GLM 4.7 Flash)"},
     {"model": "nemotron-3.5-lightning:30b", "label": "Aurrix", "size_gb": 25, "need_gb": 30,
      "blurb": "Huge memory for very long documents. Very big. (NVIDIA Nemotron 3.5 Lightning 30B)"},
+    # New in 4.15 (MIT licence / Liquid AI's open licence; see THIRD-PARTY on the website).
+    {"model": "mimo-v2.6", "label": "Dravik", "size_gb": 6.6, "need_gb": 10,
+     "blurb": "Made for code and for jobs with many steps. Thinks first, reads pictures, very long memory. (Xiaomi MiMo V2.6 9B)"},
+    {"model": "lfm3", "label": "Wisp", "size_gb": 1.7, "need_gb": 3,
+     "blurb": "Tiny and quick, but it can still think a problem through. Good for older PCs. (Liquid LFM3 1.7B)"},
 ]
 
 
@@ -397,6 +405,15 @@ def online_tiers() -> dict:
     return {} if probed else {"heavy": CFG.get("heavy_model") or "gpt-oss:120b-cloud"}
 
 
+def kimi_model() -> str:
+    """The best Kimi that answers on this account ("" = none right now)."""
+    st = (CFG.get("cloud_probe") or {}).get("models") or {}
+    for k in KIMI_RANKED:
+        if st.get(k) == "ok":
+            return k
+    return "" if (CFG.get("cloud_probe") or {}).get("t") else (KIMI_RANKED[0] if KIMI_RANKED else "")
+
+
 def lineup() -> dict:
     m = CFG.get("models") or {}
     tiers = online_tiers()
@@ -412,8 +429,11 @@ def lineup() -> dict:
         adm = SETTINGS.get("admin_model") or admin_model()
         out["admin"] = {"model": adm, "where": "pc", "vision": has_vision(adm),
                         "slow": memory_gb() < MODEL_SIZE_GB.get(adm, 0) * 1.3}
+    if features_ok():                               # Alpha and up: Sprout, the model that learns
+        base = SETTINGS.get("learn_model") or m.get("chat") or "gemma4:e4b"
+        out["learn"] = {"model": base, "where": "pc", "vision": has_vision(base) or base == (m.get("chat") or "gemma4:e4b")}
     for k in ONLINE_KEYS:
-        model = tiers.get(k, "")
+        model = kimi_model() if k == "kimi" else tiers.get(k, "")
         out[k] = {"model": model, "where": "cloud", "available": bool(model),
                   "vision": bool(model) and any(v in model for v in VISION_CLOUD)}
     for k, v in out.items():
@@ -588,7 +608,7 @@ def resolve(choice: str | None, mode: str, has_images: bool, online_ok: bool) ->
     if key == "lite" and not model_installed(L["lite"]["model"]):
         key = "orbit"
         note = f"{L['lite']['label']} isn't downloaded yet (pick it in the model menu), so {L['orbit']['label']} is answering."
-    if key in ("big", "admin") and not model_installed(L[key]["model"]):
+    if key in ("big", "admin", "learn") and L[key]["model"] != L["orbit"]["model"] and not model_installed(L[key]["model"]):
         note = (f"{L[key]['label']} isn't downloaded yet (pick it in the model menu), so {L[pc_key]['label']} "
                 "is answering.")
         key = pc_key
@@ -1625,6 +1645,8 @@ import updater  # noqa: E402
 import editions  # noqa: E402
 from web import Web, domain, find_urls, wants_web  # noqa: E402
 import extras  # noqa: E402
+import learn  # noqa: E402
+import pcctl  # noqa: E402
 import accounts  # noqa: E402
 import hmac  # noqa: E402
 import io  # noqa: E402
@@ -1890,6 +1912,7 @@ async def api_edition(request: Request):
 # picture models, AI BIOS and the web window. See extras.py.
 # ======================================================================================
 XS = extras.Store(DATA / "extras.json")
+MEM = learn.Memory(DATA / "learn.json")        # Sprout's lessons (Alpha). Stays on this computer.
 
 # Extra picture models people with Alpha can switch to (same safe-picture filter on every one).
 EXTRA_PICTURE_MODELS = [
@@ -1901,6 +1924,11 @@ EXTRA_PICTURE_MODELS = [
      "sampler": "dpmpp_karras", "quality": {"fast": 18, "normal": 26, "best": 36}, "blurb": "Arty, painted look."},
     {"repo": "stable-diffusion-v1-5/stable-diffusion-v1-5", "label": "Stable Diffusion 1.5", "kind": "sd15", "cfg": 7.0,
      "sampler": "dpmpp_karras", "quality": {"fast": 18, "normal": 28, "best": 40}, "blurb": "The classic model."},
+    # New in 4.15
+    {"repo": "emilianJR/epiCRealism", "label": "Epic Realism", "kind": "sd15", "cfg": 6.0, "sampler": "dpmpp_karras",
+     "quality": {"fast": 18, "normal": 28, "best": 38}, "blurb": "Very real-looking people, skin and light. About 5 GB."},
+    {"repo": "SimianLuo/LCM_Dreamshaper_v7", "label": "Lightning", "kind": "lcm", "cfg": 8.0, "sampler": "lcm",
+     "quality": {"fast": 3, "normal": 4, "best": 6}, "blurb": "Pictures in 4 steps, about 5 times faster. Slightly softer."},
 ]
 XPIC = {"state": "idle", "message": "", "repo": ""}
 
@@ -3562,6 +3590,8 @@ async def api_chat(request: Request):
     use_sources = bool(body.get("sources")) and feats
     mention = extras.parse_mention(question) if feats else None
     style = str(body.get("style") or "normal") if feats else "normal"
+    learning = key == "learn" and feats and not model.startswith("api:")
+    xid = secrets.token_hex(4)                     # ties a lesson Sprout notices to this one answer
     search = body.get("search")
     do_web = (search is True or bool(find_urls(question)) or
               (search is None and mode == "chat" and SETTINGS.get("auto_search", True) and wants_web(question)))
@@ -3600,6 +3630,20 @@ async def api_chat(request: Request):
             msgs, _ = clean_messages(raw, ctx)
             yield ev({"model": model if admin else "", "key": key, "label": key_info(key)["label"],
                       **({"real": model, "company": extras.company(model)} if admin else {})})
+            if learning and attempts == 1:
+                yield ev({"learn": {"on": bool(MEM.load()["on"]), "xid": xid}})
+                wish, forget = learn.parse_remember(question), learn.parse_forget(question)
+                if wish:
+                    it = await run_in_threadpool(MEM.add, learn.kind_of(wish), wish, "you")
+                    if it:
+                        yield ev({"learned": [{"id": it["id"], "text": it["text"], "kind": it["kind"]}], "explicit": True})
+                    else:
+                        yield ev({"notice": "Sprout can't keep that one. It looks like a password, key or private number, "
+                                            "and Sprout never stores those."})
+                elif forget:
+                    n = await run_in_threadpool(MEM.forget_like, forget)
+                    yield ev({"notice": f"Sprout forgot {n} thing{'s' if n != 1 else ''}." if n else
+                                        "Sprout didn't have anything like that to forget."})
             if admin:
                 yield ev({"trace": {"kind": "model", "text": f"{model} · made by {extras.company(model)}"
                                                              f" · speed {speed_mode()}"}})
@@ -3646,6 +3690,14 @@ async def api_chat(request: Request):
                 sysp += "\n\nHow to answer (the user picked this preset): " + extras.preset_prompt(preset)
             if style != "normal":
                 sysp += "\n\nAnswer style (the user picked it): " + extras.style_prompt(style)
+            if learning:
+                blk, used_ids = await run_in_threadpool(MEM.block, question)
+                if blk:
+                    sysp += "\n\n" + blk
+                    await run_in_threadpool(MEM.touch, used_ids)
+                    yield ev({"learn_used": len(used_ids)})
+                    if admin:
+                        yield ev({"trace": {"kind": "sprout", "text": f"Sprout used {len(used_ids)} lesson(s)"}})
             messages = [{"role": "system", "content": sysp}] + msgs
             got_text = False
             failure = None
@@ -3669,6 +3721,9 @@ async def api_chat(request: Request):
                     if mode == "code" and feats:
                         async for x in check_and_fix_code(model, messages, opts, answer, admin):
                             yield x
+                    if learning and answer and not learn.parse_remember(question) and not learn.parse_forget(question) \
+                            and MEM.load()["on"] and MEM.load()["auto"]:
+                        threading.Thread(target=learn_from_exchange, args=(question, answer, xid), daemon=True).start()
                     yield ev({"done": True, "tps": e.get("tps"), "tokens": e.get("tokens"), "model": model,
                               "label": key_info(key)["label"]})
             if not failure:
@@ -6443,6 +6498,327 @@ async def settings_put(request: Request):
         IMG.unload()
     save_settings()
     return SETTINGS
+
+
+# --------------------------------------------------------------------------------------
+# Sprout: the Alpha model that learns (it remembers on this computer; it never changes the model itself)
+# --------------------------------------------------------------------------------------
+def learn_from_exchange(question: str, answer: str, xid: str = "") -> None:
+    """Runs in the background after a Sprout answer: asks the quick local model for up to 2 lasting lessons."""
+    try:
+        if not learn.worth_noticing(question):
+            return
+        msgs = [{"role": "system", "content": learn.EXTRACT_PROMPT},
+                {"role": "user", "content": f"PERSON: {question[:600]}\n\nASSISTANT: {answer[:400]}"}]
+        text, fail = asyncio.run(llm_text(pick_model("chat"), msgs, {"temperature": 0.1, "num_ctx": 2048},
+                                          learn.EXTRACT_SCHEMA))
+        if fail or not text:
+            return
+        for kind, t in learn.parse_extract(text):
+            it = MEM.add(kind, t, "auto")
+            if it and xid:
+                MEM.tag(it["id"], xid)
+    except Exception:
+        pass
+
+
+@app.get("/api/x/learn")
+async def x_learn_get():
+    v = await run_in_threadpool(MEM.view)
+    L = lineup().get("learn") or {}
+    have = await run_in_threadpool(installed_models)
+    v["model"] = L.get("model", "")
+    v["model_ok"] = await run_in_threadpool(model_installed, L.get("model", ""))
+    v["choices"] = sorted({m.get("name") for m in have if m.get("name") and not is_cloud(m.get("name"))})
+    v["default_model"] = (CFG.get("models") or {}).get("chat") or ""
+    return v
+
+
+@app.post("/api/x/learn")
+async def x_learn_post(request: Request):
+    b = await request.json()
+    op = b.get("op")
+    if op == "add":
+        it = await run_in_threadpool(MEM.add, b.get("kind") or "fact", b.get("text") or "", "you")
+        if not it:
+            return JSONResponse({"error": "Sprout can't keep that. It's too short, or it looks like a password, "
+                                          "key or private number (Sprout never stores those)."}, status_code=400)
+    elif op == "delete":
+        await run_in_threadpool(MEM.delete, str(b.get("id") or ""))
+    elif op == "edit":
+        ok = await run_in_threadpool(MEM.edit, str(b.get("id") or ""), b.get("text") or "")
+        if not ok:
+            return JSONResponse({"error": "Sprout can't keep that change (too short, or it looks like a secret)."},
+                                status_code=400)
+    elif op in ("on", "auto"):
+        await run_in_threadpool(MEM.set_flag, op, bool(b.get("value")))
+    elif op == "clear":
+        await run_in_threadpool(MEM.clear)
+    elif op == "feedback":
+        q, a, fix = str(b.get("q") or ""), str(b.get("a") or ""), " ".join(str(b.get("fix") or "").split())
+        if b.get("good"):
+            it = await run_in_threadpool(MEM.add, "good", "", "you", q, a)
+        elif fix:
+            it = await run_in_threadpool(
+                MEM.add, "fix", f"For something like \"{q[:110]}\", the right answer is: {fix}"[:learn.MAX_TEXT], "you", q, "")
+        else:
+            it = None
+        return {"ok": True, "kept": bool(it)}
+    elif op == "base":
+        name = str(b.get("model") or "")
+        if name and name != "default":
+            have = {norm_tag(m.get("name", "")) for m in await run_in_threadpool(installed_models)}
+            if norm_tag(name) not in have or is_cloud(name):
+                return JSONResponse({"error": "That model isn't downloaded on this computer."}, status_code=400)
+            SETTINGS["learn_model"] = name
+        else:
+            SETTINGS.pop("learn_model", None)
+        save_settings()
+    else:
+        return JSONResponse({"error": "Unknown action."}, status_code=400)
+    return await x_learn_get()
+
+
+@app.get("/api/x/learn/recent")
+async def x_learn_recent(xid: str = ""):
+    v = await run_in_threadpool(MEM.view)
+    return {"items": [{"id": i["id"], "text": i["text"], "kind": i["kind"]} for i in v["items"]
+                      if xid and i.get("xid") == xid][:3]}
+
+
+@app.get("/api/x/learn/export")
+async def x_learn_export():
+    txt = await run_in_threadpool(learn.export_text, MEM)
+    return PlainTextResponse(txt, headers={"Content-Disposition": 'attachment; filename="Sprout-lessons.txt"'})
+
+
+# --------------------------------------------------------------------------------------
+# PC control (Alpha): a short fixed list of things Nyvorra can do on this PC (see pcctl.py)
+# --------------------------------------------------------------------------------------
+CTL_LOG = DATA / "ctl-log.json"
+SHOTS = DATA / "shots"
+
+
+def ctl_gate(request: Request):
+    """None = allowed. On the PC itself nothing is needed. From a phone: it must be turned on and the PIN must match."""
+    if is_local(request):
+        return None
+    if not SETTINGS.get("ctl_remote"):
+        return JSONResponse({"error": "PC control from a phone is off. Turn it on at the PC (Tools, PC control)."},
+                            status_code=403)
+    ok, msg = pcctl.check_pin(SETTINGS, request.headers.get("x-nyv-pin", ""),
+                              request.client.host if request.client else "?")
+    if not ok:
+        return JSONResponse({"error": msg, "pin": True}, status_code=403)
+    return None
+
+
+@app.get("/api/x/ctl/state")
+async def x_ctl_state(request: Request):
+    return {"local": is_local(request), "remote_on": bool(SETTINGS.get("ctl_remote")),
+            "pin_set": pcctl.pin_set(SETTINGS), "windows": pcctl.IS_WIN or pcctl.FAKE,
+            "phone_url": f"http://{lan_ip()}:{PORT}" if SETTINGS.get("ctl_remote") and is_local(request) else ""}
+
+
+@app.get("/api/x/ctl")
+async def x_ctl_list(request: Request):
+    deny = ctl_gate(request)
+    if deny:
+        return deny
+    return {"groups": await run_in_threadpool(pcctl.catalog, fixer.PAGES), "pending": pcctl.pending(),
+            "log": pcctl.read_log(CTL_LOG), "local": is_local(request)}
+
+
+@app.post("/api/x/ctl/settings")
+async def x_ctl_settings(request: Request):
+    if not is_local(request):                    # these are only changed sitting at the PC
+        return JSONResponse({"error": "Change this on the PC itself."}, status_code=403)
+    b = await request.json()
+    if "remote" in b:
+        if b["remote"] and not pcctl.pin_set(SETTINGS):
+            return JSONResponse({"error": "Make a PIN first, then turn on phone control."}, status_code=400)
+        SETTINGS["ctl_remote"] = bool(b["remote"])
+    if b.get("pin") is not None:
+        if not pcctl.set_pin(SETTINGS, b.get("pin")):
+            return JSONResponse({"error": "The PIN must be 4 to 8 numbers."}, status_code=400)
+    save_settings()
+    return await x_ctl_state(request)
+
+
+@app.post("/api/x/ctl/run")
+async def x_ctl_run(request: Request):
+    deny = ctl_gate(request)
+    if deny:
+        return deny
+    b = await request.json()
+    action, arg = str(b.get("action") or ""), str(b.get("arg") or "")
+    info = pcctl.describe(action, arg, fixer.PAGES)
+    if not info:
+        return JSONResponse({"error": "That isn't something Nyvorra can do."}, status_code=400)
+    if info["risk"] >= 2 and not b.get("confirm"):
+        return JSONResponse({"error": "This one needs a yes first.", "confirm": True}, status_code=400)
+    res = await run_in_threadpool(pcctl.run, action, arg, SHOTS, fixer.PAGES, pcinfo.lock_pc)
+    try:
+        pcctl.log(CTL_LOG, {"t": int(time.time()), "action": info["title"], "ok": res.get("ok", False),
+                            "from": "this PC" if is_local(request) else "phone"})
+    except Exception:
+        pass
+    return res
+
+
+@app.post("/api/x/ctl/ask")
+async def x_ctl_ask(request: Request):
+    """Turns "make it louder" into one button from the list. It only SUGGESTS: nothing runs until it's pressed."""
+    deny = ctl_gate(request)
+    if deny:
+        return deny
+    b = await request.json()
+    text = str(b.get("text") or "").strip()[:300]
+    if not text:
+        return {"none": True}
+    action, arg = pcctl.keyword_match(text)
+    if action == "none" and await run_in_threadpool(ollama_alive):
+        try:
+            msgs = [{"role": "system", "content": pcctl.ask_prompt(fixer.PAGES)}, {"role": "user", "content": text}]
+            out, fail = await llm_text(pick_model("chat"), msgs, {"temperature": 0.0, "num_ctx": 4096})
+            if not fail:
+                action, arg = pcctl.parse_ask(out)
+        except Exception:
+            pass
+    info = pcctl.describe(action, arg, fixer.PAGES) if action != "none" else None
+    return {**info, "none": False} if info else {"none": True}
+
+
+@app.get("/api/x/ctl/shot/{name}")
+async def x_ctl_shot(name: str, request: Request):
+    deny = ctl_gate(request)
+    if deny:
+        return deny
+    if not re.fullmatch(r"screen-\d+-[0-9a-f]{6}\.png", name) or not (SHOTS / name).exists():
+        return Response(status_code=404)
+    return FileResponse(SHOTS / name, headers={"Cache-Control": "no-store"})
+
+
+# --------------------------------------------------------------------------------------
+# Setup check: is everything working? (Tools page "Setup check")
+# --------------------------------------------------------------------------------------
+def setup_checks() -> list[dict]:
+    out: list[dict] = []
+
+    def add(group, title, status, detail, fix=None, fix_label=""):
+        out.append({"group": group, "title": title, "status": status, "detail": detail,
+                    **({"fix": fix, "fix_label": fix_label} if fix else {})})
+
+    alpha = features_ok()
+    # ---- the app
+    add("The app", "Nyvorra", "ok", f"Version {DISPLAY_VERSION} (build {VERSION}) on {DEVICE}.")
+    st = UPD.get("state") or ""
+    if st == "available" or UPD.get("available"):
+        add("The app", "Updates", "warn", "A newer version is ready.", "updates", "Open updates")
+    elif st == "error":
+        add("The app", "Updates", "warn", UPD.get("message") or "Couldn't check for updates.", "updates", "Check again")
+    else:
+        add("The app", "Updates", "ok", "You're on the newest version we know about.")
+    # ---- the AI
+    alive = ollama_alive()
+    if alive:
+        add("AI models", "AI engine", "ok", "Running.")
+    else:
+        add("AI models", "AI engine", "fail", "The AI engine isn't running, so chats can't answer.", "engine", "Start it")
+    L = lineup()
+    if alive:
+        have = {norm_tag(m.get("name", "")) for m in installed_models()}
+        for k in ("orbit", "code", "lite", "big"):
+            v = L.get(k)
+            if not v:
+                continue
+            if norm_tag(v["model"]) in have:
+                add("AI models", f"{v['label']}", "ok", "Downloaded and ready.")
+            elif k in ("orbit", "code"):
+                add("AI models", f"{v['label']}", "fail", "Not downloaded yet. This is one of the two main models.",
+                    "models", "Open models")
+            else:
+                add("AI models", f"{v['label']}", "info", "Optional. Not downloaded (pick it in the model menu to get it).")
+    else:
+        add("AI models", "Downloaded models", "info", "Start the AI engine to see which models are downloaded.")
+    try:
+        free = shutil.disk_usage(ROOT).free / 1024 ** 3
+        add("This computer", "Free disk space", "ok" if free >= 15 else "warn" if free >= 6 else "fail",
+            f"{free:.0f} GB free. Models and pictures are big, so 15 GB or more is comfortable.",
+            *(("storage", "Open Storage") if free < 15 and os.name == "nt" else ()))
+    except Exception:
+        pass
+    mem = memory_gb()
+    add("This computer", "Memory (RAM)", "ok" if mem >= 12 else "warn" if mem >= 7 else "fail",
+        f"About {mem:.0f} GB. " + ("Plenty for the main models." if mem >= 12 else "Small models run best; the big ones will be slow."))
+    gpu = CFG.get("gpu") or {}
+    if float(gpu.get("vram_mb") or 0) > 0:
+        add("This computer", "Graphics card", "ok", f"{gpu.get('name')} with {float(gpu['vram_mb']) / 1024:.0f} GB of memory.")
+    else:
+        add("This computer", "Graphics card", "info", "No NVIDIA card found, so the processor does the work (slower, but fine).")
+    # ---- pictures
+    if can_pictures():
+        prob = picture_problem()
+        if not prob:
+            add("Pictures", "Picture maker", "ok", "Ready. The safe-picture filter is on.")
+        else:
+            add("Pictures", "Picture maker", "warn", prob, "pictures", "Set up pictures")
+    # ---- internet
+    net_ok, feed_ok = False, False
+    try:
+        r = httpx.get(UPDATE_FEED, timeout=5)
+        net_ok, feed_ok = True, r.status_code == 200
+    except Exception:
+        pass
+    add("Internet", "Connection", "ok" if net_ok else "warn",
+        "Online." if net_ok else "Couldn't reach the internet. Chats on this PC still work; web search and updates won't.")
+    if net_ok:
+        add("Internet", "Update feed", "ok" if feed_ok else "warn",
+            "Reachable." if feed_ok else "GitHub answered, but not with the update list. Try again later.")
+    # ---- Alpha tools
+    if alpha:
+        keys = XS.get("keys") or {}
+        add("Alpha tools", "Free online AI keys", "ok" if any(keys.values()) else "info",
+            f"{sum(1 for v in keys.values() if v)} added." if any(keys.values()) else
+            "None added. They're optional: extra free models from other companies (Settings, More AI).",
+            *(() if any(keys.values()) else ("moreai", "Open More AI")))
+        mv = MEM.view()
+        add("Alpha tools", "Sprout (learns)", "ok" if mv["on"] else "info",
+            f"On. {mv['total']} lesson{'s' if mv['total'] != 1 else ''} kept on this PC." if mv["on"] else "Turned off.")
+        if pcctl.IS_WIN or pcctl.FAKE:
+            add("Alpha tools", "PC control", "ok", "Ready on this PC." + (" Phone control is on." if SETTINGS.get("ctl_remote")
+                                                                          else " Phone control is off (the safe default)."))
+            if SETTINGS.get("ctl_remote") and not pcctl.pin_set(SETTINGS):
+                add("Alpha tools", "Phone PIN", "fail", "Phone control is on but there's no PIN.", "ctl", "Make a PIN")
+            add("Alpha tools", "PC info (task manager)", "ok" if pcinfo.psutil else "warn",
+                "Ready." if pcinfo.psutil else "The small helper that reads CPU/RAM installs itself the first time you open the task manager.")
+        else:
+            add("Alpha tools", "PC control", "info", "PC control works on Windows PCs for now.")
+    return out
+
+
+@app.get("/api/setup/check")
+async def api_setup_check():
+    rows = await run_in_threadpool(setup_checks)
+    n = {s: sum(1 for r in rows if r["status"] == s) for s in ("ok", "warn", "fail", "info")}
+    return {"rows": rows, "counts": n, "all_good": n["fail"] == 0 and n["warn"] == 0}
+
+
+@app.post("/api/setup/test-ai")
+async def api_setup_test_ai():
+    """A tiny question to the main model: proves the engine, the model and the answer path all work."""
+    if not await run_in_threadpool(ollama_alive):
+        return {"ok": False, "message": "The AI engine isn't running. Press Start it above, then try again."}
+    model = pick_model("chat")
+    t0 = time.time()
+    try:
+        text, fail = await llm_text(model, [{"role": "user", "content": "Reply with just the word: working"}],
+                                    {"temperature": 0.0, "num_ctx": 1024, "num_predict": 24})
+    except Exception as e:
+        return {"ok": False, "message": f"The AI didn't answer ({type(e).__name__})."}
+    if fail or not text.strip():
+        return {"ok": False, "message": "The AI didn't answer. Check that the model is downloaded (Tools, Setup check)."}
+    return {"ok": True, "message": f"It answered in {time.time() - t0:.1f} seconds.", "seconds": round(time.time() - t0, 1)}
 
 
 @app.get("/api/models")

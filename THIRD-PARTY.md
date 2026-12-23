@@ -29,12 +29,16 @@ Nyvorra shows these under made-up names (in brackets). The real model is named i
 | Qwen 3.6 27B (Sorvek), Qwen 3.8 27B (Thalyx) | Alibaba Qwen | see each model card |
 | GLM 4.7 Flash (Vexmor) | Zhipu AI | see model card |
 | Nemotron 3.5 Lightning 30B (Aurrix) | NVIDIA | NVIDIA Open Model License (see model card) |
+| MiMo V2.6 9B (Dravik) | Xiaomi | MIT |
+| LFM3 1.7B (Wisp) | Liquid AI | LFM Open License v1.0 (see model card) |
+| Kimi K2 / K3 (Kimi, online) | Moonshot AI | Modified MIT (see each model card) |
 | Online models (optional, your own free Ollama account) | various, run by Ollama | Ollama's terms and each model's licence |
 
 ## Picture, video and song models (downloaded from Hugging Face / GitHub)
 | Model | Made by | Licence |
 |---|---|---|
 | DreamShaper 8, DreamShaper XL Turbo, LCM DreamShaper v7 | Lykon, SimianLuo | CreativeML OpenRAIL-M / OpenRAIL++ |
+| epiCRealism (Epic Realism) | emilianJR | CreativeML OpenRAIL-M |
 | Stable Diffusion 1.5, SDXL Turbo | Runway/Stability AI | CreativeML OpenRAIL-M / Stability AI licence |
 | Safe-picture filter (stable-diffusion-safety-checker) | CompVis | see model card |
 | AnimateDiff-Lightning (videos) | ByteDance | CreativeML OpenRAIL-M |

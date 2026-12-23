@@ -7,7 +7,7 @@ model licences: https://h6frfm866w-web.github.io/Orbit-Local-Ai/
 
 To install on Windows, double-click "Install Nyvorra.bat".
 
-ACCESS LEVELS (Settings, Nyvorra v2.2)
+ACCESS LEVELS (Settings, Nyvorra v2.3)
 --------------------------------------
   Nyvorra         Chat, code, songs, games, apps, phone.
   Beta    (free)  Adds the picture and video maker. Join in Settings.
@@ -18,6 +18,11 @@ ACCESS LEVELS (Settings, Nyvorra v2.2)
                   v1.9: Motion (videos made of shapes and text, saved as MP4),
                   Ultra pictures, 3D web games in Studio, and Studio fixes
                   errors from the preview by itself.
+                  v2.3: Sprout (a model that learns what you like, kept only on
+                  your PC), PC control (volume, screenshot, lock and more, from
+                  the PC or your phone with a PIN), two new chat models (Dravik,
+                  Wisp), two new picture models (Epic Realism, Lightning) and a
+                  Setup check page under Tools. New look for everyone.
   Pin Nyvorra: Settings, About, Pin to taskbar (Windows) or Keep in Dock (Mac).
 
 FREE AI FROM OTHER COMPANIES (v2.0)
@@ -59,6 +64,8 @@ THE MODELS (menu at the top of the chat, fastest to strongest)
   Vortan    Much smarter than the PC models.
   Draxis    Stronger than Vortan.
   Omnyx     The strongest model your free plan allows.
+  Kimi      Moonshot AI's Kimi (K3, or the newest K2.x your plan has). Great at code,
+            long jobs and pictures. Online only: it is too big to run on a PC.
 
 Nyvorra tests which online models your plan includes and only shows those. To
 check again later: Settings, Online, Recheck models.
