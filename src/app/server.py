@@ -51,7 +51,7 @@ CHATS = DATA / "chats"
 for _d in (DATA, IMAGES, GAMES, CHATS):
     _d.mkdir(parents=True, exist_ok=True)
 
-VERSION = "4.15.0"
+VERSION = "4.15.1"
 DISPLAY_VERSION = "2.3"     # the version people see ("Nyvorra v1.1"); VERSION orders updates
 APP_NAME = "Nyvorra"         # the name people see. Some files keep the old "Orbit" name so older copies can still update
 IS_WIN = os.name == "nt"
@@ -331,6 +331,9 @@ MODEL_LIBRARY = [
      "blurb": "Made for code and for jobs with many steps. Thinks first, reads pictures, very long memory. (Xiaomi MiMo V2.6 9B)"},
     {"model": "lfm3", "label": "Wisp", "size_gb": 1.7, "need_gb": 3,
      "blurb": "Tiny and quick, but it can still think a problem through. Good for older PCs. (Liquid LFM3 1.7B)"},
+    # New in 4.15.1 (Apache-2.0; already used inside Nyvorra, now also pickable by name).
+    {"model": "qwen3.5:9b", "label": "Lorvyn", "size_gb": 6.6, "need_gb": 10,
+     "blurb": "Alibaba's all-rounder. Thinks first, reads pictures, good at code, very long memory. (Qwen 3.5 9B)"},
 ]
 
 

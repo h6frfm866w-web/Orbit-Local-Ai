@@ -23,6 +23,8 @@ ACCESS LEVELS (Settings, Nyvorra v2.3)
                   the PC or your phone with a PIN), two new chat models (Dravik,
                   Wisp), two new picture models (Epic Realism, Lightning) and a
                   Setup check page under Tools. New look for everyone.
+                  v2.3.1: Lorvyn (Alibaba's Qwen 3.5 9B, 6.6 GB) in the model
+                  library, and Kimi (Moonshot AI) as an online model.
   Pin Nyvorra: Settings, About, Pin to taskbar (Windows) or Keep in Dock (Mac).
 
 FREE AI FROM OTHER COMPANIES (v2.0)

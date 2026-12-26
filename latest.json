@@ -1,6 +1,6 @@
 {
- "version": "4.15.0",
+ "version": "4.15.1",
  "display_version": "2.3",
- "url": "https://raw.githubusercontent.com/h6frfm866w-web/Orbit-Local-Ai/main/docs/downloads/Nyvorra-Update-4.15.0.zip",
- "notes": "Nyvorra v2.3: Sprout (a model that learns), PC control, Setup check, Kimi (online), 2 new chat models, 2 new picture models and a new look."
+ "url": "https://raw.githubusercontent.com/h6frfm866w-web/Orbit-Local-Ai/main/docs/downloads/Nyvorra-Update-4.15.1.zip",
+ "notes": "Nyvorra v2.3.1: adds Lorvyn (Alibaba Qwen 3.5 9B, 6.6 GB) to the model library. Includes everything in v2.3."
 }

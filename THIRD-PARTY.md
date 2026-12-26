@@ -26,6 +26,7 @@ Nyvorra shows these under made-up names (in brackets). The real model is named i
 | DeepSeek R1, DeepSeek Coder, DeepSeek Coder V2 | DeepSeek | MIT / DeepSeek Model License (see model card) |
 | gpt-oss | OpenAI | Apache-2.0 |
 | Granite 4.2 (Quillon) | IBM | Apache-2.0 (see model card) |
+| Qwen 3.5 9B (Lorvyn) | Alibaba Qwen | Apache-2.0 |
 | Qwen 3.6 27B (Sorvek), Qwen 3.8 27B (Thalyx) | Alibaba Qwen | see each model card |
 | GLM 4.7 Flash (Vexmor) | Zhipu AI | see model card |
 | Nemotron 3.5 Lightning 30B (Aurrix) | NVIDIA | NVIDIA Open Model License (see model card) |
